@@ -804,6 +804,7 @@ function jobCardTech(job, opts){
     var step = '';
     if(st === 'accepted'){ step = '<button class="btn btn-gold btn-sm" type="button" data-quote="' + job.id + '">ابعت السعر</button>'; }
     else if(st === 'quoted'){ step = '<span class="badge open">مستني موافقة الزبون على ' + money(d.price || 0) + '</span>'; }
+    else if(st === 'approved' && !job.d.advancePaid){ step = '<span class="badge">مستني المقدّم من الزبون</span>'; }
     else if(st === 'approved'){ step = '<button class="btn btn-green btn-sm" type="button" data-start="' + job.id + '">ابدأ الشغل</button>'; }
     else if(st === 'in_progress'){ step = '<button class="btn btn-green btn-sm" type="button" data-finish="' + job.id + '">خلصت — المبلغ النهائي</button>'; }
     else if(st === 'done'){ step = d.settled ? '<span class="badge done">اتقفل واتحسب</span>' : '<span class="badge open">مستني الزبون يأكد المبلغ</span>'; }
@@ -890,6 +891,13 @@ function loadFeed(){
 
 /* لو رصيده وصل الحد، بيشوف ليه وكام ويدفع إزاي — من غير ما يفتح حاجة */
 /* حالة الحساب: سليم / تحذير بمهلة ٢٤ ساعة / موقوف مؤقتاً + غرامة / إيقاف أسبوع */
+/* المقدّم: نص المبلغ (أو النسبة اللي في الـconfig) بيتدفع كاش بعد الاتفاق وقبل الشغل */
+function advanceOf(d){
+  var pct = cfgNum('advancePct', 50);
+  var price = typeof d.price === 'number' ? d.price : 0;
+  return Math.max(0, Math.round(price * pct / 100));
+}
+
 function acctState(d){
   var now = Date.now();
   var cap = cfgNum('debtCap', 400);
@@ -1162,6 +1170,25 @@ function bindJobActions(scope){
         .catch(function(){ busy(b, false); toast('ما كملش.'); });
     });
   });
+  $$('[data-advance]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-advance');
+      var job = null;
+      for(var i = 0; i < (S.custRows || []).length; i++){ if(S.custRows[i].id === id){ job = S.custRows[i]; } }
+      if(!job) return;
+      var amt = advanceOf(job.d);
+      if(!amt){ toast('السعر لسه مش متفق عليه.'); return; }
+      busy(b, true, 'بنحفظ…');
+      fb.db.collection('jobs').doc(id).update({
+        advancePaid: amt,
+        advanceAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){
+        toast('اتسجل المقدّم ' + money(amt) + ' — الفني هيبدأ');
+        loadCustJobs();
+      }).catch(function(){ busy(b, false); toast('ما اتحفظش. جرّب تاني.'); });
+    });
+  });
   $$('[data-paid]', scope).forEach(function(b){
     b.addEventListener('click', async function(){
       var id = b.getAttribute('data-paid');
@@ -1235,6 +1262,10 @@ function jobCardCust(job){
     actions = '<div class="actions">' +
       '<button class="btn btn-green btn-sm" type="button" data-approve="' + job.id + '">موافق على ' + money(d.price || 0) + '</button>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-reject="' + job.id + '">مش موافق</button></div>';
+  } else if(st === 'approved' && !d.advancePaid){
+    actions = '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-advance="' + job.id + '">دفعت المقدّم ' + money(advanceOf(d)) + '</button></div>';
+  } else if(st === 'approved' && d.advancePaid){
+    actions = '<div class="actions"><span class="badge done">المقدّم اتدفع ' + money(d.advancePaid) + ' — مستني الفني يبدأ</span></div>';
   } else if(st === 'done' && !d.settled){
     actions = '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-paid="' + job.id + '">أكد المبلغ اللي دفعته</button></div>';
   } else if(st === 'done'){
@@ -1411,7 +1442,8 @@ function recordCommission(id){
   if(!job){ return Promise.resolve(); }
   var d = job.d;
   if(!d.technicianUid || d.commission != null){ return Promise.resolve(); }
-  var amount = d.finalAmount || 0;
+  /* العمولة على سعر الشغل بس — الإضافات بتتاخد بسعرها من غير عمولة */
+  var amount = (typeof d.price === 'number' && d.price > 0) ? d.price : (d.finalAmount || 0);
   var freeJobs = cfgNum('freeJobs', 3);
   return fb.db.collection('techs').doc(d.technicianUid).get().then(function(t){
     var key = t.exists ? (t.data().phoneKey || '') : '';
