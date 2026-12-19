@@ -873,6 +873,7 @@ function acceptJob(id){
         tx.set(lockRef, {
           uid: S.user.uid,
           slotId: slotId,
+          lockKey: S.user.uid + '_' + slotId,
           jobId: id,
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
