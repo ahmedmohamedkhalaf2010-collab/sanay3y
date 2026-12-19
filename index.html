@@ -2386,8 +2386,15 @@ function loadTechs(){
     var pin = { lat: state.lat, lng: state.lng };
     return Promise.all([
       fb.db.collection('techs').limit(300).get(),
-      fb.db.collection('slotLocks').where('slotId', '==', slot).limit(300).get()
+      fb.db.collection('slotLocks').where('slotId', '==', slot).limit(300).get(),
+      fb.db.collection('config').doc('app').get().catch(function(){ return null; }),
+      fb.db.collection('phones').limit(500).get().catch(function(){ return null; })
     ]).then(function(res){
+      var phoneBy = {};
+      if(res[3]){ res[3].forEach(function(d){ phoneBy[d.id] = d.data(); }); }
+      var cfgd = (res[2] && res[2].exists) ? res[2].data() : {};
+      var capV = typeof cfgd.debtCap === 'number' ? cfgd.debtCap : 400;
+      var graceH = typeof cfgd.graceHours === 'number' ? cfgd.graceHours : 24;
       var busy = {};
       res[1].forEach(function(d){ var x = d.data(); busy[x.techUid || x.uid] = 1; });
       var rows = [];
@@ -2395,6 +2402,13 @@ function loadTechs(){
         var t = doc.data();
         if((t.status || 'active') !== 'active') return;
         if(t.locked === true) return;
+        /* اللي عدّت مهلته أو موقوف مش بيظهر للزبون */
+        var ph = phoneBy[t.phoneKey] || {};
+        var debtV = typeof ph.debt === 'number' ? ph.debt : 0;
+        var lockUntilV = ph.lockUntil && ph.lockUntil.seconds ? ph.lockUntil.seconds * 1000 : 0;
+        var warnedAtV = ph.warnedAt && ph.warnedAt.seconds ? ph.warnedAt.seconds * 1000 : 0;
+        if(lockUntilV > Date.now()) return;
+        if(debtV >= capV && warnedAtV && Date.now() > warnedAtV + graceH * 3600000) return;
         var trades = t.trades || [];
         if(trade !== 'general' && trades.indexOf(trade) < 0) return;
         if(!t.avail || !t.avail[availKey]) return;
