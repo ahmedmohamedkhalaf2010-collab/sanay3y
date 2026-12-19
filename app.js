@@ -1675,17 +1675,22 @@ function bindCashClaim(){
   inp.addEventListener('change', function(){
     var f = inp.files && inp.files[0];
     if(!f) return;
-    var owed = typeof S.earnOwed === 'number' ? S.earnOwed : 0;
-    if(owed <= 0){ toast('مفيش مبلغ عليك تدفعه دلوقتي.'); return; }
+    var key = (S.profile && S.profile.phoneKey) || '';
+    if(!key){ toast('سجّل رقمك في «بياناتي» الأول.'); return; }
     busy(b, true, 'بنرفع الصورة…');
-    uploadPhoto(f).then(function(url){
-      return fb.db.collection('cashClaims').add({
-        technicianUid: S.user.uid,
-        phoneKey: (S.profile && S.profile.phoneKey) || '',
-        amount: owed,
-        screenshot: url,
-        status: 'pending',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    /* المبلغ بيتقري من سجل الرقم نفسه — نفس الرقم اللي المالك بيصفّره */
+    fb.db.collection('phones').doc(key).get().then(function(ph){
+      var owed = ph.exists && typeof ph.data().debt === 'number' ? ph.data().debt : 0;
+      if(owed <= 0){ throw new Error('nothing_owed'); }
+      return uploadPhoto(f).then(function(url){
+        return fb.db.collection('cashClaims').add({
+          technicianUid: S.user.uid,
+          phoneKey: key,
+          amount: owed,
+          screenshot: url,
+          status: 'pending',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
       });
     }).then(function(){
       busy(b, false);
@@ -1693,6 +1698,7 @@ function bindCashClaim(){
       inp.value = '';
     }).catch(function(e){
       busy(b, false);
+      if(e && e.message === 'nothing_owed'){ toast('مفيش مبلغ عليك تدفعه دلوقتي.'); return; }
       toast((e && e.code === 'permission-denied') ? 'ما اترفعش — جرّب تاني.' : ((e && e.message) || 'ما اترفعش.'));
     });
   });
