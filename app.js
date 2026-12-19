@@ -813,7 +813,12 @@ function loadFeed(){
     $('#feedCount').textContent = '٠';
     return;
   }
-  if(!p || !p.lat || !p.poolKeys || !p.poolKeys.length){
+  if(!p || !p.phoneKey){
+    host.innerHTML = '<p class="empty"><span class="big">📱</span>لسه محتاجين رقم تليفونك.<br>روح على «بياناتي» وسجّل رقمك، وبعدها الطلبات هتوصل هنا.<br><small>حساب واحد لكل رقم موبايل.</small></p>';
+    $('#feedCount').textContent = '٠';
+    return;
+  }
+  if(!p.lat || !p.poolKeys || !p.poolKeys.length){
     host.innerHTML = '<p class="empty"><span class="big">🧰</span>لسه محتاجين مكانك وتخصصاتك.<br>روح على «بياناتي» وكمّلها، وبعدها الطلبات هتوصل هنا.</p>';
     $('#feedCount').textContent = '٠';
     return;
