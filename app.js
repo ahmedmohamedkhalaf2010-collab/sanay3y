@@ -15,6 +15,8 @@ var CONFIG = {
     appId: '1:521868637431:web:30606aa643631b14a9cff2'
   },
   ADMIN_EMAIL: 'ahmedmohamedkhalaf2010@gmail.com',
+  CLOUDINARY_CLOUD: 'juikx4xz',
+  CLOUDINARY_PRESET: 'sanay3y_unsigned',
   PHONE_LOCAL: '01026765998',
   DEFAULT_RADIUS: 20,
   MIN_RADIUS: 5,
@@ -658,7 +660,7 @@ function techTabs(){
   if(t === 'mine'){ loadMine(); }
   if(t === 'cal'){ loadCal(); }
   if(t === 'money'){ loadMoney(); }
-  if(t === 'profile'){ fillTechForm(); }
+  if(t === 'profile'){ fillTechForm(); bindPhotoInputs(); }
 }
 
 /* عدّاد الـ٢٤ ساعة: بيبدأ من createdAt بتاع السيرفر.
@@ -732,7 +734,52 @@ function renderTechShell(){
   techTabs();
 }
 
+/* رفع الصور من صفحة بيانات الفني */
+function bindPhotoInputs(){
+  var selfie = $('#tSelfie');
+  var idp = $('#tIdPhoto');
+  if(selfie && !selfie.__bound){
+    selfie.__bound = true;
+    selfie.addEventListener('change', function(){
+      var f = selfie.files && selfie.files[0];
+      if(!f) return;
+      toast('بنرفع الصورة…');
+      uploadPhoto(f).then(function(url){
+        return saveTechPhoto('selfie', url).then(function(){
+          var prev = $('#tSelfiePrev'); if(prev){ prev.src = url; prev.style.display = 'block'; }
+          toast('صورتك اتحفظت');
+        });
+      }).catch(function(e){ toast((e && e.message) || 'ما اترفعتش.'); });
+    });
+  }
+  if(idp && !idp.__bound){
+    idp.__bound = true;
+    idp.addEventListener('change', function(){
+      var f = idp.files && idp.files[0];
+      if(!f) return;
+      toast('بنرفع البطاقة…');
+      uploadPhoto(f).then(function(url){
+        return saveTechPhoto('id', url).then(function(){
+          var prev = $('#tIdPrev'); if(prev){ prev.src = url; prev.style.display = 'block'; }
+          toast('البطاقة اتحفظت — الإدارة بس اللي بتشوفها');
+        });
+      }).catch(function(e){ toast((e && e.message) || 'ما اترفعتش.'); });
+    });
+  }
+}
+
 function fillTechForm(){
+  bindPhotoInputs();
+  fb.db.collection('techs').doc(S.user.uid).get().then(function(snap){
+    var p = snap.exists ? snap.data() : {};
+    var prev = $('#tSelfiePrev');
+    if(prev && p.photo){ prev.src = p.photo; prev.style.display = 'block'; }
+  }).catch(function(){});
+  fb.db.collection('users').doc(S.user.uid).collection('private').doc('id').get().then(function(snap){
+    var d = snap.exists ? snap.data() : {};
+    var prev = $('#tIdPrev');
+    if(prev && d.idPhoto){ prev.src = d.idPhoto; prev.style.display = 'block'; }
+  }).catch(function(){});
   var p = S.profile || {};
   $('#tName').value = p.name || '';
   $('#tPhone').value = (S.contact && S.contact.phone) || '';
@@ -931,6 +978,41 @@ function approveExtra(jobId, lineId, btn){
     approvedBy: S.user.uid
   }).then(function(){ toast('وافقت على القطعة'); loadCustJobs(); })
     .catch(function(){ busy(btn, false); toast('ما اتحفظتش.'); });
+}
+
+/* رفع صورة (سيلفي / بطاقة) على Cloudinary */
+function uploadPhoto(file){
+  return new Promise(function(resolve, reject){
+    if(!file){ reject(new Error('nofile')); return; }
+    if(file.size > 8 * 1024 * 1024){ reject(new Error('الصورة كبيرة — خليها أقل من ٨ ميجا.')); return; }
+    var fd = new FormData();
+    fd.append('file', file);
+    fd.append('upload_preset', CONFIG.CLOUDINARY_PRESET);
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', 'https://api.cloudinary.com/v1_1/' + CONFIG.CLOUDINARY_CLOUD + '/image/upload', true);
+    xhr.timeout = 120000;
+    xhr.onload = function(){
+      try{
+        var r = JSON.parse(xhr.responseText);
+        if(xhr.status >= 200 && xhr.status < 300 && r.secure_url){ resolve(r.secure_url); }
+        else { reject(new Error((r && r.error && r.error.message) || 'فشل الرفع.')); }
+      }catch(e){ reject(new Error('فشل الرفع.')); }
+    };
+    xhr.onerror = function(){ reject(new Error('النت فصل أثناء الرفع.')); };
+    xhr.ontimeout = function(){ reject(new Error('الرفع خد وقت طويل.')); };
+    xhr.send(fd);
+  });
+}
+
+/* حفظ السيلفي في ملف الفني (بيظهر للزبون)، والبطاقة في مكان المالك بس */
+function saveTechPhoto(kind, url){
+  var uid = S.user.uid;
+  if(kind === 'selfie'){
+    return fb.db.collection('techs').doc(uid).set({ photo: url }, { merge: true });
+  }
+  return fb.db.collection('users').doc(uid).collection('private').doc('id').set({
+    idPhoto: url, at: firebase.firestore.FieldValue.serverTimestamp()
+  }, { merge: true });
 }
 
 function hydrateExtras(scope, jobId, price){
@@ -1472,9 +1554,27 @@ function loadOwnerPending(){
     snap.forEach(function(d){ var x = d.data(); if((x.status || '') === 'pending'){ rows.push({ id: d.id, d: x }); } });
     if(!rows.length){ host.innerHTML = '<p class="empty">مفيش فنيين مستنيين.</p>'; return; }
     host.innerHTML = rows.map(function(r){
-      return '<article class="job"><header><b>' + esc(r.d.name || 'فني') + '</b><span class="badge open">قيد المراجعة</span></header>' +
-        '<div class="actions"><button class="btn btn-green btn-sm" type="button" data-activate="' + r.id + '">فعّل الحساب</button></div></article>';
+      return '<article class="job" data-uid="' + esc(r.id) + '"><header><b>' + esc(r.d.name || 'فني') + '</b><span class="badge open">قيد المراجعة</span></header>' +
+        '<div class="photobox" id="ph_' + esc(r.id) + '" style="margin:8px 0"></div>' +
+        '<div class="actions"><button class="btn btn-green btn-sm" type="button" data-activate="' + r.id + '" disabled>فعّل الحساب</button></div></article>';
     }).join('');
+    /* صورة الفني + بطاقته (البطاقة للمالك بس) قبل التفعيل */
+    rows.forEach(function(r){
+      var box = document.getElementById('ph_' + r.id);
+      var btn = document.querySelector('[data-activate="' + r.id + '"]');
+      Promise.all([
+        fb.db.collection('techs').doc(r.id).get().catch(function(){ return null; }),
+        fb.db.collection('users').doc(r.id).collection('private').doc('id').get().catch(function(){ return null; })
+      ]).then(function(res){
+        var photo = res[0] && res[0].exists ? (res[0].data().photo || '') : '';
+        var idp = res[1] && res[1].exists ? (res[1].data().idPhoto || '') : '';
+        if(box){
+          box.innerHTML = (photo ? '<img src="' + esc(photo) + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px;margin-inline-end:8px">' : '<span class="badge err">مفيش سيلفي</span>') +
+            (idp ? '<a class="btn btn-ghost btn-sm" href="' + esc(idp) + '" target="_blank" rel="noopener">بطاقة الرقم القومي</a>' : '<span class="badge err">مفيش بطاقة</span>');
+        }
+        if(btn){ btn.disabled = !(photo && idp); btn.title = (photo && idp) ? '' : 'لازم سيلفي وبطاقة قبل التفعيل'; }
+      });
+    });
     $$('[data-activate]', host).forEach(function(b){
       b.addEventListener('click', function(){
         busy(b, true, '…');

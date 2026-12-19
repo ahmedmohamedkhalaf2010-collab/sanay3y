@@ -163,6 +163,20 @@
         <h2>بياناتك</h2>
         <p style="color:var(--muted);font-size:.9rem">الزبون بيشوف الاسم والرقم بعد ما تقبل الطلب بس. المسافة بتتحسب من الدبوس اللي هنا.</p>
 
+        <div class="field">
+          <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">صورتك (إجباري قبل التفعيل)</span>
+          <p class="hint" style="margin-top:0">صورة واضحة لوشك. الزبون بيشوفها وهو بيختار الفني.</p>
+          <input type="file" id="tSelfie" accept="image/*" style="min-height:auto">
+          <img id="tSelfiePrev" alt="" style="display:none;width:96px;height:96px;object-fit:cover;border-radius:12px;margin-top:8px">
+        </div>
+
+        <div class="field">
+          <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">بطاقة الرقم القومي (إجباري قبل التفعيل)</span>
+          <p class="hint" style="margin-top:0">بتشوفها الإدارة بس — عشان نتأكد إن الاسم والوش واحد. مش بتظهر لأي زبون.</p>
+          <input type="file" id="tIdPhoto" accept="image/*" style="min-height:auto">
+          <img id="tIdPrev" alt="" style="display:none;width:96px;height:96px;object-fit:cover;border-radius:12px;margin-top:8px">
+        </div>
+
         <label class="field"><span>الاسم اللي الزبون يشوفه</span>
           <input type="text" id="tName" maxlength="60" autocomplete="name" placeholder="مثال: محمود التكييفات">
         </label>
@@ -311,6 +325,6 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
