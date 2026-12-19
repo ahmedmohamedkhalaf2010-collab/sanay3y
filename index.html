@@ -1423,9 +1423,12 @@ select:invalid{color:#7d7770}
     </div>
     <div class="admin-body">
       <div id="adminLogin" class="admin-login" hidden>
-        <p>ادخل بحساب جوجل صاحب الصفحة عشان تشوف الطلبات وصورها.</p>
-        <button class="btn btn-gold" id="adminSignIn" type="button">دخول بجوجل</button>
+        <p>اكتب إيميلك، هنبعتلك لينك دخول عليه. مفيش باسورد تحفظه.</p>
+        <input id="adminEmail" type="email" inputmode="email" autocomplete="email" placeholder="ahmedmohamedkhalaf2010@gmail.com" style="max-width:340px;margin:0 auto 12px;display:block">
+        <button class="btn btn-gold" id="adminSendLink" type="button">ابعتلي لينك الدخول</button>
         <p class="admin-msg" id="adminMsg"></p>
+        <p class="admin-or">أو</p>
+        <button class="btn btn-ghost btn-sm" id="adminSignIn" type="button">دخول بحساب جوجل</button>
       </div>
       <div id="adminList" hidden>
         <p class="admin-msg" id="adminMsg2"></p>
@@ -1613,7 +1616,19 @@ function initFirebase(){
     fb.db = firebase.firestore();
     fb.auth = firebase.auth ? firebase.auth() : null;
     fb.ready = true;
-    if(fb.auth){ fb.auth.getRedirectResult().catch(function(){}); }
+    if(fb.auth){
+      fb.auth.getRedirectResult().catch(function(){});
+      try{
+        if(fb.auth.isSignInWithEmailLink && fb.auth.isSignInWithEmailLink(location.href)){
+          var em = localStorage.getItem('sanay3yAdminEmail') || CONFIG.ADMIN_EMAIL;
+          fb.auth.signInWithEmailLink(em, location.href).then(function(){
+            try{ localStorage.removeItem('sanay3yAdminEmail'); }catch(e){}
+            if(history.replaceState){ history.replaceState(null, '', location.pathname); }
+            showAdmin(true); loadAdmin();
+          }).catch(function(){});
+        }
+      }catch(e){}
+    }
     return true;
   }catch(e){ return false; }
 }
@@ -2211,6 +2226,19 @@ $('#adminLink').addEventListener('click', function(e){
   });
 });
 $('#adminClose').addEventListener('click', function(){ showAdmin(false); });
+$('#adminSendLink').addEventListener('click', function(){
+  if(!initFirebase()){ $('#adminMsg').textContent = 'مش قادر أوصل للسيرفر.'; return; }
+  var email = ($('#adminEmail').value || '').trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ $('#adminMsg').textContent = 'اكتب إيميل صح.'; return; }
+  var acs = { url: location.origin + location.pathname + '?admin=1', handleCodeInApp: true };
+  $('#adminMsg').textContent = 'بنبعت اللينك...';
+  fb.auth.sendSignInLinkToEmail(email, acs).then(function(){
+    try{ localStorage.setItem('sanay3yAdminEmail', email); }catch(e){}
+    $('#adminMsg').textContent = 'بعتنا لينك الدخول على ' + email + '. افتحه من نفس الجهاز.';
+  }).catch(function(e){
+    $('#adminMsg').textContent = 'اللينك ما اتبعتش (' + ((e && e.code) || '') + '). جرّب دخول جوجل تحت.';
+  });
+});
 $('#adminSignIn').addEventListener('click', function(){
   if(!initFirebase()){ $('#adminMsg').textContent = 'مش قادر أوصل للسيرفر.'; return; }
   var provider = new firebase.auth.GoogleAuthProvider();
