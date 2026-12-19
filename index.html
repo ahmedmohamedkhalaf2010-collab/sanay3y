@@ -1569,6 +1569,13 @@ input,textarea,select{scroll-margin-block:150px}
       </div>
     </div>
     <div class="admin-body">
+      <div id="adminGate" class="admin-login" hidden>
+        <p id="adminGateIntro"></p>
+        <input id="adminCode" type="tel" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="٦ أرقام" style="max-width:220px;margin:0 auto 10px;display:block;text-align:center;letter-spacing:8px;font-size:1.2rem">
+        <input id="adminCode2" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="أعد كتابة الرقم" style="max-width:220px;margin:0 auto 10px;display:none;text-align:center;letter-spacing:8px;font-size:1.2rem">
+        <button class="btn btn-gold" id="adminGateBtn" type="button" data-mode="enter">دخول</button>
+        <p class="admin-msg" id="adminGateMsg"></p>
+      </div>
       <div id="adminLogin" class="admin-login" hidden>
         <p>اكتب إيميلك، هنبعتلك لينك دخول عليه. مفيش باسورد تحفظه.</p>
         <input id="adminEmail" type="email" inputmode="email" autocomplete="email" value="ahmedmohamedkhalaf2010@gmail.com" placeholder="ahmedmohamedkhalaf2010@gmail.com" style="max-width:min(100%,360px);margin:0 auto 12px;display:block">
@@ -3400,7 +3407,109 @@ function bindTechActions(scope){
   });
 }
 
+/* ======================= بوابة المالك =======================
+   رقم سري من ٦ أرقام، بيتحفظ مشفّر (SHA-256 مع ملح عشوائي) ومش بيتقرا تاني.
+   القفل الحقيقي في القواعد: مفيش حد بيوصل لبيانات اللوحة غير حساب المالك
+   لما يكون مستند المالك موجود ومطابق لإيميله. */
+var OWNER_EMAIL = CONFIG.ADMIN_EMAIL;
+function ownerDocRef(){ return fb.db.collection('config').doc('owner'); }
+function toHex(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); }
+function newSalt(){ var a = new Uint8Array(16); crypto.getRandomValues(a); return toHex(a.buffer); }
+function hashCode(salt, code){
+  var data = new TextEncoder().encode(salt + ':' + code);
+  return crypto.subtle.digest('SHA-256', data).then(toHex);
+}
+function gateMsg(m){ $('#adminGateMsg').textContent = m || ''; }
+function readCode(sel){
+  var v = String($(sel).value || '').replace(/[^0-9]/g, '');
+  return v.length === 6 ? v : '';
+}
+function openAdminGate(){
+  show($('#adminLogin'), false);
+  show($('#adminList'), false);
+  show($('#adminGate'), true);
+  gateMsg('');
+  $('#adminCode').value = '';
+  $('#adminCode2').value = '';
+  $('#adminGateBtn').disabled = false;
+  ownerDocRef().get().then(function(snap){
+    if(!snap.exists){
+      $('#adminGateIntro').textContent = 'أول مرة تدخل: اختار رقم سري من ٦ أرقام. هيتحفظ مشفّر، ومش هينفع نقراه تاني.';
+      $('#adminCode2').style.display = 'block';
+      $('#adminGateBtn').textContent = 'احفظ الرقم وادخل';
+      $('#adminGateBtn').setAttribute('data-mode', 'setup');
+      return;
+    }
+    var d = snap.data() || {};
+    if(d.lockedUntil && d.lockedUntil.toMillis && d.lockedUntil.toMillis() > Date.now()){
+      var mins = Math.ceil((d.lockedUntil.toMillis() - Date.now()) / 60000);
+      $('#adminGateIntro').textContent = 'الرقم اتكتب غلط كذا مرة. جرّب تاني بعد ' + ar(mins) + ' دقيقة.';
+      $('#adminGateBtn').disabled = true;
+      return;
+    }
+    $('#adminGateIntro').textContent = 'اكتب الرقم السري اللي اخترته.';
+    $('#adminCode2').style.display = 'none';
+    $('#adminGateBtn').textContent = 'دخول';
+    $('#adminGateBtn').setAttribute('data-mode', 'enter');
+  }).catch(function(e){
+    gateMsg('مش قادرين نقرا بيانات البوابة' + (e && e.code ? ' (' + e.code + ')' : '') + '.');
+  });
+}
+function submitGate(){
+  var btn = $('#adminGateBtn');
+  var mode = btn.getAttribute('data-mode') || 'enter';
+  var code = readCode('#adminCode');
+  if(!code){ gateMsg('اكتب ٦ أرقام.'); return; }
+  setBusy(btn, true, 'ثانية…');
+  ownerDocRef().get().then(function(snap){
+    if(!snap.exists){
+      if(mode !== 'setup'){ setBusy(btn, false); openAdminGate(); return; }
+      if(readCode('#adminCode2') !== code){ setBusy(btn, false); gateMsg('الرقمين مش زي بعض.'); return; }
+      var salt = newSalt();
+      return hashCode(salt, code).then(function(h){
+        return ownerDocRef().set({
+          email: OWNER_EMAIL, salt: salt, codeHash: h, fails: 0,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function(){
+          setBusy(btn, false);
+          gateMsg('');
+          loadAdmin();
+        });
+      });
+    }
+    var d = snap.data() || {};
+    if(d.lockedUntil && d.lockedUntil.toMillis && d.lockedUntil.toMillis() > Date.now()){
+      setBusy(btn, false); gateMsg('مقفول مؤقتاً. جرّب بعد شوية.'); return;
+    }
+    return hashCode(d.salt || '', code).then(function(h){
+      if(h === d.codeHash){
+        return ownerDocRef().update({ fails: 0, updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
+          .catch(function(){})
+          .then(function(){ setBusy(btn, false); gateMsg(''); loadAdmin(); });
+      }
+      var fails = (typeof d.fails === 'number' ? d.fails : 0) + 1;
+      var patch = { fails: fails, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+      var msg = 'الرقم غلط.';
+      if(fails >= 5){
+        patch.fails = 0;
+        patch.lockedUntil = new Date(Date.now() + 15 * 60000);
+        msg = 'الرقم اتكتب غلط ٥ مرات. البوابة مقفولة ربع ساعة.';
+      }
+      return ownerDocRef().update(patch).catch(function(){}).then(function(){
+        setBusy(btn, false);
+        gateMsg(msg);
+        $('#adminCode').value = '';
+      });
+    });
+  }).catch(function(e){
+    setBusy(btn, false);
+    gateMsg('حصلت مشكلة' + (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني.');
+  });
+}
+
 function loadAdmin(){
+  show($('#adminGate'), false);
   show($('#adminLogin'), false);
   show($('#adminList'), true);
   $('#adminMsg2').textContent = '';
@@ -3428,7 +3537,7 @@ $('#adminLink').addEventListener('click', function(e){
     $('#adminMsg').textContent = '';
     if(!fb.auth){ $('#adminMsg').textContent = 'الدخول مش متاح دلوقتي.'; return; }
     fb.auth.onAuthStateChanged(function(user){
-      if(user && user.email === CONFIG.ADMIN_EMAIL){ loadAdmin(); }
+      if(user && user.email === CONFIG.ADMIN_EMAIL){ openAdminGate(); }
       else { show($('#adminLogin'), true); show($('#adminList'), false); }
     });
   }).catch(function(){
@@ -3437,6 +3546,9 @@ $('#adminLink').addEventListener('click', function(e){
   });
 });
 $('#adminClose').addEventListener('click', function(){ showAdmin(false); });
+$('#adminGateBtn').addEventListener('click', submitGate);
+$('#adminCode').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ submitGate(); } });
+$('#adminCode2').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ submitGate(); } });
 $('#adminSendLink').addEventListener('click', function(){
   var email = ($('#adminEmail').value || '').trim();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ $('#adminMsg').textContent = 'اكتب إيميل صح.'; return; }
