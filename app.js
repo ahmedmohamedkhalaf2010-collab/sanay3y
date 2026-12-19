@@ -897,10 +897,25 @@ function showLockBanner(){
     var d = snap.exists ? snap.data() : {};
     var debt = typeof d.debt === 'number' ? d.debt : 0;
     var cap = cfgNum('debtCap', 400);
+    var warnAt = cap * cfgNum('warnPercent', 80) / 100;
     var box = $('#lockBanner');
     if(!box){ return; }
-    if(debt < cap){ box.hidden = true; return; }
+    /* مفيش عمولة مستحقة: مفيش تنبيه */
+    if(debt <= 0 || debt < warnAt){
+      box.hidden = true; box.innerHTML = ''; box.className = 'note err';
+      return;
+    }
     box.hidden = false;
+    var left = Math.max(0, cap - debt);
+    /* تنبيه قبل القفل: المبلغ اللي عليه وفاضل كام للحد */
+    if(debt < cap){
+      box.className = 'note warn';
+      box.innerHTML = '<b>تنبيه: رصيد العمولة قرّب من الحد</b><br>' +
+        'عليك ' + money(debt) + ' عمولة، وفاضل ' + money(left) + ' ويوصل الحد (' + money(cap) + ').<br>' +
+        'لما توصل الحد مش هتستلم شغل جديد لحد ما تسدد — والشغل اللي في إيدك بيكمل عادي.';
+      return;
+    }
+    box.className = 'note err';
     box.innerHTML = '<b>حسابك مقفول مؤقتاً</b><br>' +
       'عليك ' + money(debt) + ' عمولة، والحد ' + money(cap) + '.<br>' +
       'مش هتستلم شغل جديد لحد ما تسدد. الشغل اللي بدأته بيكمل عادي.<br>' +
