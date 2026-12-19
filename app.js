@@ -1614,9 +1614,15 @@ function loadOwnerPending(){
     $$('[data-activate]', host).forEach(function(b){
       b.addEventListener('click', function(){
         busy(b, true, '…');
-        fb.db.collection('users').doc(b.getAttribute('data-activate')).update({
-          status: 'active', updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }).then(function(){ toast('الحساب اتفعّل'); loadOwnerPending(); })
+        var uid = b.getAttribute('data-activate');
+        var ts = firebase.firestore.FieldValue.serverTimestamp();
+        fb.db.collection('users').doc(uid).update({ status: 'active', updatedAt: ts })
+          .then(function(){
+            /* نفس الحالة في الملف العام اللي الزبون بيقرا منه */
+            return fb.db.collection('techs').doc(uid).set({ status: 'active', updatedAt: ts }, { merge: true })
+              .catch(function(){});
+          })
+          .then(function(){ toast('الحساب اتفعّل'); loadOwnerPending(); })
           .catch(function(){ busy(b, false); toast('ما كملش.'); });
       });
     });
