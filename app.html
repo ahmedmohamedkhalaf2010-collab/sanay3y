@@ -146,6 +146,13 @@
       <div id="calList"></div>
     </div>
 
+    <div id="paneOwner" hidden>
+      <div class="card">
+        <h2>لوحة المالك</h2>
+        <p style="color:var(--muted);font-size:.9rem">طلبات الإلغاء اللي محتاجة قرارك. الموافقة بتلغي الطلب وبتشيل الغرامة من الزبون؛ الرفض بيرجّع الطلب زي ما كان.</p>
+        <div id="ownerCancelList"><div class="loading"><span class="spin"></span></div></div>
+      </div>
+    </div>
     <div id="paneProfile" hidden>
       <div class="card">
         <h2>بياناتك</h2>
@@ -211,6 +218,7 @@
     <div class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="jobs" aria-selected="true">طلباتي</button>
       <button type="button" role="tab" data-tab="profile" aria-selected="false">بياناتي</button>
+      <button type="button" role="tab" data-tab="owner" aria-selected="false" id="tabOwner" hidden>لوحة المالك</button>
     </div>
 
     <div id="paneJobs">
@@ -283,8 +291,21 @@
   </div>
 </dialog>
 
+<dialog class="modal" id="txtModal" aria-labelledby="txtTitle" style="border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:20px;max-width:360px;width:calc(100% - 32px)">
+  <h2 id="txtTitle" style="margin-top:0">اكتب السبب</h2>
+  <p style="color:var(--muted);font-size:.9rem" id="txtHint"></p>
+  <label class="field"><span id="txtLabel">السبب</span>
+    <textarea id="txtInput" rows="3" maxlength="300" style="width:100%"></textarea>
+  </label>
+  <p class="note err" id="txtErr" hidden></p>
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-ghost" type="button" id="txtCancel" style="flex:1">رجوع</button>
+    <button class="btn btn-gold" type="button" id="txtOk" style="flex:1">تأكيد</button>
+  </div>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

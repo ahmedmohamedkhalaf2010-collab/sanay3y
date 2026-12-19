@@ -807,6 +807,7 @@ function jobCardTech(job, opts){
     if(st === 'accepted'){ step = '<button class="btn btn-gold btn-sm" type="button" data-quote="' + job.id + '">ابعت السعر</button>'; }
     else if(st === 'quoted'){ step = '<span class="badge open">مستني موافقة الزبون على ' + money(d.price || 0) + '</span>'; }
     else if(st === 'approved' && !job.d.advancePaid){ step = '<span class="badge">مستني المقدّم من الزبون</span>'; }
+    else if(st === 'approved' && !job.d.onTheWay){ step = '<button class="btn btn-gold btn-sm" type="button" data-way="' + job.id + '">أنا في الطريق</button>'; }
     else if(st === 'approved'){ step = '<button class="btn btn-green btn-sm" type="button" data-start="' + job.id + '">ابدأ الشغل</button>'; }
     else if(st === 'in_progress'){ step = '<button class="btn btn-green btn-sm" type="button" data-finish="' + job.id + '">خلصت — المبلغ النهائي</button>'; }
     else if(st === 'done'){ step = d.settled ? '<span class="badge done">اتقفل واتحسب</span>' : '<span class="badge open">مستني الزبون يأكد المبلغ</span>'; }
@@ -1202,6 +1203,18 @@ function bindJobActions(scope){
         .catch(function(){ busy(b, false); toast('السعر ما اتبعتش.'); });
     });
   });
+  $$('[data-way]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-way');
+      busy(b, true, '…');
+      fb.db.collection('jobs').doc(id).update({
+        onTheWay: true,
+        onTheWayAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){ toast('اتسجل إنك في الطريق — الزبون مش هيلغي مجاناً من هنا'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('ما اتحفظش.'); });
+    });
+  });
   $$('[data-start]', scope).forEach(function(b){
     b.addEventListener('click', function(){
       busy(b, true, '…');
@@ -1325,12 +1338,73 @@ function custTabs(){
   });
   show($('#paneJobs'), t === 'jobs');
   show($('#paneCustProfile'), t === 'profile');
+  show($('#paneOwner'), t === 'owner');
   if(t === 'jobs'){ loadCustJobs(); }
   if(t === 'profile'){ fillCustForm(); }
+  if(t === 'owner'){ loadOwnerCancels(); }
+}
+
+/* لوحة المالك: طلبات الإلغاء اللي محتاجة قرار */
+function loadOwnerCancels(){
+  var host = $('#ownerCancelList');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('jobs').where('cancelRequest', '!=', null).limit(50).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() }); });
+    if(!rows.length){
+      host.innerHTML = '<p class="empty">مفيش طلبات إلغاء محتاجة قرار.</p>';
+      return;
+    }
+    host.innerHTML = rows.map(function(r){
+      var cr = r.d.cancelRequest || {};
+      return '<article class="job"><header><b>' + esc(r.d.name || 'زبون') + '</b>' +
+        '<span class="badge open">طلب إلغاء</span></header>' +
+        '<dl><div><dt>السبب</dt><dd>' + esc(cr.reason || '—') + '</dd></div>' +
+        '<div><dt>الحالة</dt><dd>' + esc(STATUS_LABEL[r.d.status] || r.d.status) + '</dd></div></dl>' +
+        '<div class="actions">' +
+        '<button class="btn btn-red btn-sm" type="button" data-okcancel="' + r.id + '">وافق على الإلغاء</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-nocancel="' + r.id + '">ارفض</button>' +
+        '</div></article>';
+    }).join('');
+    $$('[data-okcancel]', host).forEach(function(b){
+      b.addEventListener('click', function(){
+        var id = b.getAttribute('data-okcancel');
+        var row = rows.filter(function(r){ return r.id === id; })[0];
+        var cuid = row && row.d.customerUid;
+        busy(b, true, '…');
+        var ts = firebase.firestore.FieldValue.serverTimestamp();
+        fb.db.collection('jobs').doc(id).update({
+          status: 'cancelled', cancelReason: (row.d.cancelRequest || {}).reason || 'إلغاء',
+          cancelledAt: ts, poolKeys: [], updatedAt: ts
+        }).then(function(){
+          if(cuid){ return fb.db.collection('users').doc(cuid).update({ cancelFeeDue: 0 }).catch(function(){}); }
+        }).then(function(){ toast('الطلب اتلغى'); loadOwnerCancels(); })
+          .catch(function(){ busy(b, false); toast('ما كملش.'); });
+      });
+    });
+    $$('[data-nocancel]', host).forEach(function(b){
+      b.addEventListener('click', function(){
+        var id = b.getAttribute('data-nocancel');
+        busy(b, true, '…');
+        fb.db.collection('jobs').doc(id).update({
+          cancelRequest: firebase.firestore.FieldValue.delete(),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function(){ toast('رفضت الإلغاء'); loadOwnerCancels(); })
+          .catch(function(){ busy(b, false); toast('ما كملش.'); });
+      });
+    });
+  }).catch(function(){
+    host.innerHTML = '<p class="empty">مش قادرين نجيب الطلبات دلوقتي.</p>';
+  });
 }
 
 function renderCustShell(){
   $('#custHi').textContent = 'أهلاً ' + (S.profile.name || '');
+  /* لو الحساب ده هو المالك، بنوريه لوحة المالك */
+  fb.db.collection('config').doc('owner').get().then(function(snap){
+    if(snap.exists){ var tb = $('#tabOwner'); if(tb){ tb.hidden = false; } }
+  }).catch(function(){});
   custTabs();
 }
 
@@ -1373,6 +1447,10 @@ function jobCardCust(job){
     actions = '<div class="actions">' +
       '<button class="btn btn-green btn-sm" type="button" data-approve="' + job.id + '">موافق على ' + money(d.price || 0) + '</button>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-reject="' + job.id + '">مش موافق</button></div>';
+  } else if((st === 'approved' || st === 'in_progress') && d.onTheWay && !d.cancelRequest){
+    actions = '<div class="actions"><button class="btn btn-red btn-sm" type="button" data-cancelreq="' + job.id + '">اطلب إلغاء</button></div>';
+  } else if((st === 'approved' || st === 'in_progress') && d.cancelRequest){
+    actions = '<div class="actions"><span class="badge open">طلب إلغاء مستني المالك</span></div>';
   } else if(st === 'approved' && !d.advancePaid){
     actions = '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-advance="' + job.id + '">دفعت المقدّم ' + money(advanceOf(d)) + '</button></div>';
   } else if(st === 'approved' && d.advancePaid){
@@ -1432,14 +1510,38 @@ function loadCustJobs(){
           for(var i = 0; i < rows.length; i++){ if(rows[i].id === id){ openRate(rows[i]); return; } }
         });
       });
+      $$('[data-cancelreq]', host).forEach(function(b){
+        b.addEventListener('click', async function(){
+          var id = b.getAttribute('data-cancelreq');
+          var fee = cfgNum('cancelFee', 50);
+          var why = await askText('الفني في الطريق',
+            'الفني اتحرك ناحية عنوانك. لو أكدت الإلغاء، بيتحسب عليك ' + money(fee) +
+            ' بتتدفع للفني، والطلب بيروح للمالك يوافق أو يرفض. مش هتقدر تحجز تاني قبل ما تسددها.',
+            'سبب الإلغاء (إجباري)');
+          if(why === null) return;
+          busy(b, true, 'بنبعت…');
+          fb.db.collection('jobs').doc(id).update({
+            cancelRequest: { reason: why, by: S.user.uid, at: new Date() },
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }).then(function(){
+            return fb.db.collection('users').doc(S.user.uid).update({
+              cancelFeeDue: fee, cancelFeeJobId: id, cancelFeeAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          }).then(function(){
+            toast('طلب الإلغاء اتبعت للمالك');
+            loadCustJobs();
+          }).catch(function(){ busy(b, false); toast('ما اتبعتش. جرّب تاني.'); });
+        });
+      });
       $$('[data-cancel]', host).forEach(function(b){
-        b.addEventListener('click', function(){
+        b.addEventListener('click', async function(){
           var id = b.getAttribute('data-cancel');
-          if(!confirm('تلغي الطلب؟ لو فني قبل ما تلغي، كلّمه الأول.')) return;
+          var why = await askText('تلغي الطلب؟', 'لو فني قبل الطلب، كلّمه الأول. اكتب سبب الإلغاء.', 'سبب الإلغاء');
+          if(why === null) return;
           busy(b, true, 'بنلغي…');
           fb.db.collection('jobs').doc(id).update({
             status: 'cancelled',
-            cancelReason: 'الزبون لغى الطلب',
+            cancelReason: why,
             cancelledAt: firebase.firestore.FieldValue.serverTimestamp(),
             poolKeys: [],
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -1463,6 +1565,28 @@ function minPrice(){ return cfgNum('minJobPrice', 150); }
 
 /* بنسأل المبلغ في نافذة جوه الصفحة، مش prompt المتصفح */
 var amtResolve = null;
+var txtResolve = null;
+function askText(title, hint, label){
+  return new Promise(function(resolve){
+    var d = $('#txtModal');
+    if(!d){ resolve(null); return; }
+    txtResolve = resolve;
+    $('#txtTitle').textContent = title;
+    $('#txtHint').textContent = hint || '';
+    $('#txtLabel').textContent = label || 'السبب';
+    $('#txtInput').value = '';
+    errBox($('#txtErr'), '');
+    if(typeof d.showModal === 'function'){ d.showModal(); } else { d.setAttribute('open', ''); }
+    setTimeout(function(){ try{ $('#txtInput').focus(); }catch(e){} }, 150);
+  });
+}
+function closeTxt(val){
+  var d = $('#txtModal');
+  if(d && d.close){ try{ d.close(); }catch(e){ d.removeAttribute('open'); } }
+  else if(d){ d.removeAttribute('open'); }
+  var r = txtResolve; txtResolve = null;
+  if(r) r(val);
+}
 function askAmount(title, hint, dflt){
   return new Promise(function(resolve){
     var d = $('#amtModal');
@@ -1804,6 +1928,12 @@ function bindStatic(){
     var d = $('#rateModal'); if(d && d.close){ d.close(); }
   });
   $('#rateSend').addEventListener('click', sendRate);
+  $('#txtOk').addEventListener('click', function(){
+    var v = String($('#txtInput').value || '').trim();
+    if(v.length < 5){ errBox($('#txtErr'), 'اكتب سبب واضح (٥ حروف على الأقل).'); return; }
+    closeTxt(v);
+  });
+  $('#txtCancel').addEventListener('click', function(){ closeTxt(null); });
   $('#amtOk').addEventListener('click', function(){ var v = readAmt(); if(v !== null){ closeAmt(v); } });
   $('#amtCancel').addEventListener('click', function(){ closeAmt(null); });
   $('#amtModal').addEventListener('click', function(e){ if(e.target === $('#amtModal')){ closeAmt(null); } });
