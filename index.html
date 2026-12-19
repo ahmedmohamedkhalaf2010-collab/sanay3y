@@ -849,6 +849,7 @@ input,textarea,select{scroll-margin-block:150px}
     <span class="brand" id="brand">صنايعي</span>
     <nav class="site-nav" aria-label="أقسام الصفحة">
       <a href="#book">احجز</a>
+      <a href="app.html">حسابي</a>
       <a href="#tech">الفني</a>
       <a href="#services">الخدمات</a>
       <a href="#dogs">الكلاب الضالة</a>
@@ -1086,8 +1087,8 @@ input,textarea,select{scroll-margin-block:150px}
               <div class="okbox">
                 <span class="okic"><svg width="34" height="34" aria-hidden="true"><use href="#i-check"/></svg></span>
                 <h3>وصلنا طلبك</h3>
-                <p>رقم الطلب <b id="okRef">—</b>. هنكلمك على الموبايل اللي كتبته، والسعر بيتفق عليه قبل الزيارة.</p>
-                <p class="okhint">لو محتاج تعدّل حاجة أو تستعجل، كلّمنا واذكر رقم الطلب.</p>
+                <p>رقم الطلب <b id="okRef">—</b>. الطلب وصل وظهر لكل الصنايعية اللي شغلهم زي طلبك وفي مسافتك، وأول واحد يقبله هتشوف اسمه ورقمه في «طلباتي».</p>
+                <p class="okhint">تابع الحالة من <a href="app.html">حسابي ← طلباتي</a>. ولو محتاج تعدّل حاجة أو تستعجل، كلّمنا واذكر رقم الطلب.</p>
                 <div class="oknav">
                   <a class="btn btn-green" id="okWa" href="#" target="_blank" rel="noopener">كلّمنا على واتساب</a>
                   <a class="btn btn-ghost" id="okCall" href="#">اتصل بينا</a>
@@ -1457,6 +1458,7 @@ input,textarea,select{scroll-margin-block:150px}
     <div class="footer-side">
       <button class="btn btn-ghost btn-sm" type="button" data-open-complaint>شكوى على زيارة</button>
       <a class="footer-link" href="#dogs">بلاغ عن كلب ضال</a>
+      <a class="footer-link" href="app.html">حسابي وطلباتي</a>
       <a class="footer-link admin-link" href="#" id="adminLink">لوحة الطلبات</a>
     </div>
   </div>
@@ -1510,6 +1512,36 @@ input,textarea,select{scroll-margin-block:150px}
   </dialog>
 
   <!-- ================= لوحة الطلبات ================= -->
+  <style>
+  /* حساب الحجز */
+  #authModal .modal-in{max-width:420px}
+  .auth-sub{color:var(--muted,#a9a39b);font-size:.92rem;margin-top:-4px}
+  .auth-sep{display:flex;align-items:center;gap:10px;color:var(--muted,#a9a39b);font-size:.82rem;margin:14px 0}
+  .auth-sep::before,.auth-sep::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.12)}
+  .auth-switch{font-size:.9rem;color:var(--muted,#a9a39b);text-align:center;margin:10px 0 0}
+  .auth-switch button{background:none;border:0;color:#e0c48d;font:inherit;font-weight:800;cursor:pointer;padding:0}
+  #authForm input{width:100%;margin-bottom:10px}
+  #adminJobs .acard.is-open{border-color:rgba(201,168,106,.45)}
+  </style>
+
+  <dialog class="modal" id="authModal" aria-labelledby="authTitle2">
+    <div class="modal-in">
+      <button class="modal-x" type="button" id="authClose" aria-label="اقفل">×</button>
+      <h2 id="authTitle2">ادخل الأول عشان تبعت الطلب</h2>
+      <p class="auth-sub">الحساب بيربط الطلب بيك، وبيخلي الفني يعرف يوصل لك. دقيقة واحدة.</p>
+      <button class="btn btn-gold btn-block" type="button" id="authGoogle">الدخول بحساب جوجل</button>
+      <div class="auth-sep"><span>أو بالإيميل</span></div>
+      <form id="authForm" novalidate>
+        <input id="authEmail" type="email" inputmode="email" autocomplete="email" placeholder="الإيميل" required>
+        <input id="authPass" type="password" autocomplete="current-password" minlength="6" placeholder="كلمة السر" required>
+        <p class="flow-err" id="authErr" role="alert" hidden></p>
+        <button class="btn btn-green btn-block" type="submit" id="authSubmit">دخول وكمّل</button>
+      </form>
+      <p class="auth-switch"><span id="authSwitchLabel">معندكش حساب؟</span> <button type="button" id="authSwitch">اعمل حساب جديد</button></p>
+      <p class="auth-switch"><button type="button" id="authForgot">نسيت كلمة السر</button></p>
+    </div>
+  </dialog>
+
   <div id="admin" class="admin" hidden>
     <div class="admin-head">
       <b>لوحة الطلبات</b>
@@ -1529,7 +1561,9 @@ input,textarea,select{scroll-margin-block:150px}
       </div>
       <div id="adminList" hidden>
         <p class="admin-msg" id="adminMsg2"></p>
-        <h4 class="admin-sub">الطلبات</h4>
+        <h4 class="admin-sub">الطلبات (حسابات — النظام الجديد)</h4>
+        <div id="adminJobs" class="arows"></div>
+        <h4 class="admin-sub">الطلبات (الفورم القديم)</h4>
         <div id="adminRows" class="arows"></div>
         <h4 class="admin-sub">التقييمات</h4>
         <div id="adminRatings" class="arows"></div>
@@ -1581,6 +1615,17 @@ var CONFIG = {
   },
   ADMIN_EMAIL: 'ahmedmohamedkhalaf2010@gmail.com'
 };
+
+/* الخدمة اللي الزبون بيختارها ← التخصص اللي الطلب بيتوزّع عليه.
+   لازم تفضل مطابقة لـ SERVICE_TRADE في app.js */
+var TRADE_OF = {
+  'تكييف': 'ac',
+  'غسالة أوتوماتيك': 'washer',
+  'ثلاجة': 'fridge',
+  'سخان': 'heater',
+  'جهاز تاني': 'general'
+};
+var ZONE_PAD_KM = 8;
 
 /* ======================= ٢) مناطق التغطية =======================
    دي مناطق الخدمة، مش أسماء فنيين. ضيف سطر لكل محافظة أو منطقة جديدة
@@ -1754,7 +1799,7 @@ function loadCss(href){
 }
 
 var FB_BASE = 'https://www.gstatic.com/firebasejs/10.12.2/';
-var fb = { ready:false, db:null, auth:null };
+var fb = { ready:false, db:null, auth:null, user:null, profile:null, contact:null, role:'' };
 var fbPromise = null;
 function ensureFirebase(){
   if(fbPromise) return fbPromise;
@@ -1902,6 +1947,11 @@ function scrollToPanel(){
 }
 
 function setStep(n, fromHistory){
+  /* لو بيانات الزبون محفوظة من حسابه، بنعدّي خطوة الاسم والموبايل */
+  if(n === 4 && skipStep4Once){
+    skipStep4Once = false;
+    n = 5;
+  }
   var was = step;
   step = Math.max(1, Math.min(TOTAL, n));
   $$('.fstep').forEach(function(el){
@@ -2299,29 +2349,53 @@ function submitBooking(){
     err(flowErr, 'فيه ملف ما اترفعش. امسحه أو دوس عليه تجرب تاني.'); return;
   }
 
+  if(!fb.user){ openAuthGate(); return; }
+  if(fb.role && fb.role !== 'customer'){
+    err(flowErr, 'الحجز للزبائن بس. حسابك مسجل صنايعي — شوف الطلبات اللي في مسافتك من «حسابي».');
+    return;
+  }
+
   submitting = true;
   var btn = flowSubmit;
   setBusy(btn, true, 'بنبعت الطلب…');
   err(flowErr, '');
 
+  /* الطلب بيتحول لـ job: التخصص + المنطقة بيدخلوا في مفاتيح المطابقة،
+     والموبايل والعنوان بيتخزنوا في subcollection مقفول لحد ما فني يقبل. */
+  var pin = { lat: state.lat, lng: state.lng };
+  var near = nearestZone(pin);
+  var trade = TRADE_OF[state.svc] || 'general';
+  var nearZones = ZONES.filter(function(z){ return distanceKm(pin, z) <= ZONE_PAD_KM; })
+    .map(function(z){ return z.name; })
+    .slice(0, 3);
+  if(!nearZones.length){ nearZones = [near.zone.name]; }
+  var poolKeys = nearZones.map(function(z){ return trade + '|' + z; });
+  var myName = clean(state.name).slice(0, 60);
+
   var doc = {
+    customerUid: fb.user.uid,
+    customerName: myName,
+    name: myName,
     service: state.svc,
     problem: clean(state.problem).slice(0, 1500),
     area: state.area,
-    address: clean(state.addr).slice(0, 200),
     when: state.when,
     payment: state.payment,
-    name: clean(state.name).slice(0, 60),
-    phone: normPhone(state.phone),
+    trade: trade,
+    zone: near.zone.name,
+    poolKeys: poolKeys,
     lat: state.lat,
     lng: state.lng,
-    accuracy: state.accuracy,
+    accuracy: state.accuracy || 0,
     distanceKm: state.distanceKm,
-    zone: state.zone || '',
     photos: state.photos.filter(function(p){ return p.remote; }).map(function(p){ return p.remote; }),
     videos: state.videos.filter(function(p){ return p.remote; }).map(function(p){ return p.remote; }),
-    status: 'new',
-    createdAt: null
+    status: 'open',
+    technicianUid: '',
+    technicianName: '',
+    technicianPhone: '',
+    createdAt: null,
+    updatedAt: null
   };
 
   var timeout = new Promise(function(_, reject){
@@ -2331,7 +2405,14 @@ function submitBooking(){
   Promise.race([
     ensureFirebase().then(function(){
       doc.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-      return fb.db.collection('bookings').add(doc);
+      doc.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
+      return fb.db.collection('jobs').add(doc).then(function(ref){
+        return fb.db.collection('jobs').doc(ref.id).collection('private').doc('contact').set({
+          phone: normPhone(state.phone),
+          address: clean(state.addr).slice(0, 200),
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function(){ return ref; });
+      });
     }),
     timeout
   ]).then(function(ref){
@@ -2677,6 +2758,168 @@ $('#cmpSend').addEventListener('click', function(e){
 });
 
 
+/* ======================= ١٢ب) الحساب جوه الحجز ======================= */
+var skipStep4Once = false;
+var authMode = 'signin';
+
+function authErrMsg(code){
+  var m = {
+    'auth/invalid-email': 'الإيميل مش مكتوب صح.',
+    'auth/missing-password': 'اكتب كلمة السر.',
+    'auth/weak-password': 'كلمة السر قصيرة. خليها ٦ حروف أو أكتر.',
+    'auth/email-already-in-use': 'الإيميل ده معمول عليه حساب قبل كده. جرّب تدخل بيه.',
+    'auth/wrong-password': 'كلمة السر غلط. جرّب تاني.',
+    'auth/invalid-credential': 'الإيميل أو كلمة السر مش صح.',
+    'auth/invalid-login-credentials': 'الإيميل أو كلمة السر مش صح.',
+    'auth/user-not-found': 'مفيش حساب بالإيميل ده. اعمل حساب جديد.',
+    'auth/too-many-requests': 'محاولات كتير. استنى دقيقة وجرّب تاني.',
+    'auth/network-request-failed': 'النت شكله ضعيف. جرّب تاني.',
+    'auth/popup-blocked': 'المتصفح قفل نافذة جوجل. جرّب تاني.',
+    'auth/popup-closed-by-user': 'قفلت نافذة جوجل قبل ما تخلص.',
+    'auth/operation-not-allowed': 'الدخول ده مش متفعّل دلوقتي. كلّمنا على ' + CONFIG.PHONE_LOCAL + '.',
+    'auth/unauthorized-domain': 'الدومين مش متسجل في فايربيز. كلّمنا على ' + CONFIG.PHONE_LOCAL + '.'
+  };
+  return m[code] || ('الدخول ما كملش' + (code ? ' (' + code + ')' : '') + '. جرّب تاني.');
+}
+
+function setAuthMode(signup){
+  authMode = signup ? 'signup' : 'signin';
+  $('#authSubmit').textContent = signup ? 'اعمل الحساب وكمّل' : 'دخول وكمّل';
+  $('#authTitle2').textContent = signup ? 'اعمل حساب جديد' : 'ادخل الأول عشان تبعت الطلب';
+  $('#authSwitchLabel').textContent = signup ? 'عندك حساب؟' : 'معندكش حساب؟';
+  $('#authSwitch').textContent = signup ? 'ادخل' : 'اعمل حساب جديد';
+  $('#authPass').setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
+  err($('#authErr'), '');
+}
+
+function openAuthGate(){
+  var d = $('#authModal');
+  if(!d) return;
+  setAuthMode(false);
+  if(typeof d.showModal === 'function'){ d.showModal(); } else { d.setAttribute('open', ''); }
+  ensureAuthOnce().catch(function(){ err($('#authErr'), 'السيرفر مش راضي يحمّل. اتأكد من النت.'); });
+}
+
+function closeAuthGate(){
+  var d = $('#authModal');
+  if(!d) return;
+  if(typeof d.close === 'function'){ try{ d.close(); }catch(e){ d.removeAttribute('open'); } }
+  else { d.removeAttribute('open'); }
+}
+
+function loadAuthProfile(){
+  if(!fb.user){ return Promise.resolve(); }
+  return fb.db.collection('users').doc(fb.user.uid).get().then(function(snap){
+    fb.profile = snap.exists ? snap.data() : null;
+    fb.role = fb.profile ? (fb.profile.role || '') : '';
+    return fb.db.collection('users').doc(fb.user.uid).collection('private').doc('contact').get();
+  }).then(function(c){
+    fb.contact = c.exists ? c.data() : null;
+  });
+}
+
+/* بيانات الزبون المحفوظة بتتعبّى لوحدها، وخطوة الاسم والموبايل بتتعدّى */
+function prefillFromProfile(){
+  if(!fb.user || !fb.profile || fb.profile.role !== 'customer') return;
+  var changed = false;
+  if(!clean(state.name) && fb.profile.name){ state.name = fb.profile.name; $('#cname').value = state.name; changed = true; }
+  if(!clean(state.phone) && fb.contact && fb.contact.phone){ state.phone = fb.contact.phone; $('#cphone').value = state.phone; changed = true; }
+  if(!clean(state.addr) && fb.contact && fb.contact.address){ state.addr = fb.contact.address; $('#addr').value = state.addr; changed = true; }
+  if(state.lat === null && typeof fb.profile.lat === 'number' && typeof fb.profile.lng === 'number'){
+    setPin(fb.profile.lat, fb.profile.lng, true);
+    changed = true;
+  }
+  if(clean(state.name) && normPhone(state.phone).length >= 10){ skipStep4Once = true; }
+  if(changed){ saveDraft(); }
+}
+
+function afterGateSignIn(){
+  if(fb.role === 'technician'){
+    err($('#authErr'), 'حسابك مسجل صنايعي. الحجز للزبائن — طلباتك اللي في مسافتك في «حسابي».');
+    return;
+  }
+  if(!fb.role){
+    err($('#authErr'), 'كمّل اختيار صفتك الأول من «حسابي» (صنايعي ولا زبون)، وبعدها ارجع احجز.');
+    return;
+  }
+  closeAuthGate();
+  prefillFromProfile();
+  err(flowErr, '');
+  submitting = false;
+  submitBooking();
+}
+
+function onAuthChanged(user){
+  fb.user = user || null;
+  if(!user){ fb.profile = null; fb.contact = null; fb.role = ''; return Promise.resolve(); }
+  return loadAuthProfile().then(function(){
+    var d = $('#authModal');
+    if(d && d.hasAttribute('open')){ afterGateSignIn(); }
+  }).catch(function(){});
+}
+
+var authStarted = false;
+function ensureAuthOnce(){
+  if(authStarted) return Promise.resolve(fb);
+  authStarted = true;
+  return ensureFirebase().then(function(){
+    return new Promise(function(resolve){
+      var settled = false;
+      fb.auth.onAuthStateChanged(function(u){
+        onAuthChanged(u).then(function(){ if(!settled){ settled = true; resolve(fb); } });
+      });
+    });
+  });
+}
+
+$('#authClose').addEventListener('click', closeAuthGate);
+$('#authModal').addEventListener('click', function(e){ if(e.target === $('#authModal')){ closeAuthGate(); } });
+$('#authSwitch').addEventListener('click', function(){ setAuthMode(authMode !== 'signup'); });
+$('#authGoogle').addEventListener('click', function(){
+  var btn = $('#authGoogle');
+  setBusy(btn, true, 'بنفتح جوجل…');
+  err($('#authErr'), '');
+  ensureFirebase().then(function(){
+    var provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    return fb.auth.signInWithPopup(provider).catch(function(e){
+      var code = (e && e.code) || '';
+      if(code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/cancelled-popup-request'){
+        return fb.auth.signInWithRedirect(provider);
+      }
+      throw e;
+    });
+  }).then(function(){ setBusy(btn, false); })
+    .catch(function(e){ setBusy(btn, false); err($('#authErr'), authErrMsg((e && e.code) || '')); });
+});
+$('#authForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  var email = clean($('#authEmail').value);
+  var pass = $('#authPass').value;
+  var btn = $('#authSubmit');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ err($('#authErr'), 'اكتب إيميل صح.'); $('#authEmail').focus(); return; }
+  if(!pass || pass.length < 6){ err($('#authErr'), 'كلمة السر ٦ حروف على الأقل.'); $('#authPass').focus(); return; }
+  setBusy(btn, true, 'ثانية…');
+  err($('#authErr'), '');
+  ensureFirebase().then(function(){
+    return authMode === 'signup'
+      ? fb.auth.createUserWithEmailAndPassword(email, pass)
+      : fb.auth.signInWithEmailAndPassword(email, pass);
+  }).then(function(){ setBusy(btn, false); })
+    .catch(function(e){ setBusy(btn, false); err($('#authErr'), authErrMsg((e && e.code) || '')); });
+});
+$('#authForgot').addEventListener('click', function(){
+  var email = clean($('#authEmail').value);
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ err($('#authErr'), 'اكتب إيميلك الأول عشان نبعت اللينك.'); $('#authEmail').focus(); return; }
+  ensureFirebase().then(function(){ return fb.auth.sendPasswordResetEmail(email); })
+    .then(function(){
+      var b = $('#authErr');
+      b.hidden = false;
+      b.textContent = 'بعتنا لينك تغيير كلمة السر على ' + email + '.';
+    })
+    .catch(function(e){ err($('#authErr'), authErrMsg((e && e.code) || '')); });
+});
+
 /* ======================= ١٣) لوحة الطلبات ======================= */
 var adminOpen = false;
 function adminEl(){ return $('#admin'); }
@@ -2813,10 +3056,59 @@ function bindCardActions(scope){
   });
 }
 
+var JOB_STATUS_AR = { open:'مفتوح', accepted:'مقبول من فني', done:'خلص', cancelled:'ملغي' };
+var TRADE_AR = { ac:'تكييف', washer:'غسالات', fridge:'ثلاجات', heater:'سخانات', general:'حاجة تانية' };
+
+function adminJobCard(r){
+  var d = r.d, c = r.contact || {};
+  var st = d.status || 'open';
+  var map = (d.lat != null && d.lng != null)
+    ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + d.lat + ',' + d.lng + '">الموقع</a>'
+    : '';
+  return '<article class="acard' + (st === 'open' ? ' is-open' : '') + (st === 'done' ? ' is-done' : '') + '">' +
+    '<header><b>JB-' + String(r.id).slice(-6).toUpperCase() + '</b><span>' + fmtDate(d.createdAt) + '</span></header>' +
+    '<p class="aclient"><b>' + esc(d.name || d.customerName || '—') + '</b>' +
+      (c.phone ? ' · <a href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a>' : '') + '</p>' +
+    '<dl class="adtl">' +
+      '<div><dt>الحالة</dt><dd>' + esc(JOB_STATUS_AR[st] || st) + '</dd></div>' +
+      '<div><dt>الخدمة</dt><dd>' + esc(d.service) + ' — ' + esc(TRADE_AR[d.trade] || d.trade || '') + '</dd></div>' +
+      '<div><dt>المشكلة</dt><dd>' + esc(d.problem) + '</dd></div>' +
+      '<div><dt>المكان</dt><dd>' + esc(d.zone || '') + (d.area ? ' — ' + esc(d.area) : '') + (c.address ? ' — ' + esc(c.address) : '') + '</dd></div>' +
+      '<div><dt>الفني</dt><dd>' + (d.technicianName ? (esc(d.technicianName) + (d.technicianPhone ? ' · ' + esc(d.technicianPhone) : '')) : 'لسه محدش قبل') + '</dd></div>' +
+      '<div><dt>الوقت</dt><dd>' + esc(d.when || '—') + '</dd></div>' +
+    '</dl>' +
+    mediaHTML(d.photos, 'photo') + mediaHTML(d.videos, 'video') +
+    '<footer>' + map + '<button class="btn btn-ghost btn-sm" data-del="jobs:' + r.id + '">مسح</button></footer></article>';
+}
+
+function loadAdminJobs(){
+  var el = $('#adminJobs');
+  if(!el) return;
+  el.innerHTML = '<p class="arempty">بيحمّل…</p>';
+  ensureFirebase().then(function(){
+    return fb.db.collection('jobs').orderBy('createdAt', 'desc').limit(80).get();
+  }).then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() }); });
+    if(!rows.length){ el.innerHTML = '<p class="arempty">مفيش طلبات في النظام الجديد لسه.</p>'; return; }
+    return Promise.all(rows.map(function(r){
+      return fb.db.collection('jobs').doc(r.id).collection('private').doc('contact').get()
+        .then(function(c){ if(c.exists){ r.contact = c.data(); } return r; })
+        .catch(function(){ return r; });
+    })).then(function(full){
+      el.innerHTML = full.map(adminJobCard).join('');
+      bindCardActions(el);
+    });
+  }).catch(function(e){
+    el.innerHTML = '<p class="aerr">مش قادر أقرا الطلبات الجديدة' + (e && e.code ? ' (' + esc(e.code) + ')' : '') + '.</p>';
+  });
+}
+
 function loadAdmin(){
   show($('#adminLogin'), false);
   show($('#adminList'), true);
   $('#adminMsg2').textContent = '';
+  loadAdminJobs();
   fillSection({ host:'#adminRows', col:'bookings', title:'الطلبات', limit:100, render:bookingCard,
     empty:'مفيش طلبات لسه. أول طلب هيظهر هنا على طول.',
     count:function(n){ $('#adminMsg2').textContent = n ? ('آخر ' + ar(n) + ' طلب') : ''; } });
@@ -2976,6 +3268,11 @@ $$('input, textarea, select').forEach(function(el){
   }
   setStep(restored ? Math.min(5, Math.max(1, +d.step || 1)) : 1);
   if(restored){ show($('#draftBar'), true); }
+
+  /* بنحمّل الحساب في الخلفية بعد ما الصفحة تخلص — عشان الحجز يبقى سريع */
+  setTimeout(function(){
+    ensureAuthOnce().then(function(){ prefillFromProfile(); }).catch(function(){});
+  }, 900);
 
   var bar = $('#draftBar');
   if(bar){

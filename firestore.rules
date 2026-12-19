@@ -1,0 +1,228 @@
+rules_version = '2';
+
+/* =======================================================================
+   صنايعي — قواعد Firestore
+   ---------------------------------------------------------------
+   الفكرة:
+   • كل واحد بيقرا ملفه الشخصي بس. المالك بيقرا كل حاجة.
+   • رقم موبايل الزبون مش على الطلب نفسه، هو في jobs/{id}/private/contact
+     ومحدش يقدر يقراه غير الزبون صاحب الطلب، والفني اللي اتعيّن على الطلب،
+     والمالك. يعني قبل القبول الفني مش شايف أي رقم.
+   • الفني بيشوف الطلبات المفتوحة اللي في نطاقه وبس: الطلب بياخد
+     poolKeys = "التخصص|المنطقة"، والفني بياخد نفس الشكل من تخصصاته
+     والمناطق اللي مسافته بتغطيها. القواعد بتقارن المفتاحين.
+     المسافة الدقيقة (كم) بتتحسب في الصفحة، لأن القواعد مش بتعرف تحسب مسافات.
+   • القبول: تحديث واحد atomic — بيشتغل بس لو الطلب لسه status = open.
+     اللي بيوصل متأخر بياخد permission-denied، والصفحة بتقول له إنه اتاخد.
+   ======================================================================= */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email == 'ahmedmohamedkhalaf2010@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function me() {
+      return request.auth.uid;
+    }
+
+    function userData(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function myData() {
+      return userData(me());
+    }
+
+    function hasProfile() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(me()));
+    }
+
+    function isTech() {
+      return hasProfile() && myData().role == 'technician';
+    }
+
+    function isCustomer() {
+      return hasProfile() && myData().role == 'customer';
+    }
+
+    /* الطلب داخل نطاق الفني: مفتوح، ومفتاحه من ضمن مفاتيح الفني */
+    function inMyPool() {
+      return resource.data.status == 'open'
+        && resource.data.poolKeys.hasAny(myData().poolKeys);
+    }
+
+    function jobDoc(jobId) {
+      return get(/databases/$(database)/documents/jobs/$(jobId)).data;
+    }
+
+    /* ---------------- المستخدمين ---------------- */
+    match /users/{uid} {
+      allow read: if isAdmin() || (signedIn() && me() == uid);
+
+      allow create: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['role','name','trades','lat','lng','radiusKm',
+             'zone','zoneKeys','poolKeys','area','bio','createdAt','updatedAt'])
+        && request.resource.data.role in ['technician','customer']
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 80
+        && (!('poolKeys' in request.resource.data) || request.resource.data.poolKeys.size() <= 60)
+        && (!('zoneKeys' in request.resource.data) || request.resource.data.zoneKeys.size() <= 12)
+        && (!('trades' in request.resource.data) || request.resource.data.trades.size() <= 5)
+        && (!('radiusKm' in request.resource.data) || (request.resource.data.radiusKm is number
+             && request.resource.data.radiusKm >= 1 && request.resource.data.radiusKm <= 60));
+
+      /* الصفة مش بتتغير بعد أول اختيار */
+      allow update: if isAdmin() || (signedIn() && me() == uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 80
+        && (!('poolKeys' in request.resource.data) || request.resource.data.poolKeys.size() <= 60)
+        && (!('zoneKeys' in request.resource.data) || request.resource.data.zoneKeys.size() <= 12)
+        && (!('trades' in request.resource.data) || request.resource.data.trades.size() <= 5)
+        && (!('radiusKm' in request.resource.data) || (request.resource.data.radiusKm is number
+             && request.resource.data.radiusKm >= 1 && request.resource.data.radiusKm <= 60)));
+
+      allow delete: if isAdmin();
+
+      /* بيانات التواصل (الموبايل والعنوان) — صاحبها والمالك بس.
+         كمان مكان مخصص لتوكنات الإشعارات في المرحلة الجاية. */
+      match /private/{docId} {
+        allow read, write: if isAdmin() || (signedIn() && me() == uid);
+      }
+    }
+
+    /* ---------------- الطلبات ---------------- */
+    match /jobs/{jobId} {
+
+      allow get, list: if isAdmin()
+        || (signedIn() && resource.data.customerUid == me())
+        || (signedIn() && resource.data.get('technicianUid', '') == me())
+        || (isTech() && inMyPool());
+
+      allow create: if isCustomer()
+        && request.resource.data.customerUid == me()
+        && request.resource.data.status == 'open'
+        && request.resource.data.technicianUid == ''
+        && request.resource.data.trade in ['ac','washer','fridge','heater','general']
+        && request.resource.data.zone is string
+        && request.resource.data.zone.size() > 0
+        && request.resource.data.zone.size() < 60
+        && request.resource.data.poolKeys is list
+        && request.resource.data.poolKeys.size() > 0
+        && request.resource.data.poolKeys.size() <= 8
+        && request.resource.data.lat is number
+        && request.resource.data.lng is number
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 1
+        && request.resource.data.name.size() < 80
+        && request.resource.data.problem is string
+        && request.resource.data.problem.size() < 2000
+        && request.resource.data.photos is list
+        && request.resource.data.photos.size() <= 4
+        && request.resource.data.videos is list
+        && request.resource.data.videos.size() <= 2
+        && request.resource.data.keys().hasOnly(['customerUid','customerName','service','problem',
+             'area','when','payment','trade','zone','poolKeys','lat','lng','accuracy','photos',
+             'videos','status','technicianUid','technicianName','technicianPhone','createdAt',
+             'updatedAt','acceptedAt','doneAt','cancelledAt','cancelReason'])
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isAdmin()
+        /* الزبون بيلغي طلبه (قبل أو بعد القبول) */
+        || (signedIn() && resource.data.customerUid == me()
+            && resource.data.status in ['open','accepted']
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource).affectedKeys()
+                 .hasOnly(['status','cancelledAt','cancelReason','poolKeys','updatedAt']))
+        /* الفني بيقبل: لازم الطلب يكون مفتوح وداخل نطاقه، والمفتاح بيتفضّى
+           عشان يختفي من لستة باقي الصنايعية */
+        || (isTech() && inMyPool()
+            && request.resource.data.status == 'accepted'
+            && request.resource.data.technicianUid == me()
+            && request.resource.data.technicianName is string
+            && request.resource.data.technicianPhone is string
+            && request.resource.data.poolKeys is list
+            && request.resource.data.poolKeys.size() == 0
+            && request.resource.data.diff(resource).affectedKeys()
+                 .hasOnly(['status','technicianUid','technicianName','technicianPhone',
+                           'acceptedAt','poolKeys','updatedAt']))
+        /* الفني المعيّن بيقفل الشغل */
+        || (isTech() && resource.data.get('technicianUid', '') == me()
+            && resource.data.status == 'accepted'
+            && request.resource.data.status == 'done'
+            && request.resource.data.diff(resource).affectedKeys()
+                 .hasOnly(['status','doneAt','updatedAt']));
+
+      allow delete: if isAdmin();
+
+      /* بيانات التواصل الخاصة بالطلب: الموبايل والعنوان.
+         بتتقرا بعد القبول بس — الفني اللي اتعيّن، أو الزبون صاحب الطلب، أو المالك. */
+      match /private/{docId} {
+        allow read: if isAdmin()
+          || (signedIn() && jobDoc(jobId).customerUid == me())
+          || (signedIn() && jobDoc(jobId).get('technicianUid', '') == me());
+
+        allow create, update: if isAdmin()
+          || (signedIn() && jobDoc(jobId).customerUid == me());
+
+        allow delete: if isAdmin();
+      }
+    }
+
+    /* ---------------- الحاجات القديمة (زي ما هي) ---------------- */
+    match /bookings/{docId} {
+      allow create: if request.resource.data.keys().hasOnly(['service','problem','area','address','when','payment','name','phone','lat','lng','accuracy','distanceKm','zone','photos','videos','status','createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 1 && request.resource.data.name.size() < 80
+        && request.resource.data.phone is string && request.resource.data.phone.size() > 7 && request.resource.data.phone.size() < 25
+        && request.resource.data.problem is string && request.resource.data.problem.size() < 2000
+        && request.resource.data.photos is list && request.resource.data.photos.size() <= 4
+        && request.resource.data.videos is list && request.resource.data.videos.size() <= 2
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /complaints/{docId} {
+      allow create: if request.resource.data.keys().hasOnly(['order','what','name','phone','photos','videos','status','createdAt'])
+        && request.resource.data.what is string && request.resource.data.what.size() > 4 && request.resource.data.what.size() < 2000
+        && request.resource.data.photos is list && request.resource.data.photos.size() <= 4
+        && request.resource.data.videos is list && request.resource.data.videos.size() <= 2
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /ratings/{docId} {
+      allow create: if request.resource.data.keys().hasOnly(['stars','comment','name','phone','order','svc','status','createdAt'])
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.comment is string && request.resource.data.comment.size() < 600
+        && request.resource.data.name is string && request.resource.data.name.size() < 80
+        && request.resource.data.phone is string && request.resource.data.phone.size() < 25
+        && request.resource.data.order is string && request.resource.data.order.size() < 40
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /dogReports/{docId} {
+      allow create: if request.resource.data.keys().hasOnly(['kind','place','notes','lat','lng','photos','name','phone','status','createdAt'])
+        && request.resource.data.kind is string && request.resource.data.kind.size() < 120
+        && request.resource.data.place is string && request.resource.data.place.size() < 250
+        && request.resource.data.notes is string && request.resource.data.notes.size() < 1600
+        && request.resource.data.photos is list && request.resource.data.photos.size() <= 2
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

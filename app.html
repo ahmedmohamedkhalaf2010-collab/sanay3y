@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حسابي | صنايعي</title>
+<meta name="description" content="حسابك في صنايعي: اختار صفتك، كمّل بياناتك، وتابع طلباتك من مكان واحد.">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://ahmedmohamedkhalaf2010-collab.github.io/sanay3y/app.html">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
+<link rel="preconnect" href="https://unpkg.com">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">صنايعي<span>.</span></a>
+    <span class="spacer"></span>
+    <span id="who" class="plain" style="color:var(--muted);font-size:.88rem"></span>
+    <a class="plain" href="./">الرئيسية</a>
+    <button class="btn btn-ghost btn-sm" type="button" id="btnSignOut" hidden>خروج</button>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+
+  <section id="vLoading" class="loading"><span class="spin"></span><p>ثانية واحدة…</p></section>
+
+  <!-- ============ الدخول ============ -->
+  <section id="vAuth" hidden>
+    <div class="authbox">
+      <div class="card">
+        <h1 id="authTitle">ادخل على حسابك</h1>
+        <p style="color:var(--muted);font-size:.92rem">الحساب بيخلّي طلباتك محفوظة، وبيخلي الفني يعرف يوصل لك.</p>
+
+        <button class="btn btn-gold btn-block" type="button" id="btnGoogle">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M44.5 20H24v8.5h11.8C34.7 33.4 30.1 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l6-6C34.5 5.5 29.6 3.5 24 3.5 12.7 3.5 3.5 12.7 3.5 24S12.7 44.5 24 44.5c11.3 0 20.5-8.2 20.5-20.5 0-1.4-.2-2.7-.5-4Z"/></svg>
+          الدخول بحساب جوجل
+        </button>
+
+        <div class="sep">أو بالإيميل</div>
+
+        <form id="formAuth" novalidate>
+          <label class="field"><span>الإيميل</span>
+            <input type="email" id="authEmail" autocomplete="email" inputmode="email" required>
+          </label>
+          <label class="field"><span>كلمة السر</span>
+            <input type="password" id="authPass" autocomplete="current-password" minlength="6" required>
+          </label>
+          <p class="note err" id="authErr" hidden></p>
+          <button class="btn btn-ghost btn-block" type="submit" id="btnEmailAuth">دخول</button>
+        </form>
+
+        <p class="toggle-line"><span id="authSwitchHint">معندكش حساب؟</span>
+          <button type="button" id="authToggle">اعمل حساب جديد</button></p>
+        <p class="toggle-line"><button type="button" id="btnForgot">نسيت كلمة السر</button></p>
+      </div>
+      <p style="text-align:center;font-size:.82rem;color:var(--muted)">
+        بندخل بالإيميل أو جوجل. مش بنبعت رسايل دعاية، وبياناتك مش بتتباع.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ اختيار الصفة ============ -->
+  <section id="vRole" hidden>
+    <div class="card" style="margin-top:28px">
+      <h1>أهلاً بيك 👋</h1>
+      <p style="color:var(--muted)">قبل أي حاجة: انت مين في صنايعي؟ اختار مرة واحدة، وبنفتكرها بعد كده.</p>
+
+      <div class="choice two" id="roleChoice">
+        <label>
+          <input type="radio" name="role" value="customer">
+          <div class="choice-body">
+            <div class="choice-emoji">🏠</div>
+            <h3>زبون</h3>
+            <p>عندي جهاز عايز يتصلح، وعايز ألاقي فني قريب مني.</p>
+          </div>
+        </label>
+        <label>
+          <input type="radio" name="role" value="technician">
+          <div class="choice-body">
+            <div class="choice-emoji">🧰</div>
+            <h3>صنايعي</h3>
+            <p>بشتغل في التكييف أو الأجهزة، وعايز الطلبات اللي في منطقتي.</p>
+          </div>
+        </label>
+      </div>
+
+      <p class="note err" id="roleErr" hidden></p>
+      <button class="btn btn-gold btn-block" type="button" id="btnRoleNext" style="margin-top:16px">كمّل</button>
+      <p class="hint" style="text-align:center">الاختيار ده مش بيتغير بعد كده. لو غلطت كلّمنا.</p>
+    </div>
+  </section>
+
+  <!-- ============ صنايعي ============ -->
+  <section id="vTech" hidden>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <div style="flex:1 1 200px">
+          <h1 style="margin:0" id="techHi">أهلاً</h1>
+          <p style="margin:4px 0 0;color:var(--muted);font-size:.9rem" id="techSub">صنايعي</p>
+        </div>
+        <span class="badge" id="techRadiusBadge">—</span>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="feed" aria-selected="true">طلبات جديدة <span class="count" id="feedCount">0</span></button>
+      <button type="button" role="tab" data-tab="mine" aria-selected="false">شغلي</button>
+      <button type="button" role="tab" data-tab="profile" aria-selected="false">بياناتي</button>
+    </div>
+
+    <div id="paneFeed">
+      <p class="note" id="feedNote" hidden></p>
+      <div id="feedList"></div>
+    </div>
+
+    <div id="paneMine" hidden>
+      <div id="mineList"></div>
+    </div>
+
+    <div id="paneProfile" hidden>
+      <div class="card">
+        <h2>بياناتك</h2>
+        <p style="color:var(--muted);font-size:.9rem">الزبون بيشوف الاسم والرقم بعد ما تقبل الطلب بس. المسافة بتتحسب من الدبوس اللي هنا.</p>
+
+        <label class="field"><span>الاسم اللي الزبون يشوفه</span>
+          <input type="text" id="tName" maxlength="60" autocomplete="name" placeholder="مثال: محمود التكييفات">
+        </label>
+
+        <label class="field"><span>رقم الموبايل</span>
+          <input type="tel" id="tPhone" inputmode="numeric" maxlength="15" autocomplete="tel" placeholder="01xxxxxxxxx">
+        </label>
+
+        <div class="field">
+          <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">شغلك إيه؟</span>
+          <div class="chips" id="tradeChips"></div>
+          <p class="hint">الطلب بيوصلك لو نوعه من الأنواع اللي مختارها. «حاجة تانية» بتوصل لكل الصنايعية القريبين.</p>
+        </div>
+
+        <label class="field"><span>مسافة الشغل (كم)</span>
+          <input type="range" id="tRadius" min="5" max="40" step="1" value="20" style="min-height:auto;padding:0;background:none;border:0">
+          <p class="hint" id="tRadiusOut">20 كم من مكانك</p>
+        </label>
+
+        <label class="field"><span>عنوانك أو منطقتك (اختياري)</span>
+          <input type="text" id="tArea" maxlength="120" placeholder="مثال: التجمع الخامس، شارع التسعين">
+        </label>
+
+        <div class="field">
+          <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">مكانك على الخريطة</span>
+          <div class="map" id="tMap"></div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" type="button" id="tGeo">استخدم موقعي</button>
+            <span class="hint" id="tPinOut" style="align-self:center">دوس على الخريطة عشان تحدد مكانك</span>
+          </div>
+        </div>
+
+        <p class="note err" id="tErr" hidden></p>
+        <p class="note ok" id="tOk" hidden></p>
+        <button class="btn btn-gold btn-block" type="button" id="tSave">حفظ البيانات</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ زبون ============ -->
+  <section id="vCust" hidden>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <div style="flex:1 1 200px">
+          <h1 style="margin:0" id="custHi">أهلاً</h1>
+          <p style="margin:4px 0 0;color:var(--muted);font-size:.9rem">زبون</p>
+        </div>
+        <a class="btn btn-gold btn-sm" href="./#book">احجز صيانة</a>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="jobs" aria-selected="true">طلباتي</button>
+      <button type="button" role="tab" data-tab="profile" aria-selected="false">بياناتي</button>
+    </div>
+
+    <div id="paneJobs">
+      <div id="custJobsList"></div>
+    </div>
+
+    <div id="paneCustProfile" hidden>
+      <div class="card">
+        <h2>بياناتك</h2>
+        <p style="color:var(--muted);font-size:.9rem">العنوان والدبوس بيتحفظوا، وبيبقى الحجز تاني مرة دوسة واحدة.</p>
+
+        <label class="field"><span>الاسم</span>
+          <input type="text" id="cName" maxlength="60" autocomplete="name" placeholder="الاسم اللي الفني ينادي بيه">
+        </label>
+
+        <label class="field"><span>رقم الموبايل</span>
+          <input type="tel" id="cPhone" inputmode="numeric" maxlength="15" autocomplete="tel" placeholder="01xxxxxxxxx">
+        </label>
+
+        <label class="field"><span>العنوان</span>
+          <input type="text" id="cAddr" maxlength="140" placeholder="اسم الكومباوند، رقم العمارة، الدور">
+        </label>
+
+        <div class="field">
+          <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">مكانك على الخريطة</span>
+          <div class="map" id="cMap"></div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" type="button" id="cGeo">استخدم موقعي</button>
+            <span class="hint" id="cPinOut" style="align-self:center">دوس على الخريطة عشان تحدد مكانك</span>
+          </div>
+        </div>
+
+        <p class="note err" id="cErr" hidden></p>
+        <p class="note ok" id="cOk" hidden></p>
+        <button class="btn btn-gold btn-block" type="button" id="cSave">حفظ البيانات</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>صنايعي — الخدمة شغالة في التجمع الخامس والقاهرة الجديدة. الدفع كاش بعد إتمام الشغل.</p>
+    <p><a href="./">الرئيسية</a> · <a href="tel:+201026765998">01026765998</a></p>
+  </footer>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
