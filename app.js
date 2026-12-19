@@ -886,6 +886,26 @@ function loadFeed(){
     });
 }
 
+/* لو رصيده وصل الحد، بيشوف ليه وكام ويدفع إزاي — من غير ما يفتح حاجة */
+function showLockBanner(){
+  var p = S.profile;
+  var key = p && p.phoneKey;
+  if(!key){ return; }
+  fb.db.collection('phones').doc(key).get().then(function(snap){
+    var d = snap.exists ? snap.data() : {};
+    var debt = typeof d.debt === 'number' ? d.debt : 0;
+    var cap = cfgNum('debtCap', 400);
+    var box = $('#lockBanner');
+    if(!box){ return; }
+    if(debt < cap){ box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = '<b>حسابك مقفول مؤقتاً</b><br>' +
+      'عليك ' + money(debt) + ' عمولة، والحد ' + money(cap) + '.<br>' +
+      'مش هتستلم شغل جديد لحد ما تسدد. الشغل اللي بدأته بيكمل عادي.<br>' +
+      'الدفع: كلّمنا على ' + CONFIG.PHONE_LOCAL + '، أو حوّل على نفس الرقم وابعتلنا صورة التحويل.';
+  }).catch(function(){});
+}
+
 function loadMine(){
   var host = $('#mineList');
   host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
@@ -1179,6 +1199,7 @@ function jobCardCust(job){
 function loadCustJobs(){
   var host = $('#custJobsList');
   host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  showLockBanner();
   /* تحديث حيّ: أول ما الفني يبعت السعر، الزبون يشوفه من غير ريفريش */
   var q = fb.db.collection('jobs').where('customerUid', '==', S.user.uid).limit(50);
   if(S.live.cust){ try{ S.live.cust(); }catch(e){} }
@@ -1337,11 +1358,24 @@ function recordCommission(id){
       var comm = freeUsed < freeJobs
         ? 0
         : Math.max(cfgNum('minCommission', 10), Math.round(amount * cfgNum('commissionRate', 10) / 100));
-      return jobRef(id).update({
-        commission: comm,
-        commissionAt: firebase.firestore.FieldValue.serverTimestamp()
-      }).then(function(){
-        return { comm: comm, key: key, freeUsed: freeUsed };
+      var ts = firebase.firestore.FieldValue.serverTimestamp();
+      var debtNow = typeof pd.debt === 'number' ? pd.debt : 0;
+      var cap = cfgNum('debtCap', 400);
+      var batch = fb.db.batch();
+      batch.update(jobRef(id), { commission: comm, commissionAt: ts });
+      batch.set(fb.db.collection('ledger').doc(), {
+        type: 'commission', technicianUid: d.technicianUid, jobId: id,
+        amount: comm, phoneKey: key, at: ts
+      });
+      batch.update(fb.db.collection('phones').doc(key), {
+        freeUsed: freeUsed + 1, debt: debtNow + comm,
+        lastJobId: id, lastCommission: comm, updatedAt: ts
+      });
+      if(comm > 0 && debtNow + comm >= cap){
+        batch.update(fb.db.collection('techs').doc(d.technicianUid), { locked: true });
+      }
+      return batch.commit().then(function(){
+        return { comm: comm, debt: debtNow + comm, key: key };
       });
     });
   }).catch(function(){ return null; });

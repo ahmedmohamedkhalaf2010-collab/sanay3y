@@ -2394,6 +2394,7 @@ function loadTechs(){
       res[0].forEach(function(doc){
         var t = doc.data();
         if((t.status || 'active') !== 'active') return;
+        if(t.locked === true) return;
         var trades = t.trades || [];
         if(trade !== 'general' && trades.indexOf(trade) < 0) return;
         if(!t.avail || !t.avail[availKey]) return;
