@@ -802,6 +802,8 @@ function jobCardTech(job, opts){
   if(opts.accepted){
     var st = d.status || 'accepted';
     var step = '';
+    var extraBtn = (st === 'approved' || st === 'in_progress')
+      ? '<button class="btn btn-ghost btn-sm" type="button" data-extra-add="' + job.id + '">أضف قطعة</button>' : '';
     if(st === 'accepted'){ step = '<button class="btn btn-gold btn-sm" type="button" data-quote="' + job.id + '">ابعت السعر</button>'; }
     else if(st === 'quoted'){ step = '<span class="badge open">مستني موافقة الزبون على ' + money(d.price || 0) + '</span>'; }
     else if(st === 'approved' && !job.d.advancePaid){ step = '<span class="badge">مستني المقدّم من الزبون</span>'; }
@@ -810,14 +812,14 @@ function jobCardTech(job, opts){
     else if(st === 'done'){ step = d.settled ? '<span class="badge done">اتقفل واتحسب</span>' : '<span class="badge open">مستني الزبون يأكد المبلغ</span>'; }
     actions = '<div class="actions">' +
       '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + d.lat + ',' + d.lng + '">الموقع</a>' +
-      step + '</div>';
+      step + (extraBtn || '') + '</div>';
   } else if(opts.actions){
     actions = '<div class="actions">' +
       '<button class="btn btn-green" type="button" data-accept="' + job.id + '">اقبل الطلب</button>' +
       '<button class="btn btn-ghost" type="button" data-dismiss="' + job.id + '">متاح لي بعدين</button>' +
       '</div>';
   }
-  return '<article class="job' + (opts.accepted ? ' is-mine' : '') + '">' +
+  return '<article class="job' + (opts.accepted ? ' is-mine' : '') + '" data-job="' + esc(job.id) + '">' +
     '<header><b>' + esc(d.service || 'صيانة') + '</b>' +
       '<span class="badge ' + esc(d.status || 'open') + '">' + esc(TECH_STATUS_LABEL[d.status] || STATUS_LABEL[d.status] || d.status || '') + '</span>' +
       (dist != null ? '<span class="meta">' + km(dist) + ' كم منك</span>' : '') +
@@ -878,6 +880,7 @@ function loadFeed(){
           .catch(function(){ return r; });
       })).then(function(full){
         host.innerHTML = full.map(function(r){ return jobCardTech(r, { accepted:true }); }).join('');
+        full.forEach(function(r){ if(r.d.status !== 'cancelled' && r.d.status !== 'open'){ hydrateExtras(host, r.id, r.d.price); } });
         bindJobActions(host);
       });
     }, function(e){
@@ -896,6 +899,36 @@ function advanceOf(d){
   var pct = cfgNum('advancePct', 50);
   var price = typeof d.price === 'number' ? d.price : 0;
   return Math.max(0, Math.round(price * pct / 100));
+}
+
+/* الإضافات: الفني بيضيف القطعة بسعرها، والزبون بيوافق قبل ما تتحسب */
+function extrasApproved(list){
+  var t = 0;
+  (list || []).forEach(function(e){ if(e.approvedBy){ t += Number(e.price) || 0; } });
+  return t;
+}
+function hydrateExtras(scope, jobId, price){
+  var card = scope.querySelector('[data-job="' + jobId + '"]');
+  if(!card) return;
+  fb.db.collection('jobs').doc(jobId).collection('extras').limit(30).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() }); });
+    if(!rows.length) return;
+    var isCust = !!(S.profile && S.profile.role === 'customer');
+    var total = extrasApproved(rows.map(function(r){ return r.d; }));
+    var html = '<div class="extras" style="margin-top:10px"><b>قطع وخامات</b><ul style="margin:6px 0 0;padding-inline-start:18px">' +
+      rows.map(function(r){
+        var d = r.d;
+        var app = d.approvedBy
+          ? '<span class="badge done">موافق</span>'
+          : (isCust ? '<button class="btn btn-green btn-sm" type="button" data-extra-ok="' + jobId + '|' + r.id + '">وافق</button>'
+                    : '<span class="badge open">مستني موافقة الزبون</span>');
+        return '<li>' + esc(d.name || 'قطعة') + ' — ' + money(Number(d.price) || 0) + ' ' + app + '</li>';
+      }).join('') + '</ul>' +
+      '<p class="fhint" style="margin:6px 0 0">الشغل ' + money(Number(price) || 0) + ' + الإضافات المعتمدة ' + money(total) +
+      ' = الإجمالي ' + money((Number(price) || 0) + total) + '</p></div>';
+    card.insertAdjacentHTML('beforeend', html);
+  }).catch(function(){});
 }
 
 function acctState(d){
@@ -1170,6 +1203,50 @@ function bindJobActions(scope){
         .catch(function(){ busy(b, false); toast('ما كملش.'); });
     });
   });
+  /* إضافة قطعة: خانة اسم وسعر جوه الكارت نفسه */
+  $$('[data-extra-add]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-extra-add');
+      var card = b.closest('.job');
+      if(!card || card.querySelector('.extraform')) return;
+      var form = document.createElement('div');
+      form.className = 'extraform';
+      form.style.marginTop = '8px';
+      form.innerHTML = '<input class="exn" type="text" placeholder="اسم القطعة أو الخامة" style="max-width:180px">' +
+        '<input class="exp" type="text" inputmode="numeric" placeholder="السعر" style="max-width:90px">' +
+        '<button class="btn btn-gold btn-sm" type="button" data-extra-save="' + id + '">أضف</button>';
+      (card.querySelector('.actions') || card).appendChild(form);
+    });
+  });
+  $$('[data-extra-save]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-extra-save');
+      var form = b.closest('.extraform');
+      if(!form) return;
+      var name = String(form.querySelector('.exn').value || '').trim();
+      var price = Math.round(Number(String(form.querySelector('.exp').value || '').replace(/[^0-9]/g, '')));
+      if(name.length < 2){ toast('اكتب اسم القطعة.'); return; }
+      if(!price || price < 1){ toast('اكتب سعر القطعة.'); return; }
+      busy(b, true, '…');
+      fb.db.collection('jobs').doc(id).collection('extras').add({
+        name: name.slice(0, 60), price: price, by: S.user.uid, approvedBy: '',
+        at: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){
+        toast('القطعة اتبعتت للزبون يواق عليها');
+        loadMine();
+      }).catch(function(){ busy(b, false); toast('ما اتحفظتش.'); });
+    });
+  });
+  $$('[data-extra-ok]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var v = b.getAttribute('data-extra-ok').split('|');
+      busy(b, true, '…');
+      fb.db.collection('jobs').doc(v[0]).collection('extras').doc(v[1]).update({
+        approvedBy: S.user.uid
+      }).then(function(){ toast('وافقت على القطعة'); loadCustJobs(); })
+        .catch(function(){ busy(b, false); toast('ما اتحفظتش.'); });
+    });
+  });
   $$('[data-advance]', scope).forEach(function(b){
     b.addEventListener('click', function(){
       var id = b.getAttribute('data-advance');
@@ -1276,7 +1353,7 @@ function jobCardCust(job){
   var photos = (d.photos || []).slice(0, 3).map(function(u){
     return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="" loading="lazy"></a>';
   }).join('');
-  return '<article class="job">' +
+  return '<article class="job" data-job="' + esc(job.id) + '">' +
     '<header><b>' + esc(d.service || 'صيانة') + '</b>' +
       '<span class="badge ' + esc(st) + '">' + esc(STATUS_LABEL[st] || st) + '</span>' +
       '<span class="meta">' + esc(d.when || '') + '</span>' +
@@ -1313,6 +1390,7 @@ function loadCustJobs(){
       }
       S.custRows = rows;
       host.innerHTML = rows.map(jobCardCust).join('');
+      rows.forEach(function(r){ if(r.d.status !== 'cancelled' && r.d.status !== 'open'){ hydrateExtras(host, r.id, r.d.price); } });
       bindJobActions(host);
       $$('[data-rate]', host).forEach(function(b){
         b.addEventListener('click', function(){
