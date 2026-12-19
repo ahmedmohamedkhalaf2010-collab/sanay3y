@@ -394,7 +394,9 @@ function saveTech(){
     })
     .then(function(){
       show(ok, true);
-      ok.textContent = 'اتحفظت. هتشوف الطلبات اللي في ' + ar(radius) + ' كم من مكانك.';
+      ok.textContent = (techStatus() === 'pending' && !S.instant)
+        ? ('اتحفظت. حسابك قيد المراجعة — أول ما يتفعّل هتشوف الطلبات اللي في ' + ar(radius) + ' كم من مكانك.')
+        : ('اتحفظت. هتشوف الطلبات اللي في ' + ar(radius) + ' كم من مكانك.');
       renderTechShell();
       toast('بياناتك اتحفظت');
     })
