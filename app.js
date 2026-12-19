@@ -810,6 +810,8 @@ function jobCardTech(job, opts){
     else if(st === 'approved' && !job.d.onTheWay){ step = '<button class="btn btn-gold btn-sm" type="button" data-way="' + job.id + '">أنا في الطريق</button>'; }
     else if(st === 'approved'){ step = '<button class="btn btn-green btn-sm" type="button" data-start="' + job.id + '">ابدأ الشغل</button>'; }
     else if(st === 'in_progress'){ step = '<button class="btn btn-green btn-sm" type="button" data-finish="' + job.id + '">خلصت — المبلغ النهائي</button>'; }
+    else if(st === 'done' && !d.settled && !d.disputed){ step = '<button class="btn btn-red btn-sm" type="button" data-unpaid="' + job.id + '">الزبون مادفعش</button>'; }
+    else if(st === 'done' && d.disputed){ step = '<span class="badge err">نزاع مفتوح — مستني المالك</span>'; }
     else if(st === 'done'){ step = d.settled ? '<span class="badge done">اتقفل واتحسب</span>' : '<span class="badge open">مستني الزبون يأكد المبلغ</span>'; }
     actions = '<div class="actions">' +
       '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + d.lat + ',' + d.lng + '">الموقع</a>' +
@@ -1203,6 +1205,19 @@ function bindJobActions(scope){
         .catch(function(){ busy(b, false); toast('السعر ما اتبعتش.'); });
     });
   });
+  $$('[data-unpaid]', scope).forEach(function(b){
+    b.addEventListener('click', async function(){
+      var id = b.getAttribute('data-unpaid');
+      var why = await askText('الزبون مادفعش', 'الطلب هيروح للمالك يفصل. اكتب اللي حصل بالظبط.', 'اللي حصل');
+      if(why === null) return;
+      busy(b, true, 'بنبعت…');
+      fb.db.collection('jobs').doc(id).update({
+        disputed: true, disputeReason: why, disputedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){ toast('اتسجل — المالك هيراجع'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('ما اتحفظش.'); });
+    });
+  });
   $$('[data-way]', scope).forEach(function(b){
     b.addEventListener('click', function(){
       var id = b.getAttribute('data-way');
@@ -1341,7 +1356,7 @@ function custTabs(){
   show($('#paneOwner'), t === 'owner');
   if(t === 'jobs'){ loadCustJobs(); }
   if(t === 'profile'){ fillCustForm(); }
-  if(t === 'owner'){ loadOwnerCancels(); }
+  if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); }
 }
 
 /* لوحة المالك: طلبات الإلغاء اللي محتاجة قرار */
@@ -1397,6 +1412,79 @@ function loadOwnerCancels(){
   }).catch(function(){
     host.innerHTML = '<p class="empty">مش قادرين نجيب الطلبات دلوقتي.</p>';
   });
+}
+
+/* نزاعات «مادفعش» */
+function loadOwnerDisputes(){
+  var host = $('#ownerDisputeList');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('jobs').where('disputed', '==', true).limit(50).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() }); });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش نزاعات مفتوحة.</p>'; return; }
+    host.innerHTML = rows.map(function(r){
+      return '<article class="job"><header><b>' + esc(r.d.customerName || 'زبون') + '</b>' +
+        '<span class="badge err">مادفعش</span></header>' +
+        '<dl><div><dt>اللي حصل</dt><dd>' + esc(r.d.disputeReason || '—') + '</dd></div>' +
+        '<div><dt>المبلغ</dt><dd>' + money(r.d.finalAmount || 0) + '</dd></div></dl>' +
+        '<div class="actions">' +
+        '<button class="btn btn-red btn-sm" type="button" data-disputeblock="' + r.id + '">أيّد الفني وأوقف الزبون</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-disputeclear="' + r.id + '">اقفل النزاع</button>' +
+        '</div></article>';
+    }).join('');
+    $$('[data-disputeblock]', host).forEach(function(b){
+      b.addEventListener('click', function(){
+        var id = b.getAttribute('data-disputeblock');
+        var row = rows.filter(function(r){ return r.id === id; })[0];
+        var cuid = row && row.d.customerUid;
+        busy(b, true, '…');
+        var p = cuid ? fb.db.collection('users').doc(cuid).update({ disputeDue: true, disputeJobId: id }) : Promise.resolve();
+        p.then(function(){ toast('الزبون اتوقف لحد ما النزاع يتحل'); loadOwnerDisputes(); })
+         .catch(function(){ busy(b, false); toast('ما كملش.'); });
+      });
+    });
+    $$('[data-disputeclear]', host).forEach(function(b){
+      b.addEventListener('click', function(){
+        var id = b.getAttribute('data-disputeclear');
+        var row = rows.filter(function(r){ return r.id === id; })[0];
+        var cuid = row && row.d.customerUid;
+        busy(b, true, '…');
+        fb.db.collection('jobs').doc(id).update({
+          disputed: firebase.firestore.FieldValue.delete(),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function(){
+          return cuid ? fb.db.collection('users').doc(cuid).update({ disputeDue: false }).catch(function(){}) : null;
+        }).then(function(){ toast('النزاع اتقفل'); loadOwnerDisputes(); })
+          .catch(function(){ busy(b, false); toast('ما كملش.'); });
+      });
+    });
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب النزاعات دلوقتي.</p>'; });
+}
+
+/* فنيين مستنيين التفعيل */
+function loadOwnerPending(){
+  var host = $('#ownerPendingList');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('users').where('role', '==', 'technician').limit(100).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ var x = d.data(); if((x.status || '') === 'pending'){ rows.push({ id: d.id, d: x }); } });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش فنيين مستنيين.</p>'; return; }
+    host.innerHTML = rows.map(function(r){
+      return '<article class="job"><header><b>' + esc(r.d.name || 'فني') + '</b><span class="badge open">قيد المراجعة</span></header>' +
+        '<div class="actions"><button class="btn btn-green btn-sm" type="button" data-activate="' + r.id + '">فعّل الحساب</button></div></article>';
+    }).join('');
+    $$('[data-activate]', host).forEach(function(b){
+      b.addEventListener('click', function(){
+        busy(b, true, '…');
+        fb.db.collection('users').doc(b.getAttribute('data-activate')).update({
+          status: 'active', updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function(){ toast('الحساب اتفعّل'); loadOwnerPending(); })
+          .catch(function(){ busy(b, false); toast('ما كملش.'); });
+      });
+    });
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب القايمة دلوقتي.</p>'; });
 }
 
 function renderCustShell(){
@@ -1455,6 +1543,8 @@ function jobCardCust(job){
     actions = '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-advance="' + job.id + '">دفعت المقدّم ' + money(advanceOf(d)) + '</button></div>';
   } else if(st === 'approved' && d.advancePaid){
     actions = '<div class="actions"><span class="badge done">المقدّم اتدفع ' + money(d.advancePaid) + ' — مستني الفني يبدأ</span></div>';
+  } else if(st === 'done' && d.disputed){
+    actions = '<div class="actions"><span class="badge err">الطلب في نزاع — المالك هيكلمك</span></div>';
   } else if(st === 'done' && !d.settled){
     actions = '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-paid="' + job.id + '">أكد المبلغ اللي دفعته</button></div>';
   } else if(st === 'done'){
