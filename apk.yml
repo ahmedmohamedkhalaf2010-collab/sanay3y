@@ -1,0 +1,86 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Create the Android project
+        run: |
+          mkdir -p android/app/src/main/java/eg/sanay3y/app
+          mkdir -p android/app/src/main/res/values
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do mkdir -p android/app/src/main/res/mipmap-$d; done
+          echo 'cGx1Z2luTWFuYWdlbWVudCB7CiAgICByZXBvc2l0b3JpZXMgewogICAgICAgIGdvb2dsZSgpCiAgICAgICAgbWF2ZW5DZW50cmFsKCkKICAgICAgICBncmFkbGVQbHVnaW5Qb3J0YWwoKQogICAgfQp9CmRlcGVuZGVuY3lSZXNvbHV0aW9uTWFuYWdlbWVudCB7CiAgICByZXBvc2l0b3JpZXNNb2RlLnNldChSZXBvc2l0b3JpZXNNb2RlLkZBSUxfT05fUFJPSkVDVF9SRVBPUykKICAgIHJlcG9zaXRvcmllcyB7CiAgICAgICAgZ29vZ2xlKCkKICAgICAgICBtYXZlbkNlbnRyYWwoKQogICAgfQp9CnJvb3RQcm9qZWN0Lm5hbWUgPSAiU2FuYXkzeSIKaW5jbHVkZSAiOmFwcCIK' | base64 -d > android/settings.gradle
+          echo 'cGx1Z2lucyB7CiAgICBpZCAnY29tLmFuZHJvaWQuYXBwbGljYXRpb24nIHZlcnNpb24gJzguNS4yJyBhcHBseSBmYWxzZQp9Cg==' | base64 -d > android/build.gradle
+          echo 'b3JnLmdyYWRsZS5qdm1hcmdzPS1YbXgyMDQ4bQphbmRyb2lkLnVzZUFuZHJvaWRYPXRydWUKYW5kcm9pZC5ub25UcmFuc2l0aXZlUkNsYXNzPXRydWUK' | base64 -d > android/gradle.properties
+          echo 'cGx1Z2lucyB7IGlkICdjb20uYW5kcm9pZC5hcHBsaWNhdGlvbicgfQoKYW5kcm9pZCB7CiAgICBuYW1lc3BhY2UgJ2VnLnNhbmF5M3kuYXBwJwogICAgY29tcGlsZVNkayAzNAoKICAgIGRlZmF1bHRDb25maWcgewogICAgICAgIGFwcGxpY2F0aW9uSWQgImVnLnNhbmF5M3kuYXBwIgogICAgICAgIG1pblNkayAyMwogICAgICAgIHRhcmdldFNkayAzNAogICAgICAgIHZlcnNpb25Db2RlIDEKICAgICAgICB2ZXJzaW9uTmFtZSAiMS4wIgogICAgfQoKICAgIHNpZ25pbmdDb25maWdzIHsKICAgICAgICByZWxlYXNlIHsKICAgICAgICAgICAgc3RvcmVGaWxlIGZpbGUoU3lzdGVtLmdldGVudigiS0VZU1RPUkVfUEFUSCIpID86ICJyZWxlYXNlLmprcyIpCiAgICAgICAgICAgIHN0b3JlUGFzc3dvcmQgU3lzdGVtLmdldGVudigiS0VZU1RPUkVfUEFTU1dPUkQiKQogICAgICAgICAgICBrZXlBbGlhcyBTeXN0ZW0uZ2V0ZW52KCJLRVlfQUxJQVMiKQogICAgICAgICAgICBrZXlQYXNzd29yZCBTeXN0ZW0uZ2V0ZW52KCJLRVlfUEFTU1dPUkQiKQogICAgICAgIH0KICAgIH0KCiAgICBidWlsZFR5cGVzIHsKICAgICAgICByZWxlYXNlIHsKICAgICAgICAgICAgbWluaWZ5RW5hYmxlZCBmYWxzZQogICAgICAgICAgICBzaWduaW5nQ29uZmlnIHNpZ25pbmdDb25maWdzLnJlbGVhc2UKICAgICAgICB9CiAgICB9CgogICAgY29tcGlsZU9wdGlvbnMgewogICAgICAgIHNvdXJjZUNvbXBhdGliaWxpdHkgSmF2YVZlcnNpb24uVkVSU0lPTl8xNwogICAgICAgIHRhcmdldENvbXBhdGliaWxpdHkgSmF2YVZlcnNpb24uVkVSU0lPTl8xNwogICAgfQp9CgpkZXBlbmRlbmNpZXMgewogICAgaW1wbGVtZW50YXRpb24gJ2FuZHJvaWR4LmFwcGNvbXBhdDphcHBjb21wYXQ6MS43LjAnCn0K' | base64 -d > android/app/build.gradle
+          echo 'PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCI+CgogICAgPHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5JTlRFUk5FVCIgLz4KICAgIDx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uQUNDRVNTX0ZJTkVfTE9DQVRJT04iIC8+CiAgICA8dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLkFDQ0VTU19DT0FSU0VfTE9DQVRJT04iIC8+CgogICAgPGFwcGxpY2F0aW9uCiAgICAgICAgYW5kcm9pZDpsYWJlbD0i2LXZhtin2YrYudmKIgogICAgICAgIGFuZHJvaWQ6aWNvbj0iQG1pcG1hcC9pY19sYXVuY2hlciIKICAgICAgICBhbmRyb2lkOnVzZXNDbGVhcnRleHRUcmFmZmljPSJmYWxzZSIKICAgICAgICBhbmRyb2lkOnN1cHBvcnRzUnRsPSJ0cnVlIgogICAgICAgIGFuZHJvaWQ6dGhlbWU9IkBzdHlsZS9UaGVtZS5TYW5heTN5Ij4KCiAgICAgICAgPGFjdGl2aXR5CiAgICAgICAgICAgIGFuZHJvaWQ6bmFtZT0iLk1haW5BY3Rpdml0eSIKICAgICAgICAgICAgYW5kcm9pZDpleHBvcnRlZD0idHJ1ZSIKICAgICAgICAgICAgYW5kcm9pZDpjb25maWdDaGFuZ2VzPSJvcmllbnRhdGlvbnxzY3JlZW5TaXplfGtleWJvYXJkSGlkZGVuIgogICAgICAgICAgICBhbmRyb2lkOndpbmRvd1NvZnRJbnB1dE1vZGU9ImFkanVzdFJlc2l6ZSI+CiAgICAgICAgICAgIDxpbnRlbnQtZmlsdGVyPgogICAgICAgICAgICAgICAgPGFjdGlvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQuaW50ZW50LmFjdGlvbi5NQUlOIiAvPgogICAgICAgICAgICAgICAgPGNhdGVnb3J5IGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuY2F0ZWdvcnkuTEFVTkNIRVIiIC8+CiAgICAgICAgICAgIDwvaW50ZW50LWZpbHRlcj4KICAgICAgICA8L2FjdGl2aXR5PgogICAgPC9hcHBsaWNhdGlvbj4KPC9tYW5pZmVzdD4K' | base64 -d > android/app/src/main/AndroidManifest.xml
+          echo 'PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHJlc291cmNlcz4KICAgIDxzdHlsZSBuYW1lPSJUaGVtZS5TYW5heTN5IiBwYXJlbnQ9IlRoZW1lLkFwcENvbXBhdC5Ob0FjdGlvbkJhciI+CiAgICAgICAgPGl0ZW0gbmFtZT0iYW5kcm9pZDp3aW5kb3dCYWNrZ3JvdW5kIj4jMGIwYjBjPC9pdGVtPgogICAgICAgIDxpdGVtIG5hbWU9ImFuZHJvaWQ6c3RhdHVzQmFyQ29sb3IiPiMwYjBiMGM8L2l0ZW0+CiAgICAgICAgPGl0ZW0gbmFtZT0iYW5kcm9pZDpuYXZpZ2F0aW9uQmFyQ29sb3IiPiMwYjBiMGM8L2l0ZW0+CiAgICA8L3N0eWxlPgo8L3Jlc291cmNlcz4K' | base64 -d > android/app/src/main/res/values/styles.xml
+          echo 'cGFja2FnZSBlZy5zYW5heTN5LmFwcDsKCmltcG9ydCBhbmRyb2lkLmFubm90YXRpb24uU3VwcHJlc3NMaW50OwppbXBvcnQgYW5kcm9pZC5jb250ZW50LkludGVudDsKaW1wb3J0IGFuZHJvaWQubmV0LlVyaTsKaW1wb3J0IGFuZHJvaWQub3MuQnVuZGxlOwppbXBvcnQgYW5kcm9pZC53ZWJraXQuR2VvbG9jYXRpb25QZXJtaXNzaW9uczsKaW1wb3J0IGFuZHJvaWQud2Via2l0LlZhbHVlQ2FsbGJhY2s7CmltcG9ydCBhbmRyb2lkLndlYmtpdC5XZWJDaHJvbWVDbGllbnQ7CmltcG9ydCBhbmRyb2lkLndlYmtpdC5XZWJSZXNvdXJjZVJlcXVlc3Q7CmltcG9ydCBhbmRyb2lkLndlYmtpdC5XZWJTZXR0aW5nczsKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYlZpZXc7CmltcG9ydCBhbmRyb2lkLndlYmtpdC5XZWJWaWV3Q2xpZW50OwoKaW1wb3J0IGFuZHJvaWR4LmFwcGNvbXBhdC5hcHAuQXBwQ29tcGF0QWN0aXZpdHk7CgpwdWJsaWMgY2xhc3MgTWFpbkFjdGl2aXR5IGV4dGVuZHMgQXBwQ29tcGF0QWN0aXZpdHkgewoKICAgIHByaXZhdGUgc3RhdGljIGZpbmFsIFN0cmluZyBIT01FID0gImh0dHBzOi8vYWhtZWRtb2hhbWVka2hhbGFmMjAxMC1jb2xsYWIuZ2l0aHViLmlvL3NhbmF5M3kvYXBwLmh0bWwiOwogICAgcHJpdmF0ZSBXZWJWaWV3IHdlYjsKICAgIHByaXZhdGUgVmFsdWVDYWxsYmFjazxVcmlbXT4gZmlsZVBhdGhDYWxsYmFjazsKICAgIHByaXZhdGUgc3RhdGljIGZpbmFsIGludCBGSUxFX1JFUSA9IDQzMjE7CgogICAgQFN1cHByZXNzTGludCgiU2V0SmF2YVNjcmlwdEVuYWJsZWQiKQogICAgQE92ZXJyaWRlCiAgICBwcm90ZWN0ZWQgdm9pZCBvbkNyZWF0ZShCdW5kbGUgc2F2ZWRJbnN0YW5jZVN0YXRlKSB7CiAgICAgICAgc3VwZXIub25DcmVhdGUoc2F2ZWRJbnN0YW5jZVN0YXRlKTsKCiAgICAgICAgd2ViID0gbmV3IFdlYlZpZXcodGhpcyk7CiAgICAgICAgc2V0Q29udGVudFZpZXcod2ViKTsKCiAgICAgICAgV2ViU2V0dGluZ3MgcyA9IHdlYi5nZXRTZXR0aW5ncygpOwogICAgICAgIHMuc2V0SmF2YVNjcmlwdEVuYWJsZWQodHJ1ZSk7CiAgICAgICAgcy5zZXREb21TdG9yYWdlRW5hYmxlZCh0cnVlKTsKICAgICAgICBzLnNldERhdGFiYXNlRW5hYmxlZCh0cnVlKTsKICAgICAgICBzLnNldEdlb2xvY2F0aW9uRW5hYmxlZCh0cnVlKTsKICAgICAgICBzLnNldE1lZGlhUGxheWJhY2tSZXF1aXJlc1VzZXJHZXN0dXJlKGZhbHNlKTsKICAgICAgICBzLnNldEFsbG93RmlsZUFjY2VzcyhmYWxzZSk7CiAgICAgICAgcy5zZXRBbGxvd0NvbnRlbnRBY2Nlc3ModHJ1ZSk7CiAgICAgICAgcy5zZXRNaXhlZENvbnRlbnRNb2RlKFdlYlNldHRpbmdzLk1JWEVEX0NPTlRFTlRfTkVWRVJfQUxMT1cpOwoKICAgICAgICB3ZWIuc2V0V2ViVmlld0NsaWVudChuZXcgV2ViVmlld0NsaWVudCgpIHsKICAgICAgICAgICAgQE92ZXJyaWRlCiAgICAgICAgICAgIHB1YmxpYyBib29sZWFuIHNob3VsZE92ZXJyaWRlVXJsTG9hZGluZyhXZWJWaWV3IHZpZXcsIFdlYlJlc291cmNlUmVxdWVzdCByZXEpIHsKICAgICAgICAgICAgICAgIFVyaSB1ID0gcmVxLmdldFVybCgpOwogICAgICAgICAgICAgICAgU3RyaW5nIHNjaGVtZSA9IHUuZ2V0U2NoZW1lKCkgPT0gbnVsbCA/ICIiIDogdS5nZXRTY2hlbWUoKTsKICAgICAgICAgICAgICAgIGlmIChzY2hlbWUuZXF1YWxzKCJodHRwIikgfHwgc2NoZW1lLmVxdWFscygiaHR0cHMiKSkgewogICAgICAgICAgICAgICAgICAgIFN0cmluZyBob3N0ID0gdS5nZXRIb3N0KCkgPT0gbnVsbCA/ICIiIDogdS5nZXRIb3N0KCk7CiAgICAgICAgICAgICAgICAgICAgaWYgKGhvc3QuZW5kc1dpdGgoImdpdGh1Yi5pbyIpIHx8IGhvc3QuZW5kc1dpdGgoImNsb3VkaW5hcnkuY29tIikKICAgICAgICAgICAgICAgICAgICAgICAgICAgIHx8IGhvc3QuZW5kc1dpdGgoImdvb2dsZS5jb20iKSB8fCBob3N0LmVuZHNXaXRoKCJnc3RhdGljLmNvbSIpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB8fCBob3N0LmVuZHNXaXRoKCJmaXJlYmFzZWFwcC5jb20iKSB8fCBob3N0LmVuZHNXaXRoKCJnb29nbGVhcGlzLmNvbSIpKSB7CiAgICAgICAgICAgICAgICAgICAgICAgIHJldHVybiBmYWxzZTsKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB0cnkgewogICAgICAgICAgICAgICAgICAgIHN0YXJ0QWN0aXZpdHkobmV3IEludGVudChJbnRlbnQuQUNUSU9OX1ZJRVcsIHUpKTsKICAgICAgICAgICAgICAgIH0gY2F0Y2ggKEV4Y2VwdGlvbiBpZ25vcmVkKSB7IH0KICAgICAgICAgICAgICAgIHJldHVybiB0cnVlOwogICAgICAgICAgICB9CiAgICAgICAgfSk7CgogICAgICAgIHdlYi5zZXRXZWJDaHJvbWVDbGllbnQobmV3IFdlYkNocm9tZUNsaWVudCgpIHsKICAgICAgICAgICAgQE92ZXJyaWRlCiAgICAgICAgICAgIHB1YmxpYyB2b2lkIG9uR2VvbG9jYXRpb25QZXJtaXNzaW9uc1Nob3dQcm9tcHQoU3RyaW5nIG9yaWdpbiwgR2VvbG9jYXRpb25QZXJtaXNzaW9ucy5DYWxsYmFjayBjYikgewogICAgICAgICAgICAgICAgY2IuaW52b2tlKG9yaWdpbiwgdHJ1ZSwgZmFsc2UpOwogICAgICAgICAgICB9CgogICAgICAgICAgICBAT3ZlcnJpZGUKICAgICAgICAgICAgcHVibGljIGJvb2xlYW4gb25TaG93RmlsZUNob29zZXIoV2ViVmlldyB2aWV3LCBWYWx1ZUNhbGxiYWNrPFVyaVtdPiBjYiwgRmlsZUNob29zZXJQYXJhbXMgcGFyYW1zKSB7CiAgICAgICAgICAgICAgICBpZiAoZmlsZVBhdGhDYWxsYmFjayAhPSBudWxsKSB7IGZpbGVQYXRoQ2FsbGJhY2sub25SZWNlaXZlVmFsdWUobnVsbCk7IH0KICAgICAgICAgICAgICAgIGZpbGVQYXRoQ2FsbGJhY2sgPSBjYjsKICAgICAgICAgICAgICAgIHRyeSB7CiAgICAgICAgICAgICAgICAgICAgc3RhcnRBY3Rpdml0eUZvclJlc3VsdChwYXJhbXMuY3JlYXRlSW50ZW50KCksIEZJTEVfUkVRKTsKICAgICAgICAgICAgICAgIH0gY2F0Y2ggKEV4Y2VwdGlvbiBlKSB7CiAgICAgICAgICAgICAgICAgICAgZmlsZVBhdGhDYWxsYmFjayA9IG51bGw7CiAgICAgICAgICAgICAgICAgICAgcmV0dXJuIGZhbHNlOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgcmV0dXJuIHRydWU7CiAgICAgICAgICAgIH0KICAgICAgICB9KTsKCiAgICAgICAgaWYgKHNhdmVkSW5zdGFuY2VTdGF0ZSA9PSBudWxsKSB7CiAgICAgICAgICAgIHdlYi5sb2FkVXJsKEhPTUUpOwogICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgIHdlYi5yZXN0b3JlU3RhdGUoc2F2ZWRJbnN0YW5jZVN0YXRlKTsKICAgICAgICB9CiAgICB9CgogICAgQE92ZXJyaWRlCiAgICBwcm90ZWN0ZWQgdm9pZCBvbkFjdGl2aXR5UmVzdWx0KGludCByZXF1ZXN0Q29kZSwgaW50IHJlc3VsdENvZGUsIEludGVudCBkYXRhKSB7CiAgICAgICAgaWYgKHJlcXVlc3RDb2RlID09IEZJTEVfUkVRKSB7CiAgICAgICAgICAgIGlmIChmaWxlUGF0aENhbGxiYWNrICE9IG51bGwpIHsKICAgICAgICAgICAgICAgIFVyaVtdIHJlc3VsdHMgPSBudWxsOwogICAgICAgICAgICAgICAgaWYgKHJlc3VsdENvZGUgPT0gUkVTVUxUX09LICYmIGRhdGEgIT0gbnVsbCkgewogICAgICAgICAgICAgICAgICAgIGlmIChkYXRhLmdldENsaXBEYXRhKCkgIT0gbnVsbCkgewogICAgICAgICAgICAgICAgICAgICAgICBpbnQgbiA9IGRhdGEuZ2V0Q2xpcERhdGEoKS5nZXRJdGVtQ291bnQoKTsKICAgICAgICAgICAgICAgICAgICAgICAgcmVzdWx0cyA9IG5ldyBVcmlbbl07CiAgICAgICAgICAgICAgICAgICAgICAgIGZvciAoaW50IGkgPSAwOyBpIDwgbjsgaSsrKSB7IHJlc3VsdHNbaV0gPSBkYXRhLmdldENsaXBEYXRhKCkuZ2V0SXRlbUF0KGkpLmdldFVyaSgpOyB9CiAgICAgICAgICAgICAgICAgICAgfSBlbHNlIGlmIChkYXRhLmdldERhdGEoKSAhPSBudWxsKSB7CiAgICAgICAgICAgICAgICAgICAgICAgIHJlc3VsdHMgPSBuZXcgVXJpW117IGRhdGEuZ2V0RGF0YSgpIH07CiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgZmlsZVBhdGhDYWxsYmFjay5vblJlY2VpdmVWYWx1ZShyZXN1bHRzKTsKICAgICAgICAgICAgICAgIGZpbGVQYXRoQ2FsbGJhY2sgPSBudWxsOwogICAgICAgICAgICB9CiAgICAgICAgICAgIHJldHVybjsKICAgICAgICB9CiAgICAgICAgc3VwZXIub25BY3Rpdml0eVJlc3VsdChyZXF1ZXN0Q29kZSwgcmVzdWx0Q29kZSwgZGF0YSk7CiAgICB9CgogICAgQE92ZXJyaWRlCiAgICBwdWJsaWMgdm9pZCBvbkJhY2tQcmVzc2VkKCkgewogICAgICAgIGlmICh3ZWIgIT0gbnVsbCAmJiB3ZWIuY2FuR29CYWNrKCkpIHsgd2ViLmdvQmFjaygpOyByZXR1cm47IH0KICAgICAgICBzdXBlci5vbkJhY2tQcmVzc2VkKCk7CiAgICB9CgogICAgQE92ZXJyaWRlCiAgICBwcm90ZWN0ZWQgdm9pZCBvblNhdmVJbnN0YW5jZVN0YXRlKEJ1bmRsZSBvdXRTdGF0ZSkgewogICAgICAgIHN1cGVyLm9uU2F2ZUluc3RhbmNlU3RhdGUob3V0U3RhdGUpOwogICAgICAgIGlmICh3ZWIgIT0gbnVsbCkgeyB3ZWIuc2F2ZVN0YXRlKG91dFN0YXRlKTsgfQogICAgfQp9Cg==' | base64 -d > android/app/src/main/java/eg/sanay3y/app/MainActivity.java
+
+      - name: Launcher icons
+        run: |
+          curl -fsSL https://ahmedmohamedkhalaf2010-collab.github.io/sanay3y/icons/icon-512.png -o /tmp/icon.png
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${pair%%:*}; s=${pair##*:}
+            convert /tmp/icon.png -resize ${s}x${s} android/app/src/main/res/mipmap-$d/ic_launcher.png
+          done
+          ls -l android/app/src/main/res/mipmap-xxxhdpi/
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::KEYSTORE_BASE64 secret is missing"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+
+      - name: Build release APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle -p android assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk out/sanay3y.apk
+          ls -l out/sanay3y.apk
+
+      - name: Upload APK as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sanay3y-apk
+          path: out/sanay3y.apk
+
+      - name: Publish APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-v1
+          name: "صنايعي APK"
+          body: "تطبيق أندرويد لصنايعي — نفس الموقع في تطبيق صغير."
+          files: out/sanay3y.apk
