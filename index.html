@@ -745,6 +745,97 @@ select:invalid{color:#7d7770}
 .admin-link { color: #6b675f; font-size: 12px; text-decoration: none; }
 .admin-link:hover { color: #e0c48d; }
 
+
+/* ================= إضافات صنايعي: الرفع، الخريطة، الدفع، اللوحة ================= */
+.opt { font-weight: 400; color: #9a948a; font-size: .82em; }
+.upl { margin-top: 22px; }
+.upl-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.upl-btn {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  padding: 11px 16px; border-radius: 12px; font-weight: 700; font-size: 15px;
+  border: 1px dashed rgba(224,196,141,.45); background: rgba(224,196,141,.06); color: #e8dcc4;
+}
+.upl-btn:hover { background: rgba(224,196,141,.12); }
+.upl-hint { font-size: 13px; color: #8d887e; margin-top: 8px; line-height: 1.7; }
+.mgrid { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.mgrid:empty { display: none; }
+.mitem { position: relative; width: 92px; height: 92px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); background: #14141a; }
+.mitem img, .mitem video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mitem.is-up { opacity: .75; }
+.mitem .mx {
+  position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+  border: 0; background: rgba(0,0,0,.72); color: #fff; font-size: 15px; line-height: 1; cursor: pointer;
+}
+.mitem .mprog {
+  position: absolute; inset: auto 0 0 0; background: rgba(0,0,0,.66); color: #fff;
+  font-size: 12px; text-align: center; padding: 2px 0;
+}
+.mitem .mtag { position: absolute; bottom: 4px; right: 4px; font-size: 11px; background: rgba(0,0,0,.6); color: #fff; padding: 1px 6px; border-radius: 6px; }
+
+.mapwrap { margin-top: 10px; }
+.map { width: 100%; height: 300px; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); background: #14141a; z-index: 0; }
+.map .leaflet-container { background: #14141a; }
+.mapctl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.map-fb { font-size: 13px; color: #e0c48d; margin-top: 8px; }
+.cover { margin-top: 14px; border-radius: 14px; padding: 14px 16px; font-size: 15px; line-height: 1.75; border: 1px solid; }
+.cover.ok { background: rgba(46,160,96,.1); border-color: rgba(46,160,96,.4); color: #bfe6cd; }
+.cover.no { background: rgba(200,70,70,.1); border-color: rgba(200,70,70,.42); color: #f0c2c2; }
+.addr-hint { font-size: 12.5px; color: #8d887e; margin-top: 6px; }
+
+.payopts { display: grid; gap: 10px; margin-top: 10px; }
+.payopt { display: block; cursor: pointer; }
+.payopt .pay-in { display: block; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.03); }
+.payopt .pay-in b { display: block; font-size: 16px; color: #f2ece1; }
+.payopt .pay-in small { display: block; font-size: 13px; color: #9a948a; margin-top: 3px; }
+.payopt input:checked + .pay-in { border-color: rgba(224,196,141,.75); background: rgba(224,196,141,.12); box-shadow: 0 0 0 1px rgba(224,196,141,.35) inset; }
+.pay-note { font-size: 12.5px; color: #8d887e; margin-top: 10px; line-height: 1.7; }
+
+.btn-green { background: #1f9d55; color: #fff; border: 0; }
+.btn-green:hover { background: #23b061; }
+.btn-green:disabled { opacity: .6; cursor: wait; }
+
+.okbox { text-align: center; padding: 34px 18px 18px; }
+.okic { display: inline-flex; align-items: center; justify-content: center; width: 62px; height: 62px; border-radius: 50%; background: rgba(31,157,85,.16); color: #4cd07d; margin-bottom: 14px; }
+.okbox h3 { font-size: 24px; margin: 0 0 8px; color: #f4eee3; }
+.okbox p { color: #c9c2b5; font-size: 15.5px; line-height: 1.8; margin: 0 0 10px; }
+.okbox .okhint { font-size: 13.5px; color: #9a948a; }
+.oknav { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 16px 0 10px; }
+.okline { color: #4cd07d; font-size: 14.5px; margin: 10px 0; }
+.modal-alt { font-size: 13px; color: #9a948a; margin-top: 12px; text-align: center; }
+.modal-alt a { color: #e0c48d; }
+
+/* لوحة الطلبات */
+.admin { position: fixed; inset: 0; z-index: 9999; background: #0e0e12; overflow: auto; }
+.admin-head {
+  position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; background: rgba(14,14,18,.96); border-bottom: 1px solid rgba(255,255,255,.1);
+  color: #f4eee3; font-size: 17px; z-index: 2;
+}
+.admin-head-actions { display: flex; gap: 8px; }
+.admin-body { padding: 18px; max-width: 860px; margin: 0 auto; }
+.admin-login { text-align: center; padding: 40px 10px; color: #c9c2b5; }
+.admin-login p { margin-bottom: 16px; }
+.admin-msg { color: #9a948a; font-size: 14px; margin: 10px 0; }
+.admin-sub { color: #e0c48d; margin: 26px 0 10px; font-size: 16px; }
+.arows { display: grid; gap: 14px; }
+.acard { border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 14px 16px; background: #15151b; }
+.acard.is-done { opacity: .62; }
+.acard.is-complaint { border-color: rgba(200,70,70,.35); }
+.acard header { display: flex; justify-content: space-between; align-items: center; color: #9a948a; font-size: 13px; margin-bottom: 8px; }
+.acard header b { color: #e0c48d; font-size: 14px; letter-spacing: .5px; }
+.aclient { color: #f4eee3; font-size: 16px; margin: 0 0 10px; }
+.aclient a { color: #6ec1ff; text-decoration: none; }
+.adtl { margin: 0 0 10px; display: grid; gap: 6px; }
+.adtl div { display: flex; gap: 8px; font-size: 14px; line-height: 1.7; }
+.adtl dt { color: #8d887e; min-width: 66px; flex: none; }
+.adtl dd { color: #d8d2c6; margin: 0; }
+.amedia { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.amedia img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); }
+.amedia .av { font-size: 13px; padding: 8px 12px; border-radius: 10px; background: rgba(224,196,141,.12); color: #e0c48d; text-decoration: none; }
+.acard footer { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-link { color: #6b675f; font-size: 12px; text-decoration: none; }
+.admin-link:hover { color: #e0c48d; }
+
 </style>
 </head>
 <body>
@@ -1361,6 +1452,7 @@ select:invalid{color:#7d7770}
       <button class="btn btn-ghost btn-sm" type="button" data-open-complaint>شكوى على زيارة</button>
       <a class="footer-link" href="#dogs">بلاغ عن كلب ضال</a>
       <a class="footer-link admin-link" href="#" id="adminLink">لوحة الطلبات</a>
+      <a class="footer-link admin-link" href="#" id="adminLink">لوحة الطلبات</a>
     </div>
   </div>
   <div class="wrap">
@@ -1368,7 +1460,7 @@ select:invalid{color:#7d7770}
   </div>
 </footer>
 
-  <dialog class="modal" id="complaintModal" aria-labelledby="cmpTitle">
+    <dialog class="modal" id="complaintModal" aria-labelledby="cmpTitle">
     <div class="modal-in">
       <button class="modal-x" type="button" id="cmpClose" aria-label="اقفل الفورم">×</button>
       <h2 id="cmpTitle">شكوى على زيارة</h2>
@@ -1436,12 +1528,41 @@ select:invalid{color:#7d7770}
     </div>
   </div>
 
+  <!-- ================= لوحة الطلبات ================= -->
+  <div id="admin" class="admin" hidden>
+    <div class="admin-head">
+      <b>لوحة الطلبات</b>
+      <div class="admin-head-actions">
+        <button class="btn btn-ghost btn-sm" id="adminSignOut" type="button" hidden>خروج</button>
+        <button class="btn btn-ghost btn-sm" id="adminClose" type="button">اقفل</button>
+      </div>
+    </div>
+    <div class="admin-body">
+      <div id="adminLogin" class="admin-login" hidden>
+        <p>ادخل بحساب جوجل صاحب الصفحة عشان تشوف الطلبات وصورها.</p>
+        <button class="btn btn-gold" id="adminSignIn" type="button">دخول بجوجل</button>
+        <p class="admin-msg" id="adminMsg"></p>
+      </div>
+      <div id="adminList" hidden>
+        <p class="admin-msg" id="adminMsg2"></p>
+        <div id="adminRows" class="arows"></div>
+        <h4 class="admin-sub">الشكاوى</h4>
+        <div id="adminComplaints" class="arows"></div>
+      </div>
+    </div>
+  </div>
+
 <noscript>
   <div class="wrap" style="padding-block:20px">
     <p class="proto">الفورمات محتاجة JavaScript. لو مش شغال، ابعتلنا على واتساب على <a href="https://wa.me/201026765998">01026765998</a> وقولنا الجهاز والمشكلة والمنطقة.</p>
   </div>
 </noscript>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -1467,8 +1588,8 @@ var CONFIG = {
   MAX_PHOTO_MB: 8,
   MAX_VIDEO_MB: 25,
   /* Cloudinary — رفع الصور والفيديو */
-  CLOUDINARY_CLOUD: 'juikx4xz',
-  CLOUDINARY_PRESET: 'sanay3y_unsigned',
+  CLOUDINARY_CLOUD: 'CLOUDINARY_CLOUD_PLACEHOLDER',
+  CLOUDINARY_PRESET: 'CLOUDINARY_PRESET_PLACEHOLDER',
   /* Firebase — حفظ الطلبات */
   FIREBASE: {
     apiKey: 'AIzaSyCOAd-kR9gMA1owoHQJIJUiHnyLV8VLmew',
@@ -2076,7 +2197,8 @@ $$('.photo').forEach(function(box){
 /* ======================= ١١) بلاغ الكلاب ======================= */
 var dogGeo = null;
 var geoOut = $('#geoOut');
-$('#geoBtnDog').addEventListener('click', function(){
+var dogGeoBtn = $('#geoBtn');
+if(dogGeoBtn) dogGeoBtn.addEventListener('click', function(){
   if(!navigator.geolocation){ geoOut.textContent = 'المتصفح مش بيدعم تحديد الموقع. اكتب الشارع أو أقرب علامة.'; geoOut.classList.remove('ok'); return; }
   geoOut.textContent = 'بحدد الموقع...';
   geoOut.classList.remove('ok');
