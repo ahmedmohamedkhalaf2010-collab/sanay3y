@@ -836,6 +836,8 @@ function jobCardTech(job, opts){
 
 function loadFeed(){
   var host = $('#feedList');
+  /* القفل بيتعرض للفني نفسه أول ما يفتح شاشته، قبل أي حالة تانية */
+  showLockBanner();
   var p = S.profile;
   if(techStatus() === 'pending' && !S.instant){
     host.innerHTML = '<p class="empty"><span class="big">⏳</span>حسابك قيد المراجعة.<br><small>بنراجع بيانات الصنايعية الجدد قبل ما يوصّلهم شغل. مش محتاج تعمل حاجة — أول ما يتفعّل حسابك الشغل هيظهر هنا.</small></p>';
