@@ -1474,7 +1474,7 @@ function custTabs(){
   show($('#paneOwner'), t === 'owner');
   if(t === 'jobs'){ loadCustJobs(); }
   if(t === 'profile'){ fillCustForm(); }
-  if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); }
+  if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); loadOwnerJobs(); loadOwnerBalances(); }
 }
 
 /* لوحة المالك: طلبات الإلغاء اللي محتاجة قرار */
@@ -1621,6 +1621,77 @@ function loadOwnerPending(){
       });
     });
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب القايمة دلوقتي.</p>'; });
+}
+
+/* لوحة المالك: الطلبات اللي شغالة دلوقتي */
+function loadOwnerJobs(){
+  var host = $('#ownerJobsList');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('jobs').limit(200).get().then(function(snap){
+    var live = ['open','accepted','quoted','approved','in_progress'];
+    var rows = [];
+    snap.forEach(function(d){
+      var x = d.data();
+      if(live.indexOf(x.status) < 0) return;
+      rows.push({ id: d.id, d: x });
+    });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش شغل شغال دلوقتي.</p>'; return; }
+    rows.sort(function(a, b){
+      var ta = a.d.createdAt && a.d.createdAt.seconds ? a.d.createdAt.seconds : 0;
+      var tb = b.d.createdAt && b.d.createdAt.seconds ? b.d.createdAt.seconds : 0;
+      return tb - ta;
+    });
+    host.innerHTML = rows.map(function(r){
+      var d = r.d;
+      var money = '';
+      if(typeof d.price === 'number' && d.price > 0){ money = ' · ' + ar(d.price) + ' جنيه'; }
+      if(typeof d.finalAmount === 'number' && d.finalAmount > 0){ money = ' · نهائي ' + ar(d.finalAmount) + ' جنيه'; }
+      return '<article class="job"><header><b>' + esc(d.service || 'صيانة') + '</b>' +
+        '<span class="badge ' + esc(d.status) + '">' + esc(STATUS_LABEL[d.status] || d.status) + '</span>' +
+        '<span class="meta">' + esc(d.when || '') + '</span></header>' +
+        '<dl>' +
+          '<div><dt>المنطقة</dt><dd>' + esc(d.zone || '—') + '</dd></div>' +
+          '<div><dt>الفني</dt><dd>' + esc(d.technicianName || 'لسه من غير فني') + (d.technicianPhone ? ' · ' + esc(d.technicianPhone) : '') + '</dd></div>' +
+          '<div><dt>السعر</dt><dd>' + (money ? esc(money.replace(/^ · /, '')) : 'لسه') + '</dd></div>' +
+          '<div><dt>الميعاد</dt><dd>' + esc(d.when || '—') + '</dd></div>' +
+        '</dl></article>';
+    }).join('');
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الطلبات دلوقتي.</p>'; });
+}
+
+/* لوحة المالك: أرصدة الفنيين (من سجل الأرقام) */
+function loadOwnerBalances(){
+  var host = $('#ownerBalanceList');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('phones').limit(500).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){
+      var x = d.data() || {};
+      var debt = typeof x.debt === 'number' ? x.debt : 0;
+      var warns = typeof x.warnCount === 'number' ? x.warnCount : 0;
+      var lockUntil = x.lockUntil && x.lockUntil.seconds ? x.lockUntil.seconds * 1000 : 0;
+      if(debt <= 0 && warns <= 0 && lockUntil <= Date.now()) return;
+      rows.push({ key: d.id, debt: debt, warns: warns, lockUntil: lockUntil, freeUsed: typeof x.freeUsed === 'number' ? x.freeUsed : 0, last: typeof x.lastCommission === 'number' ? x.lastCommission : null });
+    });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش أرصدة ولا تحذيرات.</p>'; return; }
+    rows.sort(function(a, b){ return b.debt - a.debt; });
+    var cap = cfgNum('debtCap', 400), limit = cfgNum('unlockLimit', 3);
+    host.innerHTML = rows.map(function(r){
+      var phone = r.key.length === 10 ? ('0' + r.key) : r.key;
+      var state = r.lockUntil > Date.now()
+        ? '<span class="badge err">موقوف لحد ' + esc(new Date(r.lockUntil).toLocaleDateString('ar-EG')) + '</span>'
+        : (r.debt >= cap ? '<span class="badge open">عدّى الحد</span>' : '<span class="badge">عليه فلوس</span>');
+      return '<article class="job"><header><bdi dir="ltr">' + esc(phone) + '</bdi>' + state + '</header>' +
+        '<dl>' +
+          '<div><dt>عليه</dt><dd>' + ar(r.debt) + ' جنيه</dd></div>' +
+          '<div><dt>تحذيرات</dt><dd>' + ar(r.warns) + ' من ' + ar(limit) + '</dd></div>' +
+          '<div><dt>آخر عمولة</dt><dd>' + (r.last == null ? '—' : ar(r.last) + ' جنيه') + '</dd></div>' +
+          '<div><dt>شغل مجاني مستعمل</dt><dd>' + ar(r.freeUsed) + '</dd></div>' +
+        '</dl></article>';
+    }).join('');
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الأرصدة دلوقتي.</p>'; });
 }
 
 function renderCustShell(){
