@@ -461,6 +461,17 @@ select:invalid{color:#7d7770}
 .rrow dt{color:var(--muted);font-size:.84rem;margin:0}
 .rrow dd{margin:0;color:var(--ink);font-weight:600;line-height:1.65;overflow-wrap:anywhere}
 .review-cap{margin:10px 0 0;color:var(--muted);font-size:.78rem}
+/* اختيار الصنايعي */
+.techpick{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:start;
+  padding:14px 16px;margin-top:10px;border-radius:16px;border:1px solid var(--line);background:var(--surface-2);
+  color:var(--ink);font:inherit;cursor:pointer;min-height:64px}
+.techpick:hover{border-color:var(--gold-line)}
+.techpick.is-on{border-color:var(--gold);background:rgba(201,168,106,.10);box-shadow:inset 0 0 0 1px var(--gold)}
+.techpick b{display:block;font-size:.98rem}
+.tp-meta{display:block;color:var(--muted);font-size:.8rem;margin-top:3px}
+.tp-side{text-align:end;flex:none}
+.tp-rate{display:block;font-size:.84rem;color:var(--gold-2)}
+.tp-phone{display:block;font-size:.8rem;color:var(--muted);margin-top:3px;direction:ltr}
 
 .paybox{
   margin-top:16px;padding:16px;border-radius:16px;
@@ -1060,7 +1071,7 @@ input,textarea,select{scroll-margin-block:150px}
                 <div class="fstep" data-step="5">
                   <p class="flabel">راجع الطلب قبل ما تبعته</p>
                   <dl class="review" id="review"></dl>
-                  <p class="review-cap">الطلب بيتعرض على الصنايعية اللي شغلهم زي طلبك وفي مسافتك، وأول واحد يقبله بيظهر اسمه ورقمه في «طلباتي». السعر بيتفق عليه قبل الزيارة.</p>
+                  <p class="review-cap">هتشوف الصنايعية الفاضيين في الميعاد اللي اخترته، شغلهم زي طلبك وفي مسافتك، وتختار واحد بنفسك. رقمه بيظهر لك عشان تكلمه لو حبيت. السعر بيتفق عليه قبل الزيارة.</p>
                   <div id="flowTech" style="margin-top:18px"></div>
                   <div class="paybox">
                     <div class="payline"><span>السعر</span><b>بيتفق عليه قبل الزيارة</b></div>
@@ -1087,7 +1098,7 @@ input,textarea,select{scroll-margin-block:150px}
               <div class="okbox">
                 <span class="okic"><svg width="34" height="34" aria-hidden="true"><use href="#i-check"/></svg></span>
                 <h3>وصلنا طلبك</h3>
-                <p>رقم الطلب <b id="okRef">—</b>. الطلب وصل وظهر لكل الصنايعية اللي شغلهم زي طلبك وفي مسافتك، وأول واحد يقبله هتشوف اسمه ورقمه في «طلباتي».</p>
+                <p>رقم الطلب <b id="okRef">—</b>. الطلب راح لـ <b id="okTech">الصنايعي</b> واسمه ورقمه في «طلباتي». السعر بيتفق عليه قبل الزيارة.</p>
                 <p class="okhint">تابع الحالة من <a href="app.html">حسابي ← طلباتي</a>. ولو محتاج تعدّل حاجة أو تستعجل، كلّمنا واذكر رقم الطلب.</p>
                 <div class="oknav">
                   <a class="btn btn-green" id="okWa" href="#" target="_blank" rel="noopener">كلّمنا على واتساب</a>
@@ -1902,7 +1913,7 @@ function compressImage(file, maxSide, quality){
 var state = {
   svc:'', problem:'', area:'', addr:'', when:'', payment:'', name:'', phone:'',
   lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, date:'', period:'',
-  photos:[], videos:[]
+  photos:[], videos:[], tech:null
 };
 var step = 1, TOTAL = 5;
 var STEP_NAMES = ['الخدمة', 'المشكلة', 'المكان', 'الوقت والدفع', 'المراجعة'];
@@ -1967,7 +1978,7 @@ function setStep(n, fromHistory){
   err(flowErr, '');
   if(step === 3){ setTimeout(function(){ initMap(); if(map){ try{ map.invalidateSize(); }catch(e){} } }, 60); }
   if(step === 4){ buildTimes(); }
-  if(step === TOTAL){ renderReview(); }
+  if(step === TOTAL){ renderReview(); loadTechs(); }
   if(!fromHistory && window.history && history.pushState && step > 1 && step > was){
     try{ history.pushState({ s: step }, ''); }catch(e){}
   }
@@ -1997,6 +2008,7 @@ function validateStep(n){
   if(n === 4 && !state.payment){ return 'اختار طريقة الدفع.'; }
   if(n === 4 && clean(state.name).length < 2){ return 'اكتب اسمك، عشان الفني يعرف ينادي عليك.'; }
   if(n === 4 && !phoneOk(state.phone)){ return 'اكتب رقم موبايل مصري صح، زي 01012345678.'; }
+  if(n === 5 && !state.tech){ return 'اختار الصنايعي اللي هيعمل الشغل.'; }
   return '';
 }
 
@@ -2333,6 +2345,109 @@ function renderReview(){
   }).join('');
 }
 
+/* ======================= ٥) اختيار الصنايعي =======================
+   الزبون هو اللي بيختار: بنعرض الفنيين النشطين اللي شغلهم زي الطلب،
+   ونطاقهم بيغطي مكانه، وفاضيين في الميعاد ده. */
+var TECH_TRADE_LABEL = { ac:'تكييف', washer:'غسالات', fridge:'ثلاجات', heater:'سخانات', general:'أجهزة تانية' };
+
+function techSlotId(){ return (state.date || '') + '_' + (state.period || ''); }
+function techAvailKey(){
+  if(!state.date) return '';
+  return AVAIL_KEYS[new Date(state.date + 'T12:00:00').getDay()] + '_' + (state.period || 'am');
+}
+function techNote(msg){ var n = $('#techNote'); if(n) n.innerHTML = msg; }
+
+function loadTechs(){
+  var host = $('#flowTech');
+  if(!host) return;
+  state.tech = null;
+  host.innerHTML = '<p class="flabel">اختار الصنايعي</p>' +
+    '<div id="techList"><p class="fhint">بندوّر على اللي فاضي في الميعاد ده…</p></div>' +
+    '<p class="fhint" id="techNote"></p>';
+  if(!state.date || !state.period){ techNote('اختار الميعاد الأول.'); return; }
+  ensureFirebase().then(function(){
+    if(!fb.user){ renderTechGate(); return; }
+    var slot = techSlotId(), availKey = techAvailKey();
+    var trade = TRADE_OF[state.svc] || 'general';
+    var pin = { lat: state.lat, lng: state.lng };
+    return Promise.all([
+      fb.db.collection('techs').limit(300).get(),
+      fb.db.collection('slotLocks').where('slotId', '==', slot).limit(300).get()
+    ]).then(function(res){
+      var busy = {};
+      res[1].forEach(function(d){ var x = d.data(); busy[x.techUid || x.uid] = 1; });
+      var rows = [];
+      res[0].forEach(function(doc){
+        var t = doc.data();
+        if((t.status || 'active') !== 'active') return;
+        var trades = t.trades || [];
+        if(trade !== 'general' && trades.indexOf(trade) < 0) return;
+        if(!t.avail || !t.avail[availKey]) return;
+        if(typeof t.lat !== 'number' || typeof t.lng !== 'number') return;
+        var dist = (typeof state.lat === 'number' && typeof state.lng === 'number')
+          ? distanceKm(pin, { lat: t.lat, lng: t.lng }) : 0;
+        if(typeof state.lat === 'number' && dist > (t.radiusKm || 20)) return;
+        if(busy[doc.id]) return;
+        rows.push({ id: doc.id, t: t, dist: dist });
+      });
+      rows.sort(function(a, b){
+        var ra = a.t.ratingCount ? a.t.ratingSum / a.t.ratingCount : 0;
+        var rb = b.t.ratingCount ? b.t.ratingSum / b.t.ratingCount : 0;
+        if(rb !== ra) return rb - ra;
+        return a.dist - b.dist;
+      });
+      var list = $('#techList');
+      if(!list) return;
+      if(!rows.length){
+        list.innerHTML = '<p class="empty">مفيش صنايعي فاضي في الميعاد ده دلوقتي.<br><small>ارجع خطوة واختار ميعاد تاني، أو كلّمنا على ' + CONFIG.PHONE_LOCAL + '.</small></p>';
+        return;
+      }
+      list.innerHTML = rows.map(techRow).join('');
+      $$('#techList .techpick').forEach(function(b){ b.addEventListener('click', function(){ pickTech(b); }); });
+    });
+  }).catch(function(){
+    var list = $('#techList');
+    if(list) list.innerHTML = '<p class="empty">مش قادرين نجيب الصنايعية دلوقتي. جرّب تاني.</p>';
+  });
+}
+
+function techRow(r){
+  var t = r.t;
+  var rate = t.ratingCount
+    ? ('★ ' + ar((t.ratingSum / t.ratingCount).toFixed(1)) + ' · ' + ar(t.ratingCount) + ' تقييم')
+    : 'جديد';
+  var phone = normPhone(t.phone || '');
+  var lbl = TECH_TRADE_LABEL[(t.trades || [])[0]] || 'صنايعي';
+  var dist = r.dist ? (km(r.dist) + ' كم منك') : '';
+  return '<button type="button" class="techpick" data-uid="' + esc(r.id) + '" data-name="' + esc(t.name || '') + '" data-phone="' + esc(phone) + '">' +
+      '<span class="tp-main"><b>' + esc(t.name || 'صنايعي') + '</b>' +
+      '<span class="tp-meta">' + esc(lbl) + (dist ? ' · ' + dist : '') + '</span></span>' +
+      '<span class="tp-side"><span class="tp-rate">' + rate + '</span>' +
+      (phone ? '<span class="tp-phone">' + ar(phone) + '</span>' : '') + '</span>' +
+    '</button>';
+}
+
+function pickTech(btn){
+  $$('#techList .techpick').forEach(function(b){ b.classList.remove('is-on'); });
+  btn.classList.add('is-on');
+  state.tech = {
+    uid: btn.getAttribute('data-uid'),
+    name: btn.getAttribute('data-name'),
+    phone: btn.getAttribute('data-phone')
+  };
+  err(flowErr, '');
+  techNote('اخترت ' + esc(state.tech.name) + '. دوس «ابعت الطلب» والطلب هيوصله على طول.');
+}
+
+function renderTechGate(){
+  var list = $('#techList');
+  if(!list) return;
+  list.innerHTML = '<p class="fhint">سجّل دخولك الأول عشان تشوف الصنايعية الفاضيين في الميعاد ده وتختار واحد.</p>' +
+    '<button class="btn btn-ghost" type="button" id="techLogin">سجّل دخول</button>';
+  var b = $('#techLogin');
+  if(b) b.addEventListener('click', function(){ openAuthGate(); });
+}
+
 function setBusy(btn, busy, label){
   if(!btn) return;
   if(busy){
@@ -2407,12 +2522,13 @@ function submitBooking(){
     distanceKm: state.distanceKm,
     photos: state.photos.filter(function(p){ return p.remote; }).map(function(p){ return p.remote; }),
     videos: state.videos.filter(function(p){ return p.remote; }).map(function(p){ return p.remote; }),
-    status: 'open',
-    technicianUid: '',
-    technicianName: '',
-    technicianPhone: '',
+    status: 'accepted',
+    technicianUid: state.tech.uid,
+    technicianName: state.tech.name || 'صنايعي',
+    technicianPhone: state.tech.phone || '',
     createdAt: null,
-    updatedAt: null
+    updatedAt: null,
+    acceptedAt: null
   };
 
   var timeout = new Promise(function(_, reject){
@@ -2423,13 +2539,31 @@ function submitBooking(){
     ensureFirebase().then(function(){
       doc.createdAt = firebase.firestore.FieldValue.serverTimestamp();
       doc.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
-      return fb.db.collection('jobs').add(doc).then(function(ref){
-        return fb.db.collection('jobs').doc(ref.id).collection('private').doc('contact').set({
+      doc.acceptedAt = firebase.firestore.FieldValue.serverTimestamp();
+      /* الطلب بيتكتب مع قفل الميعاد في معاملة واحدة: لو الفني اتحجز في نفس اللحظة،
+         الطلب ما يتكتبش أصلاً، فالزبون مش هيبعت لحد مشغول. */
+      var ref = fb.db.collection('jobs').doc();
+      var lockRef = fb.db.collection('slotLocks').doc(state.tech.uid + '_' + doc.slotId);
+      return fb.db.runTransaction(function(tx){
+        return tx.get(lockRef).then(function(lock){
+          if(lock.exists){ throw new Error('slot_taken'); }
+          tx.set(ref, doc);
+          tx.set(lockRef, {
+            uid: state.tech.uid,
+            techUid: state.tech.uid,
+            slotId: doc.slotId,
+            lockKey: state.tech.uid + '_' + doc.slotId,
+            jobId: ref.id,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        });
+      }).then(function(){
+        return ref.collection('private').doc('contact').set({
           phone: normPhone(state.phone),
           address: clean(state.addr).slice(0, 200),
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        }).then(function(){ return ref; });
-      });
+        });
+      }).then(function(){ return ref; });
     }),
     timeout
   ]).then(function(ref){
@@ -2442,6 +2576,13 @@ function submitBooking(){
     setBusy(btn, false);
     var code = (e && e.code) || '';
     var msg;
+    if(e && e.message === 'slot_taken'){
+      state.tech = null;
+      setStep(TOTAL, true);
+      loadTechs();
+      techNote('الصنايعي اللي اخترته بقى مش فاضي في الميعاد ده — حد حجزه قبلك بلحظات. اللستة اتحدّثت، اختار غيره أو غيّر الميعاد.');
+      return;
+    }
     if(code === 'permission-denied'){ msg = 'السيرفر رفض الطلب. كلّمنا على ' + CONFIG.PHONE_LOCAL + '.'; }
     else if(e && e.message === 'timeout'){ msg = 'الطلب خد وقت طويل والنت شكله ضعيف. دوس «ابعت الطلب» تاني، وكل حاجة كتبتها موجودة.'; }
     else { msg = 'الطلب ما اتبعتش. اتأكد من النت ودوس «ابعت الطلب» تاني — كل اللي كتبته لسه موجود.'; }
@@ -2453,6 +2594,7 @@ $('#flowSubmit').addEventListener('click', submitBooking);
 function showSuccess(id){
   var ref = 'SN-' + String(id).slice(-6).toUpperCase();
   $('#okRef').textContent = ref;
+  if(state.tech){ $('#okTech').textContent = state.tech.name || 'الصنايعي'; }
   $('#okWa').href = wa('استفسار عن طلب صيانة، رقم الطلب: ' + ref);
   $('#okCall').href = 'tel:+' + CONFIG.PHONE_INTL;
   show(flowWrap, false);
@@ -2466,7 +2608,7 @@ $('#okAgain').addEventListener('click', function(){
   setBusy(flowSubmit, false);
   state = { svc:'', problem:'', area:'', addr:'', when:'', payment:'', name:'', phone:'',
             lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, photos:[], videos:[],
-            date:'', period:'' };
+            date:'', period:'', tech:null };
   $$('input[name="svc"], input[name="when"], input[name="pay"]').forEach(function(i){ i.checked = false; });
   problemEl.value = ''; $('#addr').value = ''; $('#area').value = '';
   $('#cname').value = ''; $('#cphone').value = '';
@@ -2862,6 +3004,7 @@ function afterGateSignIn(){
   prefillFromProfile();
   err(flowErr, '');
   submitting = false;
+  if(step === TOTAL && !state.tech){ loadTechs(); return; }
   submitBooking();
 }
 

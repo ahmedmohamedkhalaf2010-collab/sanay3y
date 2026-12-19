@@ -436,6 +436,23 @@ function saveTech(){
       }, { merge:true });
     })
     .then(function(){
+      /* نسخة عامة للعرض: الزبون بيشوف منها الاسم والتخصص والتقييم والرقم
+         عشان يختار فني. مفيش هنا أي بيانات زبائن. */
+      return fb.db.collection('techs').doc(uid).set({
+        name: name.slice(0, 60),
+        trades: trades,
+        lat: pin.lat,
+        lng: pin.lng,
+        radiusKm: radius,
+        zone: zone.zone.name,
+        avail: avail,
+        phone: phone,
+        phoneKey: phoneKeyOf(phone),
+        status: techStatus(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge:true });
+    })
+    .then(function(){
       busy(btn, false);
       return loadProfile(uid);
     })
@@ -805,76 +822,53 @@ function jobCardTech(job, opts){
 
 function loadFeed(){
   var host = $('#feedList');
-  var note = $('#feedNote');
   var p = S.profile;
-  show(note, false);
   if(techStatus() === 'pending' && !S.instant){
-    host.innerHTML = '<p class="empty"><span class="big">⏳</span>حسابك قيد المراجعة.<br><small>بنراجع بيانات الصنايعية الجدد قبل ما يوصّلهم شغل. مش محتاج تعمل حاجة — أول ما يتفعّل حسابك الطلبات هتظهر هنا.</small></p>';
+    host.innerHTML = '<p class="empty"><span class="big">⏳</span>حسابك قيد المراجعة.<br><small>بنراجع بيانات الصنايعية الجدد قبل ما يوصّلهم شغل. مش محتاج تعمل حاجة — أول ما يتفعّل حسابك الشغل هيظهر هنا.</small></p>';
     $('#feedCount').textContent = '٠';
     return;
   }
   if(!p || !p.phoneKey){
-    host.innerHTML = '<p class="empty"><span class="big">📱</span>لسه محتاجين رقم تليفونك.<br>روح على «بياناتي» وسجّل رقمك، وبعدها الطلبات هتوصل هنا.<br><small>حساب واحد لكل رقم موبايل.</small></p>';
-    $('#feedCount').textContent = '٠';
-    return;
-  }
-  if(!p.lat || !p.poolKeys || !p.poolKeys.length){
-    host.innerHTML = '<p class="empty"><span class="big">🧰</span>لسه محتاجين مكانك وتخصصاتك.<br>روح على «بياناتي» وكمّلها، وبعدها الطلبات هتوصل هنا.</p>';
+    host.innerHTML = '<p class="empty"><span class="big">📱</span>لسه محتاجين رقم تليفونك.<br>روح على «بياناتي» وسجّل رقمك، وبعدها الشغل هيوصلك.<br><small>حساب واحد لكل رقم موبايل.</small></p>';
     $('#feedCount').textContent = '٠';
     return;
   }
   host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
-
-  /* بنقسّم المفاتيح على دفعات (حد فايربيز ٣٠ قيمة في الاستعلام) */
-  var keys = p.poolKeys.slice(0, 40);
-  var chunks = [];
-  for(var i = 0; i < keys.length; i += 10){ chunks.push(keys.slice(i, i + 10)); }
-  var queries = chunks.map(function(ch){
-    return fb.db.collection('jobs')
-      .where('status', '==', 'open')
-      .where('poolKeys', 'array-contains-any', ch)
-      .limit(30)
-      .get();
-  });
-
-  Promise.all(queries).then(function(snaps){
-    var seen = {}, rows = [];
-    snaps.forEach(function(snap){
+  /* الزبون هو اللي بيختار الفني، فمفيش لستة طلبات هنا.
+     اللي بيظهر للفني هو الشغل اللي اتعيّن له. */
+  fb.db.collection('jobs').where('technicianUid', '==', S.user.uid).limit(50).get()
+    .then(function(snap){
+      var rows = [];
       snap.forEach(function(doc){
-        if(seen[doc.id]) return;
-        seen[doc.id] = 1;
-        rows.push({ id: doc.id, d: doc.data() });
+        var d = doc.data();
+        if(['accepted','quoted','approved','in_progress'].indexOf(d.status || '') < 0) return;
+        rows.push({ id: doc.id, d: d });
       });
+      rows.sort(function(a, b){ return String(a.d.slotId || '').localeCompare(String(b.d.slotId || '')); });
+      $('#feedCount').textContent = ar(rows.length);
+      if(!rows.length){
+        host.innerHTML = '<p class="empty"><span class="big">📅</span>مفيش شغل جاي دلوقتي.<br><small>الزبون هو اللي بيختار الفني من اللي فاضيين في الميعاد اللي هو عايزه. سيب مواعيدك في «أجندتي» مفتوحة عشان تظهر له.</small></p>';
+        return;
+      }
+      return Promise.all(rows.map(function(r){
+        return fb.db.collection('jobs').doc(r.id).collection('private').doc('contact').get()
+          .then(function(c){
+            if(c.exists){ var ct = c.data(); r.d.customerPhone = ct.phone || ''; r.d.address = ct.address || ''; }
+            return r;
+          })
+          .catch(function(){ return r; });
+      })).then(function(full){
+        host.innerHTML = full.map(function(r){ return jobCardTech(r, { accepted:true }); }).join('');
+        bindJobActions(host);
+      });
+    })
+    .catch(function(e){
+      var code = (e && e.code) || '';
+      host.innerHTML = '<p class="empty">مش قادرين نجيب شغلك دلوقتي' + (code ? ' (' + esc(code) + ')' : '') + '.<br>' +
+        '<button class="btn btn-ghost btn-sm" type="button" id="feedRetry" style="margin-top:12px">جرّب تاني</button></p>';
+      var r = $('#feedRetry');
+      if(r) r.addEventListener('click', loadFeed);
     });
-    var avail = p.avail || {};
-    rows = rows.filter(function(r){
-      if(S.dismissed.indexOf(r.id) >= 0) return false;
-      var d = r.d;
-      if(typeof d.lat !== 'number' || typeof d.lng !== 'number') return false;
-      /* الميعاد لازم يكون من المواعيد اللي الفني فاتحها */
-      if(!avail[d.availKey]) return false;
-      return distanceKm({ lat:p.lat, lng:p.lng }, { lat:d.lat, lng:d.lng }) <= (p.radiusKm || CONFIG.DEFAULT_RADIUS);
-    });
-    rows.sort(function(a, b){
-      var ta = a.d.createdAt && a.d.createdAt.seconds ? a.d.createdAt.seconds : 0;
-      var tb = b.d.createdAt && b.d.createdAt.seconds ? b.d.createdAt.seconds : 0;
-      return tb - ta;
-    });
-    $('#feedCount').textContent = ar(rows.length);
-    if(!rows.length){
-      host.innerHTML = '<p class="empty"><span class="big">🌙</span>مفيش طلبات جديدة في ' + ar(p.radiusKm || CONFIG.DEFAULT_RADIUS) + ' كم من مكانك دلوقتي.<br>' +
-        '<small>الطلبات بتظهر هنا أول ما حد يحجز قريب منك وفي تخصصك.</small></p>';
-      return;
-    }
-    host.innerHTML = rows.map(function(r){ return jobCardTech(r, { actions:true }); }).join('');
-    bindJobActions(host);
-  }).catch(function(e){
-    var code = (e && e.code) || '';
-    host.innerHTML = '<p class="empty">مش قادرين نجيب الطلبات دلوقتي' + (code ? ' (' + esc(code) + ')' : '') + '.<br>' +
-      '<button class="btn btn-ghost btn-sm" type="button" id="feedRetry" style="margin-top:12px">جرّب تاني</button></p>';
-    var r = $('#feedRetry');
-    if(r) r.addEventListener('click', loadFeed);
-  });
 }
 
 function loadMine(){
@@ -1454,6 +1448,13 @@ function sendRate(){
     createdAt: firebase.firestore.FieldValue.serverTimestamp()
   }).then(function(){
     busy(btn, false);
+    var tu = job.d.technicianUid;
+    if(tu){
+      fb.db.collection('techs').doc(tu).update({
+        ratingSum: firebase.firestore.FieldValue.increment(rateValue),
+        ratingCount: firebase.firestore.FieldValue.increment(1)
+      }).catch(function(){});
+    }
     try{ localStorage.setItem(ratedKey(job.id), '1'); }catch(e){}
     var dlg = $('#rateModal');
     if(dlg && dlg.close){ dlg.close(); }
