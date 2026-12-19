@@ -76,6 +76,12 @@ var STATUS_LABEL = {
   approved:'السعر متفق عليه', in_progress:'الشغل شغال', done:'خلص',
   cancelled:'ملغي'
 };
+/* نفس الحالات من ناحية الفني: «موافقتك» دي حاجة الزبون */
+var TECH_STATUS_LABEL = {
+  accepted:'مستني تبعت السعر', quoted:'مستني موافقة الزبون',
+  approved:'الزبون وافق — ابدأ', in_progress:'الشغل شغال',
+  done:'خلص'
+};
 /* عمولة المنصة: نسبة من سعر الشغل بحد أدنى، وأول كام شغلانة مجاناً */
 function cfgNum(k, d){ return (S.cfg && typeof S.cfg[k] === 'number') ? S.cfg[k] : d; }
 function money(n){ return ar(Math.round(n)) + ' جنيه'; }
@@ -804,7 +810,7 @@ function jobCardTech(job, opts){
   }
   return '<article class="job' + (opts.accepted ? ' is-mine' : '') + '">' +
     '<header><b>' + esc(d.service || 'صيانة') + '</b>' +
-      '<span class="badge ' + esc(d.status || 'open') + '">' + esc(STATUS_LABEL[d.status] || d.status || '') + '</span>' +
+      '<span class="badge ' + esc(d.status || 'open') + '">' + esc(TECH_STATUS_LABEL[d.status] || STATUS_LABEL[d.status] || d.status || '') + '</span>' +
       (dist != null ? '<span class="meta">' + km(dist) + ' كم منك</span>' : '') +
     '</header>' +
     '<dl>' +
@@ -1021,9 +1027,9 @@ function bindJobActions(scope){
     b.addEventListener('click', function(){ markDone(b, b.getAttribute('data-done')); });
   });
   $$('[data-quote]', scope).forEach(function(b){
-    b.addEventListener('click', function(){
+    b.addEventListener('click', async function(){
       var id = b.getAttribute('data-quote');
-      var v = askAmount('السعر اللي هتقوله للزبون', 'أقل سعر مسموح ' + money(minPrice()) + '. الزبون لازم يوافق قبل ما تبدأ.');
+      var v = await askAmount('السعر اللي هتقوله للزبون', 'أقل سعر مسموح ' + money(minPrice()) + '. الزبون لازم يوافق قبل ما تبدأ.');
       if(v === null) return;
       if(v < minPrice()){ toast('أقل سعر مسموح ' + money(minPrice())); return; }
       busy(b, true, 'بنبعت…');
@@ -1039,9 +1045,9 @@ function bindJobActions(scope){
     });
   });
   $$('[data-finish]', scope).forEach(function(b){
-    b.addEventListener('click', function(){
+    b.addEventListener('click', async function(){
       var id = b.getAttribute('data-finish');
-      var v = askAmount('المبلغ النهائي اللي هتقبضه', 'مش أقل من ' + money(minPrice()) + '. الزبون بيسجل اللي دفعه، والاتنين لازم يتطابقوا.');
+      var v = await askAmount('المبلغ النهائي اللي هتقبضه', 'مش أقل من ' + money(minPrice()) + '. الزبون بيسجل اللي دفعه، والاتنين لازم يتطابقوا.');
       if(v === null) return;
       if(v < minPrice()){ toast('أقل مبلغ مسموح ' + money(minPrice())); return; }
       busy(b, true, 'بنحفظ…');
@@ -1064,12 +1070,12 @@ function bindJobActions(scope){
     });
   });
   $$('[data-paid]', scope).forEach(function(b){
-    b.addEventListener('click', function(){
+    b.addEventListener('click', async function(){
       var id = b.getAttribute('data-paid');
       var job = null;
       for(var i = 0; i < (S.custRows || []).length; i++){ if(S.custRows[i].id === id){ job = S.custRows[i]; } }
       var fin = job && job.d.finalAmount ? job.d.finalAmount : 0;
-      var v = askAmount('انت دفعت كام؟', 'الفني سجل ' + fin + ' جنيه. لو المبلغ مختلف، اكتب اللي دفعته فعلاً والطلب هيفضل مفتوح لحد ما يتظبط.', fin);
+      var v = await askAmount('انت دفعت كام؟', 'الفني سجل ' + fin + ' جنيه. لو المبلغ مختلف، اكتب اللي دفعته فعلاً والطلب هيفضل مفتوح لحد ما يتظبط.', fin);
       if(v === null) return;
       busy(b, true, 'بنحفظ…');
       confirmPaid(id, v, fin).then(function(){
@@ -1117,13 +1123,13 @@ function jobCardCust(job){
   var d = job.d;
   var st = d.status || 'open';
   var tech = '';
-  if(st === 'accepted' || st === 'done'){
+  if(d.technicianUid){
     tech = '<div><dt>الفني</dt><dd>' + esc(d.technicianName || 'صنايعي') +
       (d.technicianPhone ? ' · <a href="tel:' + esc(d.technicianPhone) + '">' + esc(d.technicianPhone) + '</a>' : '') + '</dd></div>';
   }
   var hint = '';
   if(st === 'open'){
-    hint = '<p class="note warn" style="margin:10px 0 0">بندور على فني قريب منك. الطلب ظاهر لكل الصنايعية اللي شغلهم زي طلبك وفي مسافتك، وأول واحد يقبله بيوصلك اسمه ورقمه هنا.</p>';
+    hint = '<p class="note warn" style="margin:10px 0 0">الطلب لسه من غير فني. ارجع للصفحة الرئيسية واحجز من جديد واختار الفني.</p>';
   } else if(st === 'cancelled'){
     hint = '<p class="note" style="margin:10px 0 0">الطلب اتلغى' + (d.cancelReason ? ': ' + esc(d.cancelReason) : '.') + '</p>';
   } else if(st === 'done'){
