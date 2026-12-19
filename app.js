@@ -2186,10 +2186,17 @@ function sendRate(){
     busy(btn, false);
     var tu = job.d.technicianUid;
     if(tu){
-      fb.db.collection('techs').doc(tu).update({
+      /* التقييم بيتكتب مع علامة على الطلب نفسه في نفس الدفعة:
+         القواعد بتقبل تقييم الفني بس لو الطلب ده مقفول ومسجّل إن الزبون قيّمه،
+         فمفيش حد يقدر يزوّد تقييم من غير شغل حقيقي. */
+      var b = fb.db.batch();
+      b.update(fb.db.collection('jobs').doc(job.id), { ratedBy: S.user.uid });
+      b.update(fb.db.collection('techs').doc(tu), {
         ratingSum: firebase.firestore.FieldValue.increment(rateValue),
-        ratingCount: firebase.firestore.FieldValue.increment(1)
-      }).catch(function(){});
+        ratingCount: firebase.firestore.FieldValue.increment(1),
+        ratedJob: job.id
+      });
+      b.commit().catch(function(){});
     }
     try{ localStorage.setItem(ratedKey(job.id), '1'); }catch(e){}
     var dlg = $('#rateModal');

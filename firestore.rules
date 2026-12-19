@@ -321,6 +321,12 @@ service cloud.firestore {
                  && request.resource.data.settled == true)
                 || (request.resource.data.paidAmount != resource.data.finalAmount
                     && request.resource.data.settled == false)))
+        /* الزبون بيعلم إنه قيّم الشغل — مرة واحدة، وبعد التسوية بس.
+           الباب ده اللي بيفتح تقييم ملف الفني، ومفيش تقييم من غيره. */
+        || (signedIn() && resource.data.customerUid == me()
+            && resource.data.settled == true
+            && request.resource.data.ratedBy == me()
+            && !('ratedBy' in resource.data))
         /* الزبون بيسجل العمولة بعد ما الطلب يتقفل — رقم واحد بس ومش بيتغير */
         || (signedIn() && resource.data.customerUid == me()
             && resource.data.settled == true
@@ -420,6 +426,7 @@ service cloud.firestore {
 
       /* الفني بيكتب بياناته هو بس، وبالحقول دي بس */
       allow write: if signedIn() && me() == uid
+        && myData().role == 'technician'
         && request.resource.data.keys().hasOnly(['name','trades','lat','lng','radiusKm','zone','avail',
              'phone','phoneKey','status','ratingSum','ratingCount','locked','updatedAt',
              'photo','idPhoto','idPhotoPath','faceVerified'])
@@ -429,7 +436,9 @@ service cloud.firestore {
         && request.resource.data.trades.size() > 0
         && request.resource.data.phone is string
         && request.resource.data.phone.size() >= 10
-        && request.resource.data.status in ['active','pending','blocked'];
+        /* الحالة بتتبع حالة الحساب نفسه — الفني ميقدرش يفعّل نفسه،
+           التفعيل من المالك بس، وده اللي بيخلي مراجعة البطاقة ليها معنى. */
+        && request.resource.data.status == myData().get('status', 'pending');
 
       /* القفل: الزبون بيقفل الفني لما رصيده يوصل الحد، ومش بيغيّر أي بيانات تانية.
          الرقم نفسه مش بيظهر هنا، الفلاج بس. */
@@ -450,7 +459,15 @@ service cloud.firestore {
       /* المالك بيشيل ملف فني بالكامل (حساب تجريبي أو مكرر) */
       allow delete: if isAdmin();
 
+      /* التقييم لازم يكون مربوط بطلب مقفول للزبون نفسه: مفيش تقييم من غير شغل،
+         ومفيش تكرار — الطلب بيتعلّم ratedBy في نفس الدفعة. */
       allow update: if signedIn() && me() != uid
+        && request.resource.data.ratedJob is string
+        && request.resource.data.ratedJob.size() > 5
+        && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.ratedJob)).data.technicianUid == uid
+        && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.ratedJob)).data.customerUid == me()
+        && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.ratedJob)).data.settled == true
+        && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.ratedJob)).data.ratedBy == me()
         && request.resource.data.ratingCount == resource.data.get('ratingCount', 0) + 1
         && request.resource.data.ratingSum - resource.data.get('ratingSum', 0) >= 1
         && request.resource.data.ratingSum - resource.data.get('ratingSum', 0) <= 5
