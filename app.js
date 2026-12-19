@@ -86,6 +86,7 @@ var TECH_STATUS_LABEL = {
 };
 /* عمولة المنصة: نسبة من سعر الشغل بحد أدنى، وأول كام شغلانة مجاناً */
 function cfgNum(k, d){ return (S.cfg && typeof S.cfg[k] === 'number') ? S.cfg[k] : d; }
+function vodaNumber(){ return (S.cfg && typeof S.cfg.vodafoneCash === 'string') ? S.cfg.vodafoneCash : ''; }
 function money(n){ return ar(Math.round(n)) + ' جنيه'; }
 function commissionFor(amount, freeLeft){
   if(freeLeft > 0) return 0;
@@ -1150,7 +1151,7 @@ function showLockBanner(){
       box.innerHTML = '<b>حسابك موقوف مؤقتاً</b><br>' +
         'عليك ' + money(st.debt) + ' عمولة، والحد ' + money(st.cap) + '.<br>' +
         'الإيقاف ' + lockDays + ' أيام وبينتهي ' + new Date(st.until).toLocaleDateString('ar-EG') + '.<br>' +
-        'الدفع: كلّمنا على ' + CONFIG.PHONE_LOCAL + '، أو حوّل على نفس الرقم وابعتلنا صورة التحويل.';
+        'الدفع: حوّل على فودافون كاش ' + (vodaNumber() || '(الرقم لسه مش متحدد)') + ' وارفع صورة التحويل من «أرباحي».';
       return;
     }
     /* متأخر عن المهلة: الغرامة مرة واحدة، والشغل الجديد موقوف */
@@ -1159,7 +1160,7 @@ function showLockBanner(){
     box.innerHTML = '<b>الشغل الجديد موقوف لحد ما تسدد</b><br>' +
       'عليك ' + money(st.debt) + ' عمولة، والحد ' + money(st.cap) + '، والمهلة عدّت.<br>' +
       'اتضافت غرامة ' + money(fine) + ' مرة واحدة.<br>' +
-      'الشغل اللي في إيدك بيكمل عادي. الدفع: كلّمنا على ' + CONFIG.PHONE_LOCAL + '.';
+      'الشغل اللي في إيدك بيكمل عادي. الدفع: حوّل على فودافون كاش ' + (vodaNumber() || '(الرقم لسه مش متحدد)') + ' وارفع صورة التحويل من «أرباحي».';
   }).catch(function(){});
 }
 
@@ -1474,7 +1475,7 @@ function custTabs(){
   show($('#paneOwner'), t === 'owner');
   if(t === 'jobs'){ loadCustJobs(); }
   if(t === 'profile'){ fillCustForm(); }
-  if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); loadOwnerJobs(); loadOwnerBalances(); }
+  if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); loadOwnerJobs(); loadOwnerBalances(); loadOwnerCash(); }
 }
 
 /* لوحة المالك: طلبات الإلغاء اللي محتاجة قرار */
@@ -1667,6 +1668,78 @@ function loadOwnerJobs(){
 }
 
 /* لوحة المالك: أرصدة الفنيين (من سجل الأرقام) */
+function bindCashClaim(){
+  var b = $('#cashClaimBtn'); var inp = $('#cashShot');
+  if(!b || !inp) return;
+  b.addEventListener('click', function(){ inp.click(); });
+  inp.addEventListener('change', function(){
+    var f = inp.files && inp.files[0];
+    if(!f) return;
+    var owed = typeof S.earnOwed === 'number' ? S.earnOwed : 0;
+    if(owed <= 0){ toast('مفيش مبلغ عليك تدفعه دلوقتي.'); return; }
+    busy(b, true, 'بنرفع الصورة…');
+    uploadPhoto(f).then(function(url){
+      return fb.db.collection('cashClaims').add({
+        technicianUid: S.user.uid,
+        phoneKey: (S.profile && S.profile.phoneKey) || '',
+        amount: owed,
+        screenshot: url,
+        status: 'pending',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }).then(function(){
+      busy(b, false);
+      toast('وصلنا إيصالك — المالك هيراجعه ويأكد.');
+      inp.value = '';
+    }).catch(function(e){
+      busy(b, false);
+      toast((e && e.code === 'permission-denied') ? 'ما اترفعش — جرّب تاني.' : ((e && e.message) || 'ما اترفعش.'));
+    });
+  });
+}
+
+function loadOwnerCash(){
+  var host = $('#ownerCashList');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('cashClaims').where('status','==','pending').limit(50).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() }); });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش تحويلات مستنية.</p>'; return; }
+    host.innerHTML = rows.map(function(r){
+      var phone = (r.d.phoneKey || '').length === 10 ? ('0' + r.d.phoneKey) : (r.d.phoneKey || '');
+      return '<article class="job" data-cash="' + esc(r.id) + '"><header><bdi dir="ltr">' + esc(phone) + '</bdi>' +
+        '<span class="badge open">' + money(r.d.amount || 0) + '</span></header>' +
+        '<dl><div><dt>الصورة</dt><dd><a href="' + esc(r.d.screenshot || '') + '" target="_blank" rel="noopener">افتح إيصال التحويل</a></dd></div></dl>' +
+        '<div class="actions"><button class="btn btn-green btn-sm" type="button" data-cashok="' + esc(r.id) + '">استلمت — صفّر الرصيد</button></div></article>';
+    }).join('');
+    $$('[data-cashok]', host).forEach(function(b){
+      b.addEventListener('click', function(){
+        var id = b.getAttribute('data-cashok');
+        var row = rows.filter(function(r){ return r.id === id; })[0];
+        if(!row) return;
+        busy(b, true, 'بنأكد…');
+        var key = row.d.phoneKey || '';
+        var batch = fb.db.batch();
+        batch.update(fb.db.collection('cashClaims').doc(id), { status: 'confirmed', confirmedAt: firebase.firestore.FieldValue.serverTimestamp(), confirmedBy: S.user.uid });
+        if(key){ batch.set(fb.db.collection('phones').doc(key), { debt: 0 }, { merge: true }); }
+        batch.set(fb.db.collection('ledger').doc(), {
+          technicianUid: row.d.technicianUid || '',
+          jobId: '',
+          type: 'payment',
+          amount: row.d.amount || 0,
+          by: S.user.uid,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        batch.commit().then(function(){
+          toast('اتأكد التحويل والرصيد اتصفّر');
+          loadOwnerCash(); loadOwnerBalances();
+        }).catch(function(e){ busy(b, false); toast('ما كملش (' + ((e && e.code) || '') + ')'); });
+      });
+    });
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب التحويلات دلوقتي.</p>'; });
+}
+
 function loadOwnerBalances(){
   var host = $('#ownerBalanceList');
   if(!host) return;
@@ -2079,6 +2152,7 @@ function loadMoney(){
           '</dl></article>';
       }).join('');
       var owed = totalOwed;
+      S.earnOwed = owed;
       var cap = cfgNum('debtCap', 400);
       host.innerHTML =
         '<div class="note ' + (owed > cap ? 'err' : 'ok') + '">' +
@@ -2087,7 +2161,15 @@ function loadMoney(){
             ? 'المستحق عدّى الحد (' + money(cap) + '). لازم تسدد قبل ما تقدر تقبل شغل جديد.'
             : 'الحد المسموح ' + money(cap) + '. كل شغلانة مقفولة بتتضاف عليها العمولة على طول.') +
         '</div>' +
-        (html || '<p class="empty"><span class="big">💵</span>لسه مفيش شغل مقفول.<br><small>أول ما تقفل شغلانة وتتأكد، هتظهر هنا.</small></p>');
+        (html || '<p class="empty"><span class="big">💵</span>لسه مفيش شغل مقفول.<br><small>أول ما تقفل شغلانة وتتأكد، هتظهر هنا.</small></p>') +
+        '<div class="note ok" style="margin-top:14px">' +
+          '<b>الدفع بفودافون كاش: ' + esc(vodaNumber() || 'الرقم لسه مش متحدد — المالك هيضيفه') + '</b><br>' +
+          'حوّل المبلغ اللي عليك على الرقم ده، وبعدها ارفع صورة التحويل. المالك بيراجع ويأكد، والرصيد بيتصفّر.' +
+          (vodaNumber()
+            ? '<div style="margin-top:10px"><input type="file" id="cashShot" accept="image/*" style="display:none"><button class="btn btn-gold btn-sm" type="button" id="cashClaimBtn">حوّلت — ارفع صورة التحويل</button></div>'
+            : '') +
+        '</div>';
+      bindCashClaim();
     })
     .catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب أرباحك دلوقتي.</p>'; });
 }

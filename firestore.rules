@@ -238,6 +238,10 @@ service cloud.firestore {
              'price','priceAt','priceApprovedAt','priceApprovedBy','extras',
              'startedAt','finalAmount','finalAt','paidAmount','paidAt','paidBy','settled',
              'commission','commissionAt'])
+        && !('settled' in request.resource.data)
+        && !('paidAmount' in request.resource.data)
+        && !('commission' in request.resource.data)
+        && !('finalAmount' in request.resource.data)
         && request.resource.data.createdAt == request.time;
 
       /* الطلب المباشر: الزبون بيختار الفني، والطلب بيتكتب «متعيّن» في نفس
@@ -266,6 +270,10 @@ service cloud.firestore {
         && request.resource.data.technicianName is string
         && request.resource.data.technicianPhone is string
         && request.resource.data.slotId is string
+        && !('settled' in request.resource.data)
+        && !('paidAmount' in request.resource.data)
+        && !('commission' in request.resource.data)
+        && !('finalAmount' in request.resource.data)
         && request.resource.data.createdAt == request.time;
 
       /* الترتيب مهم: فايربيز بيسمح بعدد محدود من قراءات المستندات في الطلب الواحد،
@@ -541,12 +549,30 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.technicianUid is string
         && request.resource.data.amount is number
         && request.resource.data.amount >= 0
-        && request.resource.data.type in ['commission','fine','waive']
+        && request.resource.data.type in ['commission','fine','waive','payment']
         && (isAdmin()
             || (request.resource.data.type == 'commission'
                 && jobDoc(request.resource.data.jobId).customerUid == me())
             || (request.resource.data.type in ['fine','waive']
                 && request.resource.data.by == me()));
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    /* ---------- فودافون كاش: إيصال التحويل ----------
+       الفني بيقول إنه حوّل، وبيصور الإيصال. المالك بس اللي بيقرا الكل،
+       والفني بيقرا بتاعه هو. الصورة زي صورة البطاقة: مقفولة على صاحبها والمالك. */
+    match /cashClaims/{claimId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.technicianUid == me());
+      allow create: if isTech()
+        && request.resource.data.technicianUid == me()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.screenshot is string
+        && request.resource.data.screenshot.size() > 10
+        && request.resource.data.keys().hasOnly(['technicianUid','phoneKey','amount','screenshot','status','createdAt','confirmedAt','confirmedBy'])
+        && request.resource.data.createdAt == request.time;
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
