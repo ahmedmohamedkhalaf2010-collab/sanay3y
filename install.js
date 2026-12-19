@@ -5,7 +5,7 @@
    - كمبيوتر: خطوات التثبيت من المتصفح.
    ولما الـ APK يبقى موجود، بنحطه كخيار أول على أندرويد. */
 (function(){
-  var APK_URL = ''; /* بيتحط لما الـ APK يتعمل */
+  var APK_URL = 'https://github.com/ahmedmohamedkhalaf2010-collab/sanay3y/releases/download/apk-v1/sanay3y.apk';
   var deferred = null;
   var btn = null;
 
