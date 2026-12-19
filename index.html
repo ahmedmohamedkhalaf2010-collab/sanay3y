@@ -1060,7 +1060,7 @@ input,textarea,select{scroll-margin-block:150px}
                 <div class="fstep" data-step="5">
                   <p class="flabel">راجع الطلب قبل ما تبعته</p>
                   <dl class="review" id="review"></dl>
-                  <p class="review-cap">الطلب بيروح للفني على طول. هيتواصل معاك على الموبايل اللي كتبته، والسعر بيتفق عليه قبل الزيارة.</p>
+                  <p class="review-cap">الطلب بيتعرض على الصنايعية اللي شغلهم زي طلبك وفي مسافتك، وأول واحد يقبله بيظهر اسمه ورقمه في «طلباتي». السعر بيتفق عليه قبل الزيارة.</p>
                   <div id="flowTech" style="margin-top:18px"></div>
                   <div class="paybox">
                     <div class="payline"><span>السعر</span><b>بيتفق عليه قبل الزيارة</b></div>
@@ -1947,11 +1947,6 @@ function scrollToPanel(){
 }
 
 function setStep(n, fromHistory){
-  /* لو بيانات الزبون محفوظة من حسابه، بنعدّي خطوة الاسم والموبايل */
-  if(n === 4 && skipStep4Once){
-    skipStep4Once = false;
-    n = 5;
-  }
   var was = step;
   step = Math.max(1, Math.min(TOTAL, n));
   $$('.fstep').forEach(function(el){
@@ -2759,7 +2754,6 @@ $('#cmpSend').addEventListener('click', function(e){
 
 
 /* ======================= ١٢ب) الحساب جوه الحجز ======================= */
-var skipStep4Once = false;
 var authMode = 'signin';
 
 function authErrMsg(code){
@@ -2829,7 +2823,6 @@ function prefillFromProfile(){
     setPin(fb.profile.lat, fb.profile.lng, true);
     changed = true;
   }
-  if(clean(state.name) && normPhone(state.phone).length >= 10){ skipStep4Once = true; }
   if(changed){ saveDraft(); }
 }
 
