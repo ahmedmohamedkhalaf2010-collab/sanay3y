@@ -1613,6 +1613,7 @@ function initFirebase(){
     fb.db = firebase.firestore();
     fb.auth = firebase.auth ? firebase.auth() : null;
     fb.ready = true;
+    if(fb.auth){ fb.auth.getRedirectResult().catch(function(){}); }
     return true;
   }catch(e){ return false; }
 }
