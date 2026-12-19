@@ -67,11 +67,29 @@ service cloud.firestore {
     function isBlocked() {
       return hasProfile() && myStatus() == 'blocked';
     }
+    /* حساب واحد لكل رقم موبايل: رقم الفني لازم يكون مسجل في phones ومربوط بحسابه،
+       والإيقاف بيتقرا من نفس المستند. */
+    function myPhoneKey() { return myData().get('phoneKey', ''); }
+    function hasPhoneDoc() {
+      return myPhoneKey() != ''
+        && exists(/databases/$(database)/documents/phones/$(myPhoneKey()));
+    }
+    function phoneDoc() {
+      return get(/databases/$(database)/documents/phones/$(myPhoneKey())).data;
+    }
+    function phoneIsMine() { return hasPhoneDoc() && phoneDoc().uid == me(); }
+    function notSuspended() {
+      return !hasPhoneDoc()
+        || !('suspendedUntil' in phoneDoc())
+        || request.time > phoneDoc().suspendedUntil;
+    }
     function isTech() {
       return hasProfile()
         && myData().role == 'technician'
         && myStatus() != 'blocked'
-        && (myStatus() == 'active' || (myStatus() == 'pending' && instantOn()));
+        && (myStatus() == 'active' || (myStatus() == 'pending' && instantOn()))
+        && phoneIsMine()
+        && notSuspended();
     }
     function isCustomer() {
       return hasProfile()
@@ -102,7 +120,7 @@ service cloud.firestore {
 
       allow create: if signedIn() && me() == uid
         && request.resource.data.keys().hasOnly(['role','name','trades','lat','lng','radiusKm',
-             'zone','zoneKeys','poolKeys','area','bio','avail','status','createdAt','updatedAt'])
+             'zone','zoneKeys','poolKeys','area','bio','avail','status','phoneKey','createdAt','updatedAt'])
         && (!('status' in request.resource.data)
              || (request.resource.data.role == 'technician' && request.resource.data.status == 'pending')
              || (request.resource.data.role == 'customer' && request.resource.data.status == 'active'))
@@ -120,6 +138,7 @@ service cloud.firestore {
       allow update: if isAdmin() || (signedIn() && me() == uid
         && request.resource.data.role == resource.data.role
         && request.resource.data.get('status', 'active') == resource.data.get('status', 'active')
+        && request.resource.data.get('phoneKey', '') == resource.data.get('phoneKey', '')
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
         && request.resource.data.name.size() <= 80
@@ -273,6 +292,38 @@ service cloud.firestore {
 
         allow delete: if isAdmin();
       }
+    }
+
+    /* ---------------- الأرقام: حساب واحد لكل رقم + الإيقاف + الشغل المجاني ---------------- */
+    match /phones/{key} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == me());
+      allow create: if signedIn()
+        && request.resource.data.uid == me()
+        && request.resource.data.key == key
+        && request.resource.data.freeUsed == 0;
+      /* الشغل المجاني بيتزود واحد واحد، والإيقاف بيتكتب من المالك أو من صاحب الحساب */
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.uid == me()
+            && request.resource.data.uid == resource.data.uid
+            && request.resource.data.freeUsed >= resource.data.get('freeUsed', 0)
+            && request.resource.data.freeUsed <= resource.data.get('freeUsed', 0) + 1);
+      allow delete: if isAdmin();
+    }
+
+    /* ---------------- دفتر الحساب: عمولات وغرامات ---------------- */
+    match /ledger/{entryId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.technicianUid == me());
+      allow create: if signedIn() && request.resource.data.technicianUid is string
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 0
+        && request.resource.data.type in ['commission','fine','waive']
+        && (isAdmin()
+            || (request.resource.data.type == 'commission'
+                && jobDoc(request.resource.data.jobId).customerUid == me())
+            || (request.resource.data.type in ['fine','waive']
+                && request.resource.data.by == me()));
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
     }
 
     /* ---------------- إعدادات الموقع (المالك بس اللي بيغيّرها) ---------------- */

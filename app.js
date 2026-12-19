@@ -99,6 +99,30 @@ function availKeyFor(dateISO, period){
   return names[d.getDay()] + '_' + (period || 'am');
 }
 function techStatus(){ return (S.profile && S.profile.status) || 'active'; }
+/* مفتاح الرقم: من غير أي علامات، عشان حساب واحد لكل رقم */
+function phoneKeyOf(phone){
+  var d = normPhone(phone);
+  if(!d) return '';
+  return d.replace(/^0+/, '');
+}
+/* بنسجل الرقم في phones قبل ما نربطه بالحساب — لو الرقم مستعمل بحساب تاني بنرفض */
+function claimPhone(phone){
+  var key = phoneKeyOf(phone);
+  if(!key) return Promise.reject(new Error('nophone'));
+  var ref = fb.db.collection('phones').doc(key);
+  return ref.get().then(function(snap){
+    if(snap.exists){
+      if(snap.data().uid === S.user.uid){ return ref; }
+      throw new Error('phone_taken');
+    }
+    return ref.set({
+      key: key,
+      uid: S.user.uid,
+      freeUsed: 0,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(function(){ return ref; });
+  });
+}
 function isTechActive(){ return techStatus() === 'active' || (techStatus() === 'pending' && S.instant); }
 
 /* ======================= ٢) أدوات صغيرة ======================= */
@@ -377,6 +401,13 @@ function saveTech(){
   var uid = S.user.uid;
   var btn = $('#tSave');
   busy(btn, true, 'بنحفظ…');
+  var claim = claimPhone(phone).catch(function(e){
+    if((e && e.message) === 'phone_taken'){
+      errBox(box, 'الرقم ده معمول عليه حساب تاني. حساب واحد لكل رقم موبايل.');
+      busy(btn, false);
+    }
+    throw e;
+  });
   var doc = {
     role: 'technician',
     name: name.slice(0, 60),
@@ -393,7 +424,10 @@ function saveTech(){
   };
   if(!S.profile || !S.profile.createdAt){ doc.createdAt = firebase.firestore.FieldValue.serverTimestamp(); }
 
-  fb.db.collection('users').doc(uid).set(doc, { merge:true })
+  claim.then(function(){
+    doc.phoneKey = phoneKeyOf(phone);
+    return fb.db.collection('users').doc(uid).set(doc, { merge:true });
+  })
     .then(function(){
       return fb.db.collection('users').doc(uid).collection('private').doc('contact').set({
         phone: phone,
