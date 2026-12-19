@@ -269,6 +269,19 @@
   </div>
 </dialog>
 
+<dialog class="modal" id="amtModal" aria-labelledby="amtTitle" style="border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:20px;max-width:360px;width:calc(100% - 32px)">
+  <h2 id="amtTitle" style="margin-top:0">المبلغ</h2>
+  <p style="color:var(--muted);font-size:.9rem" id="amtHint"></p>
+  <label class="field"><span>المبلغ بالجنيه</span>
+    <input type="number" id="amtInput" inputmode="numeric" min="0" step="1">
+  </label>
+  <p class="note err" id="amtErr" hidden></p>
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-ghost" type="button" id="amtCancel" style="flex:1">إلغاء</button>
+    <button class="btn btn-gold" type="button" id="amtOk" style="flex:1">تأكيد</button>
+  </div>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="app.js"></script>

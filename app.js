@@ -990,7 +990,7 @@ function bindJobActions(scope){
   $$('[data-quote]', scope).forEach(function(b){
     b.addEventListener('click', function(){
       var id = b.getAttribute('data-quote');
-      var v = askAmount('السعر اللي هتقوله للزبون (الحد الأدنى ' + minPrice() + ' جنيه):');
+      var v = askAmount('السعر اللي هتقوله للزبون', 'أقل سعر مسموح ' + money(minPrice()) + '. الزبون لازم يوافق قبل ما تبدأ.');
       if(v === null) return;
       if(v < minPrice()){ toast('أقل سعر مسموح ' + money(minPrice())); return; }
       busy(b, true, 'بنبعت…');
@@ -1008,7 +1008,7 @@ function bindJobActions(scope){
   $$('[data-finish]', scope).forEach(function(b){
     b.addEventListener('click', function(){
       var id = b.getAttribute('data-finish');
-      var v = askAmount('المبلغ النهائي اللي هتقبضه (مش أقل من ' + minPrice() + ' جنيه):');
+      var v = askAmount('المبلغ النهائي اللي هتقبضه', 'مش أقل من ' + money(minPrice()) + '. الزبون بيسجل اللي دفعه، والاتنين لازم يتطابقوا.');
       if(v === null) return;
       if(v < minPrice()){ toast('أقل مبلغ مسموح ' + money(minPrice())); return; }
       busy(b, true, 'بنحفظ…');
@@ -1036,7 +1036,7 @@ function bindJobActions(scope){
       var job = null;
       for(var i = 0; i < (S.custRows || []).length; i++){ if(S.custRows[i].id === id){ job = S.custRows[i]; } }
       var fin = job && job.d.finalAmount ? job.d.finalAmount : 0;
-      var v = askAmount('انت دفعت كام؟ (الفني قال ' + fin + ' جنيه)', fin);
+      var v = askAmount('انت دفعت كام؟', 'الفني سجل ' + fin + ' جنيه. لو المبلغ مختلف، اكتب اللي دفعته فعلاً والطلب هيفضل مفتوح لحد ما يتظبط.', fin);
       if(v === null) return;
       busy(b, true, 'بنحفظ…');
       confirmPaid(id, v, fin).then(function(){
@@ -1184,12 +1184,34 @@ function loadCustJobs(){
 function jobRef(id){ return fb.db.collection('jobs').doc(id); }
 function minPrice(){ return cfgNum('minPrice', 150); }
 
-function askAmount(title, dflt){
-  var v = prompt(title, dflt ? String(dflt) : '');
-  if(v === null) return null;
-  var n = Number(String(v).replace(/[^0-9.]/g, ''));
-  if(!n || isNaN(n)) return null;
-  return Math.round(n);
+/* بنسأل المبلغ في نافذة جوه الصفحة، مش prompt المتصفح */
+var amtResolve = null;
+function askAmount(title, hint, dflt){
+  return new Promise(function(resolve){
+    var d = $('#amtModal');
+    if(!d){ resolve(null); return; }
+    amtResolve = resolve;
+    $('#amtTitle').textContent = title;
+    $('#amtHint').textContent = hint || '';
+    $('#amtInput').value = dflt ? String(dflt) : '';
+    errBox($('#amtErr'), '');
+    if(typeof d.showModal === 'function'){ d.showModal(); } else { d.setAttribute('open', ''); }
+    setTimeout(function(){ try{ $('#amtInput').focus(); }catch(e){} }, 150);
+  });
+}
+function closeAmt(val){
+  var d = $('#amtModal');
+  if(d && d.close){ try{ d.close(); }catch(e){ d.removeAttribute('open'); } }
+  else if(d){ d.removeAttribute('open'); }
+  var r = amtResolve; amtResolve = null;
+  if(r) r(val);
+}
+function readAmt(){
+  var v = String($('#amtInput').value || '').replace(/[^0-9]/g, '');
+  if(!v){ errBox($('#amtErr'), 'اكتب المبلغ.'); return null; }
+  var n = Math.round(Number(v));
+  if(!n || isNaN(n)){ errBox($('#amtErr'), 'المبلغ مش صح.'); return null; }
+  return n;
 }
 
 function quoteJob(id, price){
@@ -1449,6 +1471,9 @@ function bindStatic(){
     var d = $('#rateModal'); if(d && d.close){ d.close(); }
   });
   $('#rateSend').addEventListener('click', sendRate);
+  $('#amtOk').addEventListener('click', function(){ var v = readAmt(); if(v !== null){ closeAmt(v); } });
+  $('#amtCancel').addEventListener('click', function(){ closeAmt(null); });
+  $('#amtModal').addEventListener('click', function(e){ if(e.target === $('#amtModal')){ closeAmt(null); } });
   $('#tSave').addEventListener('click', saveTech);
   $('#cSave').addEventListener('click', saveCust);
   $('#cPhone').addEventListener('input', function(e){
