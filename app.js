@@ -72,6 +72,22 @@ var SERVICE_TRADE = {
   'جهاز تاني': 'general'
 };
 var STATUS_LABEL = { open:'مفتوح', accepted:'مقبول من فني', done:'خلص', cancelled:'ملغي' };
+/* المواعيد: ٣ فترات في اليوم، وكل يوم أسبوع ليه مفتاح زي sun_pm */
+var PERIODS = [ { id:'am', label:'الصبح' }, { id:'pm', label:'بعد العصر' }, { id:'eve', label:'بالليل' } ];
+var DAYS = [
+  { id:'sat', label:'السبت' }, { id:'sun', label:'الأحد' }, { id:'mon', label:'الاتنين' },
+  { id:'tue', label:'الثلاث' }, { id:'wed', label:'الأربع' }, { id:'thu', label:'الخميس' },
+  { id:'fri', label:'الجمعة' }
+];
+var DAY_INDEX = { sun:0, mon:1, tue:2, wed:3, thu:4, fri:5, sat:6 };
+function periodLabel(p){ for(var i=0;i<PERIODS.length;i++){ if(PERIODS[i].id===p) return PERIODS[i].label; } return p; }
+function availKeyFor(dateISO, period){
+  var d = new Date((dateISO || '2000-01-01') + 'T12:00:00');
+  var names = ['sun','mon','tue','wed','thu','fri','sat'];
+  return names[d.getDay()] + '_' + (period || 'am');
+}
+function techStatus(){ return (S.profile && S.profile.status) || 'active'; }
+function isTechActive(){ return techStatus() === 'active' || (techStatus() === 'pending' && S.instant); }
 
 /* ======================= ٢) أدوات صغيرة ======================= */
 function $(s, r){ return (r || document).querySelector(s); }
@@ -309,7 +325,10 @@ function loadProfile(uid){
     return fb.db.collection('users').doc(uid).collection('private').doc('contact').get();
   }).then(function(c){
     S.contact = c.exists ? c.data() : null;
-    return S;
+    return fb.db.collection('config').doc('app').get().then(function(cfg){
+      S.instant = !!(cfg.exists && cfg.data().instantActivation === true);
+      return S;
+    }).catch(function(){ S.instant = false; return S; });
   });
 }
 
@@ -318,6 +337,8 @@ function saveTech(){
   var name = clean($('#tName').value);
   var phone = normPhone($('#tPhone').value);
   var trades = $$('#tradeChips input:checked').map(function(i){ return i.value; });
+  var avail = {};
+  $$('#availGrid input:checked').forEach(function(i){ avail[i.getAttribute('data-avail')] = true; });
   var radius = +($('#tRadius').value || CONFIG.DEFAULT_RADIUS);
   var area = clean($('#tArea').value);
   var pin = S.maps.techPin;
@@ -327,6 +348,7 @@ function saveTech(){
   if(name.length < 2){ errBox(box, 'اكتب اسمك.'); $('#tName').focus(); return; }
   if(phone.length < 10){ errBox(box, 'اكتب رقم موبايل صح.'); $('#tPhone').focus(); return; }
   if(!trades.length){ errBox(box, 'اختار نوع شغل واحد على الأقل.'); return; }
+  if(!Object.keys(avail).length){ errBox(box, 'اختار موعد واحد على الأقل من المواعيد اللي بتشتغل فيها.'); return; }
   if(!pin){ errBox(box, 'حدد مكانك على الخريطة — المسافة بتتحسب منه.'); return; }
 
   var zone = nearestZone(pin);
@@ -352,6 +374,7 @@ function saveTech(){
     zone: zone.zone.name,
     zoneKeys: covered,
     poolKeys: poolKeys,
+    avail: avail,
     area: area.slice(0, 120),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
@@ -484,6 +507,13 @@ function showOnly(id){
 
 function route(){
   if(!S.user){ showOnly('vAuth'); $('#who').textContent = ''; show($('#btnSignOut'), false); return; }
+  if(S.profile && S.profile.status === 'blocked'){
+    showOnly('vAuth');
+    show($('#btnSignOut'), true);
+    errBox($('#authErr'), 'حسابك موقوف' + (S.profile.blockReason ? ': ' + S.profile.blockReason : '.') + ' لو شايف إن ده غلط كلّمنا على ' + CONFIG.PHONE_LOCAL + '.');
+    setTimeout(function(){ if(fb.auth) fb.auth.signOut(); }, 6000);
+    return;
+  }
   show($('#btnSignOut'), true);
   if(!S.profile){
     showOnly('vRole');
@@ -514,6 +544,8 @@ function pickRole(){
   var doc = {
     role: role,
     name: clean(S.user.displayName || ''),
+    /* الصنايعي الجديد بيبدأ قيد المراجعة لحد ما المالك يفعّله */
+    status: role === 'technician' ? 'pending' : 'active',
     createdAt: firebase.firestore.FieldValue.serverTimestamp(),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
@@ -539,14 +571,78 @@ function techTabs(){
   });
   show($('#paneFeed'), t === 'feed');
   show($('#paneMine'), t === 'mine');
+  show($('#paneCal'), t === 'cal');
   show($('#paneProfile'), t === 'profile');
   if(t === 'feed'){ loadFeed(); }
   if(t === 'mine'){ loadMine(); }
+  if(t === 'cal'){ loadCal(); }
   if(t === 'profile'){ fillTechForm(); }
+}
+
+/* عدّاد الـ٢٤ ساعة: بيبدأ من createdAt بتاع السيرفر.
+   العرض بيستخدم ساعة الجهاز، لكن الفتح نفسه بيتأكد من السيرفر (config/contact). */
+var pendingTimer = null;
+function pendingCreatedMs(){
+  var c = S.profile && S.profile.createdAt;
+  if(!c) return null;
+  if(typeof c.toMillis === 'function') return c.toMillis();
+  if(typeof c.seconds === 'number') return c.seconds * 1000;
+  return null;
+}
+function startPendingClock(){
+  if(pendingTimer){ clearInterval(pendingTimer); pendingTimer = null; }
+  var clock = $('#pendingClock');
+  if(!clock) return;
+  var created = pendingCreatedMs();
+  if(!created){ clock.textContent = 'هنراجع حسابك خلال ٢٤ ساعة من التسجيل.'; return; }
+  var dueMs = created + 24 * 3600 * 1000;
+  var unlocked = false;
+
+  function fmt(ms){
+    var total = Math.max(0, Math.ceil(ms / 60000));
+    var h = Math.floor(total / 60), m = total % 60;
+    if(h > 0){ return ar(h) + ' ساعة و' + ar(m) + ' دقيقة'; }
+    return ar(m) + ' دقيقة';
+  }
+  function unlock(){
+    unlocked = true;
+    var call = $('#pendingCall'), wa = $('#pendingWa'), hint = $('#pendingHint');
+    if(call){ call.style.opacity = '1'; call.style.pointerEvents = 'auto'; call.removeAttribute('aria-disabled'); }
+    if(wa){ wa.style.opacity = '1'; wa.style.pointerEvents = 'auto'; wa.removeAttribute('aria-disabled'); }
+    if(hint){ hint.textContent = 'الرقم متاح دلوقتي. لو محتاج تسرّع المراجعة كلّمنا واذكر إيميلك.'; }
+    if(clock){ clock.textContent = 'الرقم اتفتح.'; }
+    if(pendingTimer){ clearInterval(pendingTimer); pendingTimer = null; }
+  }
+  function tick(){
+    var left = dueMs - Date.now();
+    if(left <= 0){
+      if(!unlocked){
+        /* بنسأل السيرفر قبل ما نفتح — لو ساعة الجهاز مقدّمة، الرفض بيسيبها مقفولة */
+        clock.textContent = 'بنتأكد من السيرفر…';
+        fb.db.collection('config').doc('contact').get().then(function(snap){
+          if(snap.exists){ unlock(); }
+          else { clock.textContent = 'الرقم هيتفتح خلال ساعات قليلة. جرّب تحدّث الصفحة بعد شوية.'; }
+        }).catch(function(){
+          clock.textContent = 'الرقم لسه مقفول. افتح الصفحة تاني بعد شوية.';
+        });
+      }
+      return;
+    }
+    clock.textContent = 'الرقم بيتفتح بعد ' + fmt(left) + ' من التسجيل.';
+  }
+  tick();
+  pendingTimer = setInterval(tick, 30000);
 }
 
 function renderTechShell(){
   var p = S.profile;
+  var pending = techStatus() === 'pending' && !S.instant;
+  show($('#techPending'), pending);
+  if(pending){ startPendingClock(); }
+  if(techStatus() === 'blocked'){
+    var b = $('#techBlocked');
+    if(b){ b.hidden = false; b.textContent = 'حسابك موقوف' + (p.blockReason ? ': ' + p.blockReason : '.') + ' كلّمنا على ' + CONFIG.PHONE_LOCAL + '.'; }
+  }
   $('#techHi').textContent = 'أهلاً ' + (p.name || '');
   var trades = (p.trades || []).map(function(t){ return TRADE_LABEL[t] || t; }).join('، ');
   $('#techSub').textContent = trades ? ('بتشتغل في: ' + trades) : 'لسه مفيش تخصصات — كمّل بياناتك';
@@ -572,6 +668,23 @@ function fillTechForm(){
       i.addEventListener('change', function(){ errBox($('#tErr'), ''); });
     });
   }
+  var grid = $('#availGrid');
+  if(grid && !grid.getAttribute('data-built')){
+    grid.innerHTML = DAYS.map(function(d){
+      return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
+        '<span style="min-width:58px;font-size:.86rem;color:var(--muted)">' + d.label + '</span>' +
+        PERIODS.map(function(pr){
+          return '<label class="chip-sm" style="display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:.82rem;cursor:pointer">' +
+            '<input type="checkbox" data-avail="' + d.id + '_' + pr.id + '" style="margin:0">' + pr.label + '</label>';
+        }).join('') +
+      '</div>';
+    }).join('');
+    grid.setAttribute('data-built', '1');
+    $$('#availGrid input').forEach(function(i){ i.addEventListener('change', function(){ errBox($('#tErr'), ''); }); });
+  }
+  var haveAvail = p.avail || {};
+  $$('#availGrid input').forEach(function(i){ i.checked = !!haveAvail[i.getAttribute('data-avail')]; });
+
   var have = p.trades || [];
   $$('#tradeChips input').forEach(function(i){ i.checked = have.indexOf(i.value) >= 0; });
 
@@ -638,6 +751,11 @@ function loadFeed(){
   var note = $('#feedNote');
   var p = S.profile;
   show(note, false);
+  if(techStatus() === 'pending' && !S.instant){
+    host.innerHTML = '<p class="empty"><span class="big">⏳</span>حسابك قيد المراجعة.<br><small>بنراجع بيانات الصنايعية الجدد قبل ما يوصّلهم شغل. مش محتاج تعمل حاجة — أول ما يتفعّل حسابك الطلبات هتظهر هنا.</small></p>';
+    $('#feedCount').textContent = '٠';
+    return;
+  }
   if(!p || !p.lat || !p.poolKeys || !p.poolKeys.length){
     host.innerHTML = '<p class="empty"><span class="big">🧰</span>لسه محتاجين مكانك وتخصصاتك.<br>روح على «بياناتي» وكمّلها، وبعدها الطلبات هتوصل هنا.</p>';
     $('#feedCount').textContent = '٠';
@@ -666,10 +784,13 @@ function loadFeed(){
         rows.push({ id: doc.id, d: doc.data() });
       });
     });
+    var avail = p.avail || {};
     rows = rows.filter(function(r){
       if(S.dismissed.indexOf(r.id) >= 0) return false;
       var d = r.d;
       if(typeof d.lat !== 'number' || typeof d.lng !== 'number') return false;
+      /* الميعاد لازم يكون من المواعيد اللي الفني فاتحها */
+      if(!avail[d.availKey]) return false;
       return distanceKm({ lat:p.lat, lng:p.lng }, { lat:d.lat, lng:d.lng }) <= (p.radiusKm || CONFIG.DEFAULT_RADIUS);
     });
     rows.sort(function(a, b){
@@ -742,14 +863,28 @@ function acceptJob(id){
       if(!snap.exists){ throw new Error('gone'); }
       var d = snap.data();
       if(d.status !== 'open'){ throw new Error('taken'); }
-      tx.update(ref, {
-        status: 'accepted',
-        technicianUid: S.user.uid,
-        technicianName: p.name || 'صنايعي',
-        technicianPhone: phone,
-        acceptedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        poolKeys: [],
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      var slotId = d.slotId || '';
+      if(!slotId){ throw new Error('noslot'); }
+      /* قفل الميعاد: مستند واحد لكل (فني + يوم + فترة).
+         بيتقرا ويتكتب في نفس المعاملة، فمستحيل طلبين ياخدوا نفس الميعاد. */
+      var lockRef = fb.db.collection('slotLocks').doc(S.user.uid + '_' + slotId);
+      return tx.get(lockRef).then(function(lock){
+        if(lock.exists){ throw new Error('slot_taken'); }
+        tx.set(lockRef, {
+          uid: S.user.uid,
+          slotId: slotId,
+          jobId: id,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        tx.update(ref, {
+          status: 'accepted',
+          technicianUid: S.user.uid,
+          technicianName: p.name || 'صنايعي',
+          technicianPhone: phone,
+          acceptedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          poolKeys: [],
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
       });
     });
   });
@@ -774,6 +909,13 @@ function onAcceptClick(btn, id){
       }
       dismissJob(id);
       setTimeout(loadFeed, 1400);
+      return;
+    }
+    if(msg === 'slot_taken'){
+      var ns = document.createElement('p');
+      ns.className = 'note warn';
+      ns.textContent = 'عندك شغل في الميعاد ده بالفعل. كل ميعاد بياخد طلب واحد، اختار طلب في ميعاد تاني.';
+      if(card) card.appendChild(ns);
       return;
     }
     if((e && e.code) === 'permission-denied'){
@@ -875,6 +1017,10 @@ function jobCardCust(job){
   var actions = '';
   if(st === 'open'){
     actions = '<div class="actions"><button class="btn btn-red btn-sm" type="button" data-cancel="' + job.id + '">الغي الطلب</button></div>';
+  } else if(st === 'done'){
+    actions = hasRated(job.id)
+      ? '<div class="actions"><span class="badge done">اتقيّم — شكراً</span></div>'
+      : '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-rate="' + job.id + '">قيّم الفني</button></div>';
   }
   var photos = (d.photos || []).slice(0, 3).map(function(u){
     return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="" loading="lazy"></a>';
@@ -912,6 +1058,12 @@ function loadCustJobs(){
         return;
       }
       host.innerHTML = rows.map(jobCardCust).join('');
+      $$('[data-rate]', host).forEach(function(b){
+        b.addEventListener('click', function(){
+          var id = b.getAttribute('data-rate');
+          for(var i = 0; i < rows.length; i++){ if(rows[i].id === id){ openRate(rows[i]); return; } }
+        });
+      });
       $$('[data-cancel]', host).forEach(function(b){
         b.addEventListener('click', function(){
           var id = b.getAttribute('data-cancel');
@@ -936,6 +1088,109 @@ function loadCustJobs(){
     .catch(function(e){
       host.innerHTML = '<p class="empty">مش قادرين نجيب طلباتك دلوقتي' + (e && e.code ? ' (' + esc(e.code) + ')' : '') + '.</p>';
     });
+}
+
+/* ======================= ١١ب) أجندة الصنايعي ======================= */
+function isoDay(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+var AR_MONTH = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+var WEEKDAY_AR = ['الأحد','الاتنين','الثلاث','الأربع','الخميس','الجمعة','السبت'];
+
+function loadCal(){
+  var host = $('#calList');
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('jobs').where('technicianUid', '==', S.user.uid).limit(100).get()
+    .then(function(snap){
+      var booked = {};
+      snap.forEach(function(doc){
+        var d = doc.data();
+        if(d.status !== 'accepted' && d.status !== 'done') return;
+        var key = (d.date || '') + '_' + (d.period || '');
+        booked[key] = booked[key] || [];
+        booked[key].push({ id: doc.id, d: d });
+      });
+      var avail = S.profile.avail || {};
+      var out = [];
+      for(var i = 0; i < 7; i++){
+        var dt = new Date(); dt.setDate(dt.getDate() + i);
+        var iso = isoDay(dt);
+        var wd = ['sun','mon','tue','wed','thu','fri','sat'][dt.getDay()];
+        var slots = PERIODS.filter(function(pr){ return avail[wd + '_' + pr.id]; });
+        if(!slots.length) continue;
+        var free = 0;
+        var rows = slots.map(function(pr){
+          var list = booked[iso + '_' + pr.id] || [];
+          if(!list.length){ free++; return '<div style="display:flex;gap:8px;padding:6px 0"><dt style="min-width:78px;color:var(--muted)">' + pr.label + '</dt><dd style="margin:0;color:#9fd8b8">فاضي</dd></div>'; }
+          return '<div style="display:flex;gap:8px;padding:6px 0"><dt style="min-width:78px;color:var(--muted)">' + pr.label + '</dt><dd style="margin:0">' +
+            list.map(function(j){ return esc(j.d.service || 'شغل') + ' — ' + esc(j.d.zone || ''); }).join('، ') + '</dd></div>';
+        }).join('');
+        out.push('<article class="job"><header><b>' + WEEKDAY_AR[dt.getDay()] + ' ' + ar(dt.getDate()) + ' ' + AR_MONTH[dt.getMonth()] + '</b>' +
+          '<span class="meta">' + (free ? (ar(free) + ' ميعاد فاضي') : 'اليوم كامل') + '</span></header><dl>' + rows + '</dl></article>');
+      }
+      host.innerHTML = out.length ? out.join('') : '<p class="empty"><span class="big">🗓️</span>مفيش مواعيد مفتوحة.<br><small>اختار المواعيد اللي بتشتغل فيها من «بياناتي».</small></p>';
+    })
+    .catch(function(){
+      host.innerHTML = '<p class="empty">مش قادرين نجيب الأجندة دلوقتي.</p>';
+    });
+}
+
+/* ======================= ١١ج) تقييم الزبون للفني ======================= */
+var rateTarget = null, rateValue = 0;
+function ratedKey(id){ return 'sanay3y_rated_' + id; }
+function hasRated(id){ try{ return localStorage.getItem(ratedKey(id)) === '1'; }catch(e){ return false; } }
+
+function openRate(job){
+  rateTarget = job;
+  rateValue = 0;
+  var dlg = $('#rateModal');
+  $('#rateWho').textContent = 'شغل ' + (job.d.service || '') + ' مع ' + (job.d.technicianName || 'الفني') + '. التقييم بيظهر كرقم حقيقي على الفني، فخليه على قد الشغل.';
+  var host = $('#rateStars');
+  host.innerHTML = [1,2,3,4,5].map(function(n){
+    return '<button type="button" class="btn btn-ghost" data-star="' + n + '" style="min-width:46px;padding:0;font-size:1.3rem">☆</button>';
+  }).join('');
+  $$('#rateStars button').forEach(function(b){
+    b.addEventListener('click', function(){
+      rateValue = +b.getAttribute('data-star');
+      $$('#rateStars button').forEach(function(x){
+        x.textContent = (+x.getAttribute('data-star') <= rateValue) ? '★' : '☆';
+      });
+      errBox($('#rateErr'), '');
+    });
+  });
+  $('#rateComment').value = '';
+  errBox($('#rateErr'), '');
+  if(typeof dlg.showModal === 'function'){ dlg.showModal(); } else { dlg.setAttribute('open', ''); }
+}
+
+function sendRate(){
+  if(!rateTarget) return;
+  if(!rateValue){ errBox($('#rateErr'), 'اختار عدد النجوم.'); return; }
+  var job = rateTarget;
+  var btn = $('#rateSend');
+  busy(btn, true, 'بنبعت…');
+  fb.db.collection('ratings').add({
+    stars: rateValue,
+    comment: clean($('#rateComment').value).slice(0, 300),
+    name: (S.profile && S.profile.name) || '',
+    phone: '',
+    order: job.id,
+    svc: job.d.service || '',
+    jobId: job.id,
+    technicianUid: job.d.technicianUid || '',
+    technicianName: job.d.technicianName || '',
+    customerUid: S.user.uid,
+    status: 'new',
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){
+    busy(btn, false);
+    try{ localStorage.setItem(ratedKey(job.id), '1'); }catch(e){}
+    var dlg = $('#rateModal');
+    if(dlg && dlg.close){ dlg.close(); }
+    toast('شكراً، التقييم وصل');
+    loadCustJobs();
+  }).catch(function(){
+    busy(btn, false);
+    errBox($('#rateErr'), 'التقييم ما اتبعتش. جرّب تاني.');
+  });
 }
 
 /* ======================= ١٢) الربط والبداية ======================= */
@@ -979,6 +1234,10 @@ function bindStatic(){
       $('#cPinOut').textContent = 'موقعك اتحدد — أقرب منطقة: ' + z.zone.name + ' (' + km(z.d) + ' كم)';
     }, $('#cPinOut'));
   });
+  $('#rateCancel').addEventListener('click', function(){
+    var d = $('#rateModal'); if(d && d.close){ d.close(); }
+  });
+  $('#rateSend').addEventListener('click', sendRate);
   $('#tSave').addEventListener('click', saveTech);
   $('#cSave').addEventListener('click', saveCust);
   $('#cPhone').addEventListener('input', function(e){

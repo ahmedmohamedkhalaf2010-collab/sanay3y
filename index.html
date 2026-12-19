@@ -1561,6 +1561,10 @@ input,textarea,select{scroll-margin-block:150px}
       </div>
       <div id="adminList" hidden>
         <p class="admin-msg" id="adminMsg2"></p>
+        <h4 class="admin-sub">إعدادات الموقع</h4>
+        <div id="adminConfig" class="arows"></div>
+        <h4 class="admin-sub">الصنايعية</h4>
+        <div id="adminTechs" class="arows"></div>
         <h4 class="admin-sub">الطلبات (حسابات — النظام الجديد)</h4>
         <div id="adminJobs" class="arows"></div>
         <h4 class="admin-sub">الطلبات (الفورم القديم)</h4>
@@ -1626,6 +1630,8 @@ var TRADE_OF = {
   'جهاز تاني': 'general'
 };
 var ZONE_PAD_KM = 8;
+/* أيام الأسبوع بالترتيب اللي JavaScript بيستخدمه (الأحد = 0) */
+var AVAIL_KEYS = ['sun','mon','tue','wed','thu','fri','sat'];
 
 /* ======================= ٢) مناطق التغطية =======================
    دي مناطق الخدمة، مش أسماء فنيين. ضيف سطر لكل محافظة أو منطقة جديدة
@@ -1895,7 +1901,7 @@ function compressImage(file, maxSide, quality){
 /* ======================= ٨) حالة الحجز ======================= */
 var state = {
   svc:'', problem:'', area:'', addr:'', when:'', payment:'', name:'', phone:'',
-  lat:null, lng:null, accuracy:null, zone:'', distanceKm:null,
+  lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, date:'', period:'',
   photos:[], videos:[]
 };
 var step = 1, TOTAL = 5;
@@ -2039,23 +2045,35 @@ function buildTimes(){
   var tom = new Date(today.getTime() + 86400000);
   var h = now.getHours();
   var opts = [];
-  /* بنعرض أوقات النهاردة بس لو لسه فاضل منها حاجة */
-  if(h < 19){ opts.push({ v: 'النهاردة ' + dLabel(today) + '، بعد العصر', label: 'النهاردة، ' + dLabel(today) + '، بعد العصر' }); }
-  if(h < 22){ opts.push({ v: 'النهاردة ' + dLabel(today) + '، بالليل', label: 'النهاردة، ' + dLabel(today) + '، بالليل' }); }
-  opts.push({ v: 'بكرة ' + dLabel(tom) + '، الصبح', label: 'بكرة، ' + dLabel(tom) + '، الصبح' });
-  opts.push({ v: 'بكرة ' + dLabel(tom) + '، بعد العصر', label: 'بكرة، ' + dLabel(tom) + '، بعد العصر' });
-  opts.push({ v: 'بكرة ' + dLabel(tom) + '، بالليل', label: 'بكرة، ' + dLabel(tom) + '، بالليل' });
-  opts.push({ v: 'أي وقت يناسبكم، كلّموني الأول', label: 'أي وقت، كلّموني الأول' });
+  /* كل ميعاد بياخد تاريخ وفترة، والاتنين بيتحولوا لمفتاح الميعاد
+     اللي الفني بيوافق عليه في أجندته (مثال: sun_pm) */
+  function isoOf(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function mk(prefix, d, period, pLabel){
+    var v = prefix + ' ' + dLabel(d) + '، ' + pLabel;
+    return { v: v, label: prefix + '، ' + dLabel(d) + '، ' + pLabel, date: isoOf(d), period: period };
+  }
+  if(h < 19){ opts.push(mk('النهاردة', today, 'pm', 'بعد العصر')); }
+  if(h < 22){ opts.push(mk('النهاردة', today, 'eve', 'بالليل')); }
+  opts.push(mk('بكرة', tom, 'am', 'الصبح'));
+  opts.push(mk('بكرة', tom, 'pm', 'بعد العصر'));
+  opts.push(mk('بكرة', tom, 'eve', 'بالليل'));
 
   var host = $('#timeOpts');
   var had = state.when;
   host.innerHTML = opts.map(function(o){
     var on = (o.v === had) ? ' checked' : '';
-    return '<label class="opt-row"><input class="sr-only" type="radio" name="when" value="' + esc(o.v) + '"' + on + '>' +
+    return '<label class="opt-row"><input class="sr-only" type="radio" name="when" value="' + esc(o.v) + '"' +
+      ' data-date="' + esc(o.date) + '" data-period="' + esc(o.period) + '"' + on + '>' +
       '<span class="dot"></span><span>' + o.label + '</span></label>';
   }).join('');
   $$('input[name="when"]', host).forEach(function(input){
-    input.addEventListener('change', function(){ state.when = input.value; err(flowErr, ''); saveDraft(); });
+    input.addEventListener('change', function(){
+      state.when = input.value;
+      state.date = input.getAttribute('data-date') || '';
+      state.period = input.getAttribute('data-period') || '';
+      err(flowErr, '');
+      saveDraft();
+    });
   });
   /* لو الوقت اللي كان مختار خلص، بنشيله */
   if(had && !opts.some(function(o){ return o.v === had; })){
@@ -2379,6 +2397,10 @@ function submitBooking(){
     trade: trade,
     zone: near.zone.name,
     poolKeys: poolKeys,
+    date: state.date || '',
+    period: state.period || '',
+    slotId: (state.date || '') + '_' + (state.period || ''),
+    availKey: AVAIL_KEYS[new Date((state.date || '2000-01-01') + 'T12:00:00').getDay()] + '_' + (state.period || 'am'),
     lat: state.lat,
     lng: state.lng,
     accuracy: state.accuracy || 0,
@@ -2443,7 +2465,8 @@ $('#okAgain').addEventListener('click', function(){
   show(flowWrap, true);
   setBusy(flowSubmit, false);
   state = { svc:'', problem:'', area:'', addr:'', when:'', payment:'', name:'', phone:'',
-            lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, photos:[], videos:[] };
+            lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, photos:[], videos:[],
+            date:'', period:'' };
   $$('input[name="svc"], input[name="when"], input[name="pay"]').forEach(function(i){ i.checked = false; });
   problemEl.value = ''; $('#addr').value = ''; $('#area').value = '';
   $('#cname').value = ''; $('#cphone').value = '';
@@ -3097,10 +3120,142 @@ function loadAdminJobs(){
   });
 }
 
+/* ---------------- إعدادات + الصنايعية ---------------- */
+function adminConfigCard(cfg){
+  var on = !!(cfg && cfg.instantActivation);
+  return '<article class="acard">' +
+    '<header><b>تفعيل الصنايعية الجدد</b><span>' + (on ? 'تلقائي' : 'بعد المراجعة') + '</span></header>' +
+    '<p class="aclient">' + (on
+      ? 'أي صنايعي بيسجل بيدخل الشغل على طول من غير مراجعة.'
+      : 'أي صنايعي جديد بيفضل «قيد المراجعة» لحد ما تفعّله من تحت.') + '</p>' +
+    '<footer><button class="btn ' + (on ? 'btn-ghost' : 'btn-gold') + ' btn-sm" type="button" data-toggle-instant="' + (on ? 'off' : 'on') + '">' +
+    (on ? 'رجّعه للمراجعة' : 'خلّيه يتفعّل تلقائي') + '</button></footer></article>';
+}
+
+function loadAdminConfig(){
+  var el = $('#adminConfig');
+  if(!el) return;
+  el.innerHTML = '<p class="arempty">بيحمّل…</p>';
+  ensureFirebase().then(function(){
+    return fb.db.collection('config').doc('app').get();
+  }).then(function(snap){
+    el.innerHTML = adminConfigCard(snap.exists ? snap.data() : {});
+    $$('[data-toggle-instant]', el).forEach(function(b){
+      b.addEventListener('click', function(){
+        var on = b.getAttribute('data-toggle-instant') === 'on';
+        b.disabled = true;
+        fb.db.collection('config').doc('app').set({ instantActivation: on, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+          .then(function(){ loadAdminConfig(); })
+          .catch(function(){ b.disabled = false; alert('الحفظ ما كملش.'); });
+      });
+    });
+  }).catch(function(e){
+    el.innerHTML = '<p class="aerr">مش قادر أقرا الإعدادات' + (e && e.code ? ' (' + esc(e.code) + ')' : '') + '.</p>';
+  });
+}
+
+function techStatusAr(t){
+  if(!t || t === 'active') return 'نشط';
+  if(t === 'pending') return 'قيد المراجعة';
+  if(t === 'blocked') return 'موقوف';
+  return t;
+}
+
+function loadAdminTechs(){
+  var el = $('#adminTechs');
+  if(!el) return;
+  el.innerHTML = '<p class="arempty">بيحمّل…</p>';
+  ensureFirebase().then(function(){
+    return fb.db.collection('users').where('role', '==', 'technician').limit(80).get();
+  }).then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() }); });
+    if(!rows.length){ el.innerHTML = '<p class="arempty">مفيش صنايعية مسجلين لسه.</p>'; return; }
+    return Promise.all(rows.map(function(r){
+      return Promise.all([
+        fb.db.collection('users').doc(r.id).collection('private').doc('contact').get().then(function(c){ if(c.exists){ r.contact = c.data(); } }).catch(function(){}),
+        fb.db.collection('ratings').where('technicianUid', '==', r.id).limit(200).get().then(function(rs){
+          var sum = 0, n = 0;
+          rs.forEach(function(x){ var v = x.data().stars; if(typeof v === 'number'){ sum += v; n++; } });
+          r.rating = n ? { avg: Math.round((sum / n) * 10) / 10, n: n } : null;
+        }).catch(function(){ r.rating = null; })
+      ]).then(function(){ return r; });
+    })).then(function(full){
+      el.innerHTML = full.map(adminTechCard).join('');
+      bindTechActions(el);
+    });
+  }).catch(function(e){
+    el.innerHTML = '<p class="aerr">مش قادر أقرا الصنايعية' + (e && e.code ? ' (' + esc(e.code) + ')' : '') + '.</p>';
+  });
+}
+
+function adminTechCard(r){
+  var t = r.d;
+  var st = t.status || 'active';
+  var rating = r.rating
+    ? ('★ ' + r.rating.avg + ' من ٥ — من ' + ar(r.rating.n) + ' تقييم')
+    : 'مفيش تقييمات لسه';
+  var block = t.status === 'blocked'
+    ? '<p class="aclient" style="color:#e79b93">موقوف' + (t.blockReason ? ': ' + esc(t.blockReason) : '') + (t.blockedAt ? ' — ' + fmtDate(t.blockedAt) : '') + '</p>'
+    : '';
+  return '<article class="acard' + (st === 'blocked' ? ' is-done' : '') + '">' +
+    '<header><b>' + esc(t.name || 'من غير اسم') + '</b><span>' + esc(techStatusAr(st)) + '</span></header>' +
+    '<p class="aclient">' + (r.contact && r.contact.phone ? '<a href="tel:' + esc(r.contact.phone) + '">' + esc(r.contact.phone) + '</a>' : 'مفيش رقم') +
+      ' · ' + (t.trades || []).map(function(x){ return esc(TRADE_AR[x] || x); }).join('، ') + '</p>' +
+    '<dl class="adtl">' +
+      '<div><dt>التقييم</dt><dd>' + rating + '</dd></div>' +
+      '<div><dt>المنطقة</dt><dd>' + esc(t.zone || '—') + (t.radiusKm ? ' — ' + ar(t.radiusKm) + ' كم' : '') + '</dd></div>' +
+    '</dl>' + block +
+    '<footer>' +
+      (st !== 'active' ? '<button class="btn btn-green btn-sm" data-tech-activate="' + r.id + '">فعّله</button>' : '') +
+      (st !== 'blocked' ? '<button class="btn btn-ghost btn-sm" data-tech-block="' + r.id + '">وقّفه</button>' : '') +
+      '<button class="btn btn-ghost btn-sm" data-tech-delete="' + r.id + '">مسح نهائي</button>' +
+    '</footer></article>';
+}
+
+function bindTechActions(scope){
+  $$('[data-tech-activate]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      b.disabled = true;
+      fb.db.collection('users').doc(b.getAttribute('data-tech-activate')).update({ status: 'active', blockReason: '', updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
+        .then(function(){ loadAdminTechs(); }).catch(function(){ b.disabled = false; alert('مقدرتش أفعّله.'); });
+    });
+  });
+  $$('[data-tech-block]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var reason = prompt('سبب الإيقاف (هيتسجل مع التاريخ، ويقدر المالك يرجّعه في أي وقت):');
+      if(reason === null) return;
+      reason = clean(reason).slice(0, 200);
+      if(reason.length < 3){ alert('اكتب سبب واضح.'); return; }
+      b.disabled = true;
+      fb.db.collection('users').doc(b.getAttribute('data-tech-block')).update({
+        status: 'blocked',
+        blockReason: reason,
+        blockedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){ loadAdminTechs(); }).catch(function(){ b.disabled = false; alert('مقدرتش أوقفه.'); });
+    });
+  });
+  $$('[data-tech-delete]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-tech-delete');
+      if(!confirm('مسح نهائي؟ ده مش إيقاف — ده بيمسح الحساب وبياناته.')) return;
+      if(!confirm('تأكيد تاني: مسح الشخص بيمسح كمان سجل شغله وتقييماته، ولو فيه خلاف على طلب مش هيكون فيه دليل. تكمّل؟')) return;
+      b.disabled = true;
+      fb.db.collection('users').doc(id).delete()
+        .then(function(){ return fb.db.collection('users').doc(id).collection('private').doc('contact').delete().catch(function(){}); })
+        .then(function(){ loadAdminTechs(); })
+        .catch(function(){ b.disabled = false; alert('المسح ما كملش.'); });
+    });
+  });
+}
+
 function loadAdmin(){
   show($('#adminLogin'), false);
   show($('#adminList'), true);
   $('#adminMsg2').textContent = '';
+  loadAdminConfig();
+  loadAdminTechs();
   loadAdminJobs();
   fillSection({ host:'#adminRows', col:'bookings', title:'الطلبات', limit:100, render:bookingCard,
     empty:'مفيش طلبات لسه. أول طلب هيظهر هنا على طول.',
@@ -3203,6 +3358,8 @@ function applyDraft(d){
   state.area = d.area || '';
   state.addr = d.addr || '';
   state.when = d.when || '';
+  state.date = d.date || '';
+  state.period = d.period || '';
   state.payment = d.payment || '';
   state.name = d.name || '';
   state.phone = d.phone || '';
@@ -3225,8 +3382,14 @@ function applyDraft(d){
   }
   if(state.when){
     var found = false;
-    $$('input[name="when"]').forEach(function(i){ if(i.value === state.when){ i.checked = true; found = true; } });
-    if(!found){ state.when = ''; }
+    $$('input[name="when"]').forEach(function(i){
+      if(i.value === state.when){
+        i.checked = true; found = true;
+        state.date = i.getAttribute('data-date') || '';
+        state.period = i.getAttribute('data-period') || '';
+      }
+    });
+    if(!found){ state.when = ''; state.date = ''; state.period = ''; }
   }
   if(state.payment){
     $$('input[name="pay"]').forEach(function(i){ if(i.value === state.payment){ i.checked = true; } });

@@ -105,11 +105,24 @@
         </div>
         <span class="badge" id="techRadiusBadge">—</span>
       </div>
+      <div class="note warn" id="techPending" hidden>
+        <b>حسابك قيد المراجعة.</b> هنراجع بياناتك خلال ٢٤ ساعة من وقت التسجيل. المراجعة مش وعد بالموافقة — لو البيانات ناقصة أو مش واضحة ممكن نرجّعلك.
+        <div style="margin-top:12px;border-top:1px solid rgba(255,255,255,.12);padding-top:10px">
+          <div id="pendingClock" style="font-size:.9rem">بيتحسب الوقت…</div>
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+            <a class="btn btn-ghost btn-sm" id="pendingCall" href="tel:+201026765998" aria-disabled="true" style="opacity:.45;pointer-events:none">اتصل بينا</a>
+            <a class="btn btn-ghost btn-sm" id="pendingWa" href="https://wa.me/201026765998" target="_blank" rel="noopener" aria-disabled="true" style="opacity:.45;pointer-events:none">واتساب</a>
+          </div>
+          <p class="hint" id="pendingHint" style="margin-top:6px">الرقم بيتفتح بعد ٢٤ ساعة من التسجيل. عشان كده بنستنى المراجعة بدل ما نتصل ببعض على طول.</p>
+        </div>
+      </div>
+      <p class="note err" id="techBlocked" hidden></p>
     </div>
 
     <div class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="feed" aria-selected="true">طلبات جديدة <span class="count" id="feedCount">0</span></button>
       <button type="button" role="tab" data-tab="mine" aria-selected="false">شغلي</button>
+      <button type="button" role="tab" data-tab="cal" aria-selected="false">أجندتي</button>
       <button type="button" role="tab" data-tab="profile" aria-selected="false">بياناتي</button>
     </div>
 
@@ -120,6 +133,11 @@
 
     <div id="paneMine" hidden>
       <div id="mineList"></div>
+    </div>
+
+    <div id="paneCal" hidden>
+      <p class="note" id="calNote">المواعيد اللي قبلتها. الميعاد اللي فيه شغل بيقفل لوحده، فمستحيل تاخد طلبين في نفس الميعاد.</p>
+      <div id="calList"></div>
     </div>
 
     <div id="paneProfile" hidden>
@@ -139,6 +157,12 @@
           <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">شغلك إيه؟</span>
           <div class="chips" id="tradeChips"></div>
           <p class="hint">الطلب بيوصلك لو نوعه من الأنواع اللي مختارها. «حاجة تانية» بتوصل لكل الصنايعية القريبين.</p>
+        </div>
+
+        <div class="field">
+          <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">المواعيد اللي بتشتغل فيها</span>
+          <div id="availGrid" style="overflow-x:auto"></div>
+          <p class="hint">الطلب بيوصلك بس لو وقته من المواعيد اللي مختارها، وكل ميعاد بياخد طلب واحد.</p>
         </div>
 
         <label class="field"><span>مسافة الشغل (كم)</span>
@@ -225,6 +249,20 @@
     <p><a href="./">الرئيسية</a> · <a href="tel:+201026765998">01026765998</a></p>
   </footer>
 </main>
+
+<dialog class="modal" id="rateModal" aria-labelledby="rateTitle" style="border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:20px;max-width:380px;width:calc(100% - 32px)">
+  <h2 id="rateTitle" style="margin-top:0">قيّم الفني</h2>
+  <p style="color:var(--muted);font-size:.9rem" id="rateWho"></p>
+  <div id="rateStars" style="display:flex;gap:8px;justify-content:center;margin:10px 0 16px"></div>
+  <label class="field"><span>تعليق (اختياري)</span>
+    <textarea id="rateComment" maxlength="300" rows="3" placeholder="مثال: جم في نفس اليوم والسعر زي ما اتفقنا."></textarea>
+  </label>
+  <p class="note err" id="rateErr" hidden></p>
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-ghost" type="button" id="rateCancel" style="flex:1">بعدين</button>
+    <button class="btn btn-gold" type="button" id="rateSend" style="flex:1">ابعت التقييم</button>
+  </div>
+</dialog>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
