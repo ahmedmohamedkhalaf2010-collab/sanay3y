@@ -654,6 +654,97 @@ select:invalid{color:#7d7770}
 .footer-link{color:var(--muted);font-size:.88rem;text-decoration:none;border-bottom:1px solid var(--line);padding-block:8px}
 .footer-link:hover{color:var(--gold-bright);border-bottom-color:var(--gold-line)}
 .proto a{color:var(--gold-bright)}
+
+/* ================= إضافات صنايعي: الرفع، الخريطة، الدفع، اللوحة ================= */
+.opt { font-weight: 400; color: #9a948a; font-size: .82em; }
+.upl { margin-top: 22px; }
+.upl-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.upl-btn {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  padding: 11px 16px; border-radius: 12px; font-weight: 700; font-size: 15px;
+  border: 1px dashed rgba(224,196,141,.45); background: rgba(224,196,141,.06); color: #e8dcc4;
+}
+.upl-btn:hover { background: rgba(224,196,141,.12); }
+.upl-hint { font-size: 13px; color: #8d887e; margin-top: 8px; line-height: 1.7; }
+.mgrid { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.mgrid:empty { display: none; }
+.mitem { position: relative; width: 92px; height: 92px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); background: #14141a; }
+.mitem img, .mitem video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mitem.is-up { opacity: .75; }
+.mitem .mx {
+  position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+  border: 0; background: rgba(0,0,0,.72); color: #fff; font-size: 15px; line-height: 1; cursor: pointer;
+}
+.mitem .mprog {
+  position: absolute; inset: auto 0 0 0; background: rgba(0,0,0,.66); color: #fff;
+  font-size: 12px; text-align: center; padding: 2px 0;
+}
+.mitem .mtag { position: absolute; bottom: 4px; right: 4px; font-size: 11px; background: rgba(0,0,0,.6); color: #fff; padding: 1px 6px; border-radius: 6px; }
+
+.mapwrap { margin-top: 10px; }
+.map { width: 100%; height: 300px; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); background: #14141a; z-index: 0; }
+.map .leaflet-container { background: #14141a; }
+.mapctl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.map-fb { font-size: 13px; color: #e0c48d; margin-top: 8px; }
+.cover { margin-top: 14px; border-radius: 14px; padding: 14px 16px; font-size: 15px; line-height: 1.75; border: 1px solid; }
+.cover.ok { background: rgba(46,160,96,.1); border-color: rgba(46,160,96,.4); color: #bfe6cd; }
+.cover.no { background: rgba(200,70,70,.1); border-color: rgba(200,70,70,.42); color: #f0c2c2; }
+.addr-hint { font-size: 12.5px; color: #8d887e; margin-top: 6px; }
+
+.payopts { display: grid; gap: 10px; margin-top: 10px; }
+.payopt { display: block; cursor: pointer; }
+.payopt .pay-in { display: block; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.03); }
+.payopt .pay-in b { display: block; font-size: 16px; color: #f2ece1; }
+.payopt .pay-in small { display: block; font-size: 13px; color: #9a948a; margin-top: 3px; }
+.payopt input:checked + .pay-in { border-color: rgba(224,196,141,.75); background: rgba(224,196,141,.12); box-shadow: 0 0 0 1px rgba(224,196,141,.35) inset; }
+.pay-note { font-size: 12.5px; color: #8d887e; margin-top: 10px; line-height: 1.7; }
+
+.btn-green { background: #1f9d55; color: #fff; border: 0; }
+.btn-green:hover { background: #23b061; }
+.btn-green:disabled { opacity: .6; cursor: wait; }
+
+.okbox { text-align: center; padding: 34px 18px 18px; }
+.okic { display: inline-flex; align-items: center; justify-content: center; width: 62px; height: 62px; border-radius: 50%; background: rgba(31,157,85,.16); color: #4cd07d; margin-bottom: 14px; }
+.okbox h3 { font-size: 24px; margin: 0 0 8px; color: #f4eee3; }
+.okbox p { color: #c9c2b5; font-size: 15.5px; line-height: 1.8; margin: 0 0 10px; }
+.okbox .okhint { font-size: 13.5px; color: #9a948a; }
+.oknav { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 16px 0 10px; }
+.okline { color: #4cd07d; font-size: 14.5px; margin: 10px 0; }
+.modal-alt { font-size: 13px; color: #9a948a; margin-top: 12px; text-align: center; }
+.modal-alt a { color: #e0c48d; }
+
+/* لوحة الطلبات */
+.admin { position: fixed; inset: 0; z-index: 9999; background: #0e0e12; overflow: auto; }
+.admin-head {
+  position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; background: rgba(14,14,18,.96); border-bottom: 1px solid rgba(255,255,255,.1);
+  color: #f4eee3; font-size: 17px; z-index: 2;
+}
+.admin-head-actions { display: flex; gap: 8px; }
+.admin-body { padding: 18px; max-width: 860px; margin: 0 auto; }
+.admin-login { text-align: center; padding: 40px 10px; color: #c9c2b5; }
+.admin-login p { margin-bottom: 16px; }
+.admin-msg { color: #9a948a; font-size: 14px; margin: 10px 0; }
+.admin-sub { color: #e0c48d; margin: 26px 0 10px; font-size: 16px; }
+.arows { display: grid; gap: 14px; }
+.acard { border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 14px 16px; background: #15151b; }
+.acard.is-done { opacity: .62; }
+.acard.is-complaint { border-color: rgba(200,70,70,.35); }
+.acard header { display: flex; justify-content: space-between; align-items: center; color: #9a948a; font-size: 13px; margin-bottom: 8px; }
+.acard header b { color: #e0c48d; font-size: 14px; letter-spacing: .5px; }
+.aclient { color: #f4eee3; font-size: 16px; margin: 0 0 10px; }
+.aclient a { color: #6ec1ff; text-decoration: none; }
+.adtl { margin: 0 0 10px; display: grid; gap: 6px; }
+.adtl div { display: flex; gap: 8px; font-size: 14px; line-height: 1.7; }
+.adtl dt { color: #8d887e; min-width: 66px; flex: none; }
+.adtl dd { color: #d8d2c6; margin: 0; }
+.amedia { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.amedia img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); }
+.amedia .av { font-size: 13px; padding: 8px 12px; border-radius: 10px; background: rgba(224,196,141,.12); color: #e0c48d; text-decoration: none; }
+.acard footer { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-link { color: #6b675f; font-size: 12px; text-decoration: none; }
+.admin-link:hover { color: #e0c48d; }
+
 </style>
 </head>
 <body>
@@ -699,10 +790,10 @@ select:invalid{color:#7d7770}
     <div class="wrap">
       <p class="eyebrow">صيانة منزلية في نفس اليوم</p>
       <h1>تكييفك أو غسالتك <span class="accent">بايظة؟</span> بنصلحها نفس اليوم، بسعر متفق عليه قبل الشغل.</h1>
-      <p class="lede">اختار الخدمة، اكتب المشكلة، وابعت الطلب جاهز على واتساب. الفني بيوصلك بكارت فيه اسمه وتقييمه، والسعر بيوصلك <strong>قبل الزيارة</strong>.</p>
+      <p class="lede">اختار الخدمة، اكتب المشكلة، حدد مكانك على الخريطة، وابعت الطلب من الصفحة. الفني بيوصلك بكارت فيه اسمه وتقييمه، والسعر بيوصلك <strong>قبل الزيارة</strong>.</p>
       <div class="hero-actions">
         <a class="btn btn-wa" href="#book">
-          <svg width="22" height="22" aria-hidden="true"><use href="#i-wa"/></svg>
+          <svg width="22" height="22" aria-hidden="true"><use href="#i-cal"/></svg>
           احجز في دقيقة
         </a>
         <a class="hero-link" href="https://wa.me/201026765998" target="_blank" rel="noopener">
@@ -731,8 +822,8 @@ select:invalid{color:#7d7770}
     <div class="wrap">
       <div class="section-head">
         <p class="kicker">الحجز</p>
-        <h2>اطلب في <span class="accent">أربع خطوات</span></h2>
-        <p class="section-sub">اختار الخدمة، اكتب المشكلة، حدد المنطقة والوقت، وراجع الطلب. بعد كده زرار واحد يفتح واتساب برسالة فيها كل حاجة.</p>
+        <h2>اطلب في <span class="accent">خمس خطوات</span></h2>
+        <p class="section-sub">اختار الخدمة، اكتب المشكلة وارفع صور أو فيديو، حدد مكانك على الخريطة، اختار الوقت وطريقة الدفع. الطلب بيوصلنا على طول من الموقع، مش محتاج تفتح واتساب.</p>
       </div>
 
       <div class="app-card">
@@ -750,15 +841,15 @@ select:invalid{color:#7d7770}
         <div class="app-body">
           <!-- ================= الحجز ================= -->
           <div class="tabpanel" id="panelBook" role="tabpanel" aria-labelledby="tabBook" tabindex="0">
-            <div class="flow">
+            <div class="flow" id="flowWrap">
               <div class="flow-head">
-                <span class="flow-count" id="flowCount">الخطوة ١ من ٤</span>
+                <span class="flow-count" id="flowCount">الخطوة ١ من ٥</span>
                 <span class="flow-name" id="flowName">الخدمة</span>
               </div>
-              <div class="flow-dots" id="flowDots" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span></div>
+              <div class="flow-dots" id="flowDots" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span><span></span></div>
 
               <div class="flow-body">
-                <!-- خطوة ١ -->
+                <!-- خطوة ١: الخدمة -->
                 <div class="fstep is-active" data-step="1">
                   <fieldset class="fset">
                     <legend class="flabel">إيه اللي محتاج صيانة؟</legend>
@@ -772,7 +863,7 @@ select:invalid{color:#7d7770}
                   </fieldset>
                 </div>
 
-                <!-- خطوة ٢ -->
+                <!-- خطوة ٢: المشكلة + ميديا -->
                 <div class="fstep" data-step="2">
                   <label class="flabel" for="problem">اكتب المشكلة في سطرين</label>
                   <textarea id="problem" rows="4" maxlength="500" placeholder="مثال: التكييف شغال بس مش بيبرّد، وصوته عالي من ساعة ما نضفناه."></textarea>
@@ -783,10 +874,31 @@ select:invalid{color:#7d7770}
                     <button class="chip" type="button" data-add="صوته عالي">صوته عالي</button>
                     <button class="chip" type="button" data-add="بيفصل لوحده">بيفصل لوحده</button>
                   </div>
+
+                  <div class="upl">
+                    <p class="flabel">صوّر المشكلة <span class="opt">(اختياري، بس بتفرق كتير)</span></p>
+                    <div class="upl-row">
+                      <label class="upl-btn" for="photoInput">
+                        <svg width="20" height="20" aria-hidden="true"><use href="#i-camera"/></svg>
+                        ضيف صورة
+                        <input class="sr-only" id="photoInput" type="file" accept="image/*" capture="environment" multiple>
+                      </label>
+                      <label class="upl-btn" for="videoInput">
+                        <svg width="20" height="20" aria-hidden="true"><use href="#i-camera"/></svg>
+                        ضيف فيديو
+                        <input class="sr-only" id="videoInput" type="file" accept="video/*" capture="environment">
+                      </label>
+                    </div>
+                    <div class="mgrid" id="photoList"></div>
+                    <div class="mgrid" id="videoList"></div>
+                    <p class="upl-hint">لحد ٣ صور (٨ ميجا للصورة) وفيديو واحد (٢٥ ميجا). الصور بتتصغّر لوحدها قبل الرفع.</p>
+                    <p class="flow-err" id="mediaErr" role="alert" hidden></p>
+                  </div>
+
                   <p class="fhint">مش لازم تكون دقيق. الفني بيتأكد بنفسه، والسعر بيتفق عليه قبل الشغل.</p>
                 </div>
 
-                <!-- خطوة ٣ -->
+                <!-- خطوة ٣: المكان -->
                 <div class="fstep" data-step="3">
                   <div class="frow">
                     <label class="flabel" for="area">المنطقة</label>
@@ -798,55 +910,117 @@ select:invalid{color:#7d7770}
                       <option value="الرحاب">الرحاب</option>
                       <option value="مدينتي">مدينتي</option>
                       <option value="الشروق">الشروق</option>
-                      <option value="القاهرة الجديدة، منطقة تانية">القاهرة الجديدة، منطقة تانية</option>
+                      <option value="مدينة نصر">مدينة نصر</option>
+                      <option value="مصر الجديدة">مصر الجديدة</option>
+                      <option value="المعادي">المعادي</option>
+                      <option value="المقطم">المقطم</option>
+                      <option value="وسط البلد">وسط البلد</option>
+                      <option value="المهندسين">المهندسين</option>
+                      <option value="الهرم">الهرم</option>
+                      <option value="الجيزة">الجيزة</option>
+                      <option value="٦ أكتوبر">٦ أكتوبر</option>
+                      <option value="الشيخ زايد">الشيخ زايد</option>
+                      <option value="حلوان">حلوان</option>
+                      <option value="منطقة تانية في مصر">منطقة تانية في مصر</option>
                     </select>
                   </div>
-                  <div class="frow">
-                    <label class="flabel" for="addr">العنوان أو أقرب علامة <span class="opt">(اختياري)</span></label>
-                    <input id="addr" type="text" maxlength="120" placeholder="اسم الكومباوند، رقم العمارة، الدور">
+
+                  <p class="flabel">حدد مكانك على الخريطة <span class="opt">(اسحب الدبوس على بيتك بالظبط)</span></p>
+                  <div class="mapwrap">
+                    <div id="map" class="map" role="application" aria-label="خريطة تحديد الموقع"></div>
+                    <div class="mapctl">
+                      <button class="btn btn-ghost btn-sm" id="mapGeoBtn" type="button">
+                        <svg width="16" height="16" aria-hidden="true"><use href="#i-pin"/></svg>
+                        استخدم موقعي
+                      </button>
+                      <p class="geo-out" id="mapGeoOut" aria-live="polite"></p>
+                    </div>
+                    <p class="map-fb" id="mapFallback" hidden>الخريطة مش بتحمّل عندك. دوس «استخدم موقعي» أو اكتب عنوانك بالتفصيل، وهنحدد المكان من العنوان.</p>
                   </div>
+
+                  <div class="cover" id="coverBox" hidden></div>
+
+                  <div class="frow">
+                    <label class="flabel" for="addr">العنوان أو أقرب علامة <span class="opt">(بيمتلأ لوحده من الدبوس)</span></label>
+                    <input id="addr" type="text" maxlength="140" placeholder="اسم الكومباوند، رقم العمارة، الدور">
+                    <p class="addr-hint" id="addrHint" hidden></p>
+                  </div>
+                </div>
+
+                <!-- خطوة ٤: الوقت والدفع -->
+                <div class="fstep" data-step="4">
                   <fieldset class="fset">
                     <legend class="flabel">الوقت اللي يناسبك</legend>
                     <div class="opts" id="timeOpts"></div>
                   </fieldset>
+
+                  <fieldset class="fset">
+                    <legend class="flabel">طريقة الدفع</legend>
+                    <div class="payopts">
+                      <label class="payopt"><input class="sr-only" type="radio" name="pay" value="كاش بعد إتمام الشغل"><span class="pay-in"><b>كاش</b><small>بتدفع للفني بعد ما يخلص الشغل</small></span></label>
+                      <label class="payopt"><input class="sr-only" type="radio" name="pay" value="كارت (لو الفني بيقبل)"><span class="pay-in"><b>كارت</b><small>لو الفني عنده ماكينة، وبتتفقوا قبل الزيارة</small></span></label>
+                      <label class="payopt"><input class="sr-only" type="radio" name="pay" value="محفظة إلكترونية (لو الفني بيقبل)"><span class="pay-in"><b>محفظة</b><small>فودافون كاش أو غيرها، حسب اتفاقك مع الفني</small></span></label>
+                    </div>
+                    <p class="pay-note">الصفحة مش بتاخد أي دفع. الكارت والمحفظة بيتفقوا مع الفني قبل الزيارة، ومش كل الفنيين بيقبلوهم.</p>
+                  </fieldset>
+
+                  <div class="frow">
+                    <label class="flabel" for="cname">اسمك</label>
+                    <input id="cname" type="text" maxlength="60" autocomplete="name" placeholder="الاسم اللي الفني ينادي بيه">
+                  </div>
+                  <div class="frow">
+                    <label class="flabel" for="cphone">رقم الموبايل</label>
+                    <input id="cphone" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel" placeholder="01xxxxxxxxx">
+                    <p class="fhint">الفني بيكلمك على الرقم ده، ومش بيظهر لحد تاني.</p>
+                  </div>
                 </div>
 
-                <!-- خطوة ٤ -->
-                <div class="fstep" data-step="4">
+                <!-- خطوة ٥: المراجعة -->
+                <div class="fstep" data-step="5">
                   <p class="flabel">راجع الطلب قبل ما تبعته</p>
                   <dl class="review" id="review"></dl>
-                  <p class="review-cap">الرسالة اللي هتفتح في واتساب فيها نفس الكلام ده، مش هتكتبه تاني.</p>
-
+                  <p class="review-cap">الطلب بيروح للفني على طول. هيتواصل معاك على الموبايل اللي كتبته، والسعر بيتفق عليه قبل الزيارة.</p>
                   <div id="flowTech" style="margin-top:18px"></div>
-
                   <div class="paybox">
                     <div class="payline"><span>السعر</span><b>بيتفق عليه قبل الزيارة</b></div>
-                    <p>الفني بيبعتلك السعر على واتساب قبل ما يجي. الشغل مش بيبدأ غير لما توافق على الرقم.</p>
-                    <div class="payline"><span>الدفع</span><b>كاش بعد إتمام الشغل</b></div>
-                    <p>الصفحة مش بتاخد أي دفع. الدفع بالكارت أو المحفظة حسب الفني، ومش كل الفنيين بيقبلوه.</p>
+                    <p>الشغل مش بيبدأ غير لما توافق على السعر.</p>
+                    <div class="payline"><span>الدفع</span><b>حسب اللي اخترته</b></div>
+                    <p>الصفحة مش بتاخد أي دفع. الكارت والمحفظة حسب اتفاقك مع الفني.</p>
                   </div>
                 </div>
               </div>
 
               <p class="flow-err" id="flowErr" role="alert" hidden></p>
 
-              <div class="flow-nav">
+              <div class="flow-nav" id="flowNavWrap">
                 <button class="btn btn-ghost" id="flowPrev" type="button" hidden>السابق</button>
                 <button class="btn btn-gold" id="flowNext" type="button">التالي</button>
-                <a class="btn btn-wa" id="flowSend" href="https://wa.me/201026765998" target="_blank" rel="noopener" hidden>
-                  <svg width="20" height="20" aria-hidden="true"><use href="#i-wa"/></svg>
-                  ابعت الطلب على واتساب
-                </a>
+                <button class="btn btn-green" id="flowSubmit" type="button" hidden>ابعت الطلب</button>
               </div>
 
-              <p class="proto"><b>نموذج تجريبي:</b> مفيش سيرفر بيحفظ الطلبات. اللي بتكتبه هنا مش بيتسجل على الصفحة، وبيتبعت على واتساب لما تدوس الزرار الأخضر.</p>
+              <p class="proto">الطلب بيتسجل على السيرفر وبيوصل لصنايعي على طول. مفيش رسالة واتساب بتفتح، ومفيش دفع على الموقع.</p>
+            </div>
+
+            <!-- بعد الإرسال -->
+            <div id="bookOk" hidden>
+              <div class="okbox">
+                <span class="okic"><svg width="34" height="34" aria-hidden="true"><use href="#i-check"/></svg></span>
+                <h3>وصلنا طلبك</h3>
+                <p>رقم الطلب <b id="okRef">—</b>. هنكلمك على الموبايل اللي كتبته، والسعر بيتفق عليه قبل الزيارة.</p>
+                <p class="okhint">لو محتاج تعدّل حاجة أو تستعجل، كلّمنا واذكر رقم الطلب.</p>
+                <div class="oknav">
+                  <a class="btn btn-green" id="okWa" href="#" target="_blank" rel="noopener">كلّمنا على واتساب</a>
+                  <a class="btn btn-ghost" id="okCall" href="#">اتصل بينا</a>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="okAgain" type="button">اطلب حاجة تانية</button>
+              </div>
             </div>
           </div>
 
           <!-- ================= التقييم ================= -->
           <div class="tabpanel" id="panelRate" role="tabpanel" aria-labelledby="tabRate" tabindex="0" hidden>
             <h3 class="panel-title">قيّم الزيارة</h3>
-            <p class="panel-sub">بعد ما الفني يخلّص، اختار النجوم واكتب تعليق قصير. التقييم بيروح على واتساب ومعاه كلامك.</p>
+            <p class="panel-sub">بعد ما الفني يخلّص، اختار النجوم واكتب تعليق قصير.</p>
 
             <div class="rate-form">
               <div class="stars-input" id="starsInput" role="radiogroup" aria-label="عدد النجوم من ٥">
@@ -875,7 +1049,7 @@ select:invalid{color:#7d7770}
                 <article class="ex-card">
                   <span class="ex-chip">مثال</span>
                   <div class="ex-top"><span class="stars" data-stars="5"></span><span class="ex-who">عميل، التجمع الخامس</span></div>
-                  <p>«جم نفس اليوم اللي بعت فيه، وقبل ما يبدأ كان السعر متفق عليه على واتساب.»</p>
+                  <p>«جم نفس اليوم اللي بعت فيه، وقبل ما يبدأ كان السعر متفق عليه.»</p>
                 </article>
                 <article class="ex-card">
                   <span class="ex-chip">مثال</span>
@@ -890,7 +1064,7 @@ select:invalid{color:#7d7770}
               </div>
             </div>
 
-            <p class="proto"><b>نموذج تجريبي:</b> التقييمات مش بتتحفظ في أي قاعدة بيانات. اللي بتختاره بيتبعت كرسالة على واتساب، والأمثلة اللي فوق مش تقييمات حقيقية.</p>
+            <p class="proto">التقييمات مش بتتحفظ في قاعدة البيانات دلوقتي، وبتتبعت على واتساب. الأمثلة اللي فوق مش تقييمات حقيقية.</p>
           </div>
         </div>
       </div>
@@ -1116,11 +1290,11 @@ select:invalid{color:#7d7770}
       <div class="faq-list">
         <details>
           <summary>بتشتغلوا امتى؟</summary>
-          <p class="answer">ابعتلنا على واتساب في أي وقت، بنرد عليك ونحدد معاد الزيارة. الزيارة نفس اليوم.</p>
+          <p class="answer">ابعت الطلب من الفورم فوق في أي وقت، بنكلمك ونحدد معاد الزيارة. الزيارة نفس اليوم.</p>
         </details>
         <details>
           <summary>بتاخدوا كام؟</summary>
-          <p class="answer">السعر بيتحدد حسب الجهاز والعطل، وبيوصلك على واتساب قبل الزيارة. مش هتدفع حاجة قبل ما توافق على السعر.</p>
+          <p class="answer">السعر بيتحدد حسب الجهاز والعطل، وبيوصلك على الموبايل قبل الزيارة. مش هتدفع حاجة قبل ما توافق على السعر.</p>
         </details>
         <details>
           <summary>الدفع إزاي؟</summary>
@@ -1147,7 +1321,7 @@ select:invalid{color:#7d7770}
       <div class="complaint-strip">
         <div>
           <h3>حصلت مشكلة في زيارة؟</h3>
-          <p>اكتب رقم الطلب واللي حصل، وابعت الشكوى على واتساب. لو عندك صورة، بترفقها في المحادثة.</p>
+          <p>اكتب رقم الطلب واللي حصل، وارفع صورة أو فيديو لو عندك. الشكوى بتروح لإدارة صنايعي على طول.</p>
         </div>
         <button class="btn btn-ghost btn-sm" type="button" data-open-complaint>
           <svg width="17" height="17" aria-hidden="true"><use href="#i-alert"/></svg>
@@ -1160,7 +1334,7 @@ select:invalid{color:#7d7770}
   <section class="closing">
     <div class="wrap">
       <h2>ابعتلنا المشكلة، وهنقولك السعر.</h2>
-      <p>رسالة واحدة على واتساب، والسعر بيوصلك قبل أي شغل. الدفع كاش بعد إتمام الشغل.</p>
+      <p>خطوات قليلة على الصفحة، والسعر بيوصلك قبل أي شغل. الدفع كاش بعد إتمام الشغل.</p>
       <a class="btn btn-wa" href="https://wa.me/201026765998?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%B3%D8%B9%D8%B1%20%D8%A7%D9%84%D8%B5%D9%8A%D8%A7%D9%86%D8%A9%20%D9%82%D8%A8%D9%84%20%D8%A7%D9%84%D8%B4%D8%BA%D9%84." target="_blank" rel="noopener">
         <svg width="22" height="22" aria-hidden="true"><use href="#i-wa"/></svg>
         كلّمنا على واتساب
@@ -1186,52 +1360,81 @@ select:invalid{color:#7d7770}
     <div class="footer-side">
       <button class="btn btn-ghost btn-sm" type="button" data-open-complaint>شكوى على زيارة</button>
       <a class="footer-link" href="#dogs">بلاغ عن كلب ضال</a>
+      <a class="footer-link admin-link" href="#" id="adminLink">لوحة الطلبات</a>
     </div>
   </div>
   <div class="wrap">
-    <p class="proto" style="margin-top:26px;max-width:70ch"><b>الصفحة دي نموذج تجريبي:</b> كل التفاعل شغال في المتصفح، لكن مفيش سيرفر بيحفظ الطلبات أو التقييمات أو الشكاوى أو البلاغات. كل حاجة بتتبعت على واتساب.</p>
+    <p class="proto" style="margin-top:26px;max-width:70ch"><b>الطلبات بتتسجل على السيرفر</b> وبتوصل لصنايعي، وصورها محفوظة. التقييمات وبلاغات الكلاب لسه بتتبعت على واتساب.</p>
   </div>
 </footer>
 
-<dialog class="modal" id="complaintModal" aria-labelledby="cmpTitle">
-  <div class="modal-inner">
-    <button class="modal-x" type="button" id="cmpClose" aria-label="اقفل الفورم">×</button>
-    <h2 id="cmpTitle">شكوى على زيارة</h2>
-    <p class="modal-sub">اكتب اللي حصل، وهنرد عليك على واتساب. الشكوى بتروح على واتساب، مش بتتحفظ على الصفحة.</p>
+  <dialog class="modal" id="complaintModal" aria-labelledby="cmpTitle">
+    <div class="modal-in">
+      <button class="modal-x" type="button" id="cmpClose" aria-label="اقفل الفورم">×</button>
+      <h2 id="cmpTitle">شكوى على زيارة</h2>
+      <p class="modal-sub">اكتب اللي حصل، وارفع صورة أو فيديو لو عندك. الشكوى بتروح لإدارة صنايعي على طول، وحد بيتواصل معاك من رقم <b>01026765998</b>.</p>
 
-    <div class="frow">
-      <label class="flabel" for="cmpOrder">رقم الطلب <span class="opt">(لو عندك)</span></label>
-      <input id="cmpOrder" type="text" maxlength="40" placeholder="الرقم اللي وصلك على واتساب">
+      <div class="frow">
+        <label class="flabel" for="cmpOrder">رقم الطلب <span class="opt">(لو معاك)</span></label>
+        <input id="cmpOrder" type="text" maxlength="40" placeholder="SN-XXXXXX">
+      </div>
+
+      <div class="frow">
+        <label class="flabel" for="cmpWhat">اللي حصل</label>
+        <textarea id="cmpWhat" rows="4" maxlength="600" placeholder="مثال: الفني قال سعر، وبعد الشغل طلب مبلغ زيادة."></textarea>
+      </div>
+
+      <div class="frow">
+        <label class="flabel" for="cmpName">اسمك <span class="opt">(اختياري)</span></label>
+        <input id="cmpName" type="text" maxlength="60" autocomplete="name">
+      </div>
+      <div class="frow">
+        <label class="flabel" for="cmpPhone">رقمك <span class="opt">(عشان نكلمك)</span></label>
+        <input id="cmpPhone" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel" placeholder="01xxxxxxxxx">
+      </div>
+
+      <div class="frow">
+        <label class="flabel" for="cmpFile">صور أو فيديو <span class="opt">(اختياري)</span></label>
+        <label class="upl-btn" for="cmpFile">
+          <svg width="20" height="20" aria-hidden="true"><use href="#i-camera"/></svg>
+          ضيف ملف
+          <input class="sr-only" id="cmpFile" type="file" accept="image/*,video/*" capture="environment" multiple>
+        </label>
+        <div class="mgrid" id="cmpList"></div>
+        <p class="upl-hint">لحد ٤ ملفات. الصورة ٨ ميجا، الفيديو ٢٥ ميجا.</p>
+      </div>
+
+      <p class="flow-err" id="cmpErr" role="alert" hidden></p>
+      <p class="okline" id="cmpOk" hidden></p>
+
+      <button class="btn btn-green" id="cmpSend" type="button">ابعت الشكوى</button>
+      <p class="modal-alt">أو كلّمنا مباشرة على <a href="tel:+201026765998">01026765998</a>.</p>
     </div>
+  </dialog>
 
-    <div class="frow">
-      <label class="flabel" for="cmpWhat">إيه اللي حصل؟</label>
-      <textarea id="cmpWhat" rows="4" maxlength="600" placeholder="مثال: الفني قال سعر على واتساب، وبعد الشغل طلب مبلغ زيادة."></textarea>
+  <!-- ================= لوحة الطلبات ================= -->
+  <div id="admin" class="admin" hidden>
+    <div class="admin-head">
+      <b>لوحة الطلبات</b>
+      <div class="admin-head-actions">
+        <button class="btn btn-ghost btn-sm" id="adminSignOut" type="button" hidden>خروج</button>
+        <button class="btn btn-ghost btn-sm" id="adminClose" type="button">اقفل</button>
+      </div>
     </div>
-
-    <p class="cmp-note">
-      <svg width="16" height="16" aria-hidden="true"><use href="#i-shield"/></svg>
-      <span>لو المشكلة كبيرة، هنبعتلك بيانات الفني الموثقة على واتساب بعد ما تبعت الشكوى.</span>
-    </p>
-
-    <div class="photo">
-      <input class="photo-input" type="file" id="cmpPhoto" accept="image/*">
-      <label class="photo-label" for="cmpPhoto">
-        <svg width="20" height="20" aria-hidden="true"><use href="#i-camera"/></svg>
-        <span class="photo-txt">ضيف صورة (اختياري)</span>
-      </label>
-      <div class="photo-prev" hidden><img alt="معاينة الصورة" width="64" height="64"><span class="fn"></span><button class="photo-x" type="button" aria-label="شيل الصورة">×</button></div>
+    <div class="admin-body">
+      <div id="adminLogin" class="admin-login" hidden>
+        <p>ادخل بحساب جوجل صاحب الصفحة عشان تشوف الطلبات وصورها.</p>
+        <button class="btn btn-gold" id="adminSignIn" type="button">دخول بجوجل</button>
+        <p class="admin-msg" id="adminMsg"></p>
+      </div>
+      <div id="adminList" hidden>
+        <p class="admin-msg" id="adminMsg2"></p>
+        <div id="adminRows" class="arows"></div>
+        <h4 class="admin-sub">الشكاوى</h4>
+        <div id="adminComplaints" class="arows"></div>
+      </div>
     </div>
-
-    <p class="flow-err" id="cmpErr" role="alert" hidden></p>
-
-    <a class="btn btn-wa" id="cmpSend" href="https://wa.me/201026765998" target="_blank" rel="noopener">
-      <svg width="20" height="20" aria-hidden="true"><use href="#i-wa"/></svg>
-      ابعت الشكوى على واتساب
-    </a>
-    <p class="proto"><b>نموذج تجريبي:</b> الشكوى مش بتتسجل في أي مكان. الصورة بتفضل على جهازك، وبترفقها في واتساب بعد ما المحادثة تفتح.</p>
   </div>
-</dialog>
 
 <noscript>
   <div class="wrap" style="padding-block:20px">
@@ -1239,24 +1442,105 @@ select:invalid{color:#7d7770}
   </div>
 </noscript>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script>
+/* =======================================================================
+   صنايعي — سكربت الصفحة
+   كل الإعدادات اللي بتتغير في مكان واحد: CONFIG و ZONES تحت.
+   ======================================================================= */
 (function(){
 'use strict';
 
-/* ---------- رقم الواتساب: غيّره هنا لو الرقم اتغير ---------- */
-var WA_NUMBER = '201026765998';
+/* ======================= ١) الإعدادات ======================= */
+var CONFIG = {
+  PHONE_INTL: '201026765998',
+  PHONE_LOCAL: '01026765998',
+  RADIUS_KM: 40,               /* أقصى مسافة نقبل فيها الطلب من أقرب منطقة تغطية */
+  MAP_CENTER: [30.0300, 31.4700],
+  MAP_ZOOM: 9,
+  MAX_PHOTOS: 3,
+  MAX_VIDEOS: 1,
+  MAX_PHOTO_MB: 8,
+  MAX_VIDEO_MB: 25,
+  /* Cloudinary — رفع الصور والفيديو */
+  CLOUDINARY_CLOUD: 'juikx4xz',
+  CLOUDINARY_PRESET: 'sanay3y_unsigned',
+  /* Firebase — حفظ الطلبات */
+  FIREBASE: {
+    apiKey: 'AIzaSyCOAd-kR9gMA1owoHQJIJUiHnyLV8VLmew',
+    authDomain: 'sanay3y-fe4de.firebaseapp.com',
+    projectId: 'sanay3y-fe4de',
+    storageBucket: 'sanay3y-fe4de.firebasestorage.app',
+    messagingSenderId: '521868637431',
+    appId: '1:521868637431:web:30606aa643631b14a9cff2'
+  },
+  ADMIN_EMAIL: 'ahmedmohamedkhalaf2010@gmail.com'
+};
 
-/* ---------- أدوات ---------- */
+/* ======================= ٢) مناطق التغطية =======================
+   دي مناطق الخدمة، مش أسماء فنيين. ضيف سطر لكل محافظة أو منطقة جديدة
+   بالشكل ده: { name: 'الإسكندرية', lat: 31.2001, lng: 29.9187 }
+   المسافة بتتحسب من أقرب منطقة، ولو بعدت أكتر من RADIUS_KM فوق
+   بيقول للزبون إن الخدمة مش متاحة هناك وبيوريه المسافة.
+   =============================================================== */
+var ZONES = [
+  { name: 'التجمع الخامس',        lat: 30.0086, lng: 31.4913 },
+  { name: 'التجمع الأول',         lat: 30.0550, lng: 31.4300 },
+  { name: 'التجمع الثالث',        lat: 29.9950, lng: 31.4300 },
+  { name: 'القاهرة الجديدة',      lat: 30.0200, lng: 31.4700 },
+  { name: 'مدينتي',               lat: 30.0880, lng: 31.6360 },
+  { name: 'الرحاب',               lat: 30.0600, lng: 31.4900 },
+  { name: 'الشروق',               lat: 30.1400, lng: 31.6200 },
+  { name: 'بدر',                  lat: 30.1300, lng: 31.7100 },
+  { name: 'مدينة نصر',            lat: 30.0580, lng: 31.3300 },
+  { name: 'مصر الجديدة',          lat: 30.0900, lng: 31.3400 },
+  { name: 'المعادي',              lat: 29.9600, lng: 31.2500 },
+  { name: 'حلوان',                lat: 29.8500, lng: 31.3300 },
+  { name: 'المقطم',               lat: 30.0100, lng: 31.3000 },
+  { name: 'وسط البلد',            lat: 30.0450, lng: 31.2400 },
+  { name: 'الزمالك',              lat: 30.0600, lng: 31.2200 },
+  { name: 'المهندسين',            lat: 30.0600, lng: 31.2000 },
+  { name: 'الدقي',                lat: 30.0400, lng: 31.2100 },
+  { name: 'الهرم',                lat: 29.9900, lng: 31.1700 },
+  { name: 'فيصل',                 lat: 30.0100, lng: 31.1800 },
+  { name: 'الجيزة',               lat: 30.0131, lng: 31.2089 },
+  { name: '٦ أكتوبر',             lat: 29.9300, lng: 30.9200 },
+  { name: 'الشيخ زايد',           lat: 30.0100, lng: 30.9700 },
+  { name: 'حدائق أكتوبر',         lat: 29.9500, lng: 30.9000 },
+  { name: 'القاهرة الجديدة - بيت الوطن', lat: 30.0300, lng: 31.5600 }
+];
+
+/* ======================= ٣) أدوات صغيرة ======================= */
 var AR_D = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
 function ar(v){ return String(v).replace(/[0-9]/g, function(d){ return AR_D[+d]; }); }
-function wa(text){ return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text); }
 function $(s, r){ return (r || document).querySelector(s); }
 function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 function show(el, on){ if(el){ el.hidden = !on; } }
 function err(el, msg){ if(!el) return; if(msg){ el.textContent = msg; el.hidden = false; } else { el.hidden = true; el.textContent = ''; } }
 function clean(s){ return String(s || '').replace(/\s+/g, ' ').trim(); }
+function wa(text){ return 'https://wa.me/' + CONFIG.PHONE_INTL + '?text=' + encodeURIComponent(text); }
+function km(n){ return (Math.round(n * 10) / 10).toFixed(1).replace('.', '٫'); }
 
-/* ---------- نجوم ---------- */
+function distanceKm(a, b){
+  var R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+  var s1 = Math.sin(dLat / 2), s2 = Math.sin(dLng / 2);
+  var h = s1 * s1 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * s2 * s2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function nearestZone(p){
+  var best = null;
+  ZONES.forEach(function(z){
+    var d = distanceKm(p, z);
+    if(!best || d < best.d) best = { zone: z, d: d };
+  });
+  return best;
+}
+
+/* ======================= ٤) نجوم ======================= */
 var STAR_PATH = 'M12 2.2l3.09 6.26 6.91 1-5 4.87 1.18 6.88L12 17.77l-6.18 3.24L7 14.13l-5-4.87 6.91-1z';
 var uid = 0;
 function starSVG(fill, size){
@@ -1272,9 +1556,7 @@ function starSVG(fill, size){
 }
 function starsHTML(value, size){
   var out = '';
-  for(var i = 0; i < 5; i++){
-    out += starSVG(Math.max(0, Math.min(1, value - i)), size);
-  }
+  for(var i = 0; i < 5; i++){ out += starSVG(Math.max(0, Math.min(1, value - i)), size); }
   return out;
 }
 function paintStars(scope){
@@ -1291,7 +1573,7 @@ function paintStars(scope){
 }
 paintStars();
 
-/* ---------- تبويبات ---------- */
+/* ======================= ٥) تبويبات ======================= */
 var tabs = $$('[role="tab"]');
 var panels = $$('[role="tabpanel"]');
 function selectTab(tab){
@@ -1321,15 +1603,87 @@ tabs.forEach(function(tab, i){
   });
 });
 
-/* ---------- الحجز ---------- */
-var state = { svc:'', problem:'', area:'', addr:'', when:'' };
-var step = 1, TOTAL = 4;
-var STEP_NAMES = ['الخدمة', 'المشكلة', 'المكان والوقت', 'المراجعة'];
+/* ======================= ٦) فايربيز ======================= */
+var fb = { ready:false, db:null, auth:null };
+function initFirebase(){
+  if(fb.ready) return true;
+  if(!window.firebase || !firebase.initializeApp) return false;
+  try{
+    if(!firebase.apps || !firebase.apps.length){ firebase.initializeApp(CONFIG.FIREBASE); }
+    fb.db = firebase.firestore();
+    fb.auth = firebase.auth ? firebase.auth() : null;
+    fb.ready = true;
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ======================= ٧) رفع الميديا ======================= */
+function cloudinaryReady(){
+  return CONFIG.CLOUDINARY_CLOUD.indexOf('PLACEHOLDER') === -1 &&
+         CONFIG.CLOUDINARY_PRESET.indexOf('PLACEHOLDER') === -1;
+}
+function uploadToCloudinary(file, kind, onProgress){
+  return new Promise(function(resolve, reject){
+    if(!cloudinaryReady()){ reject(new Error('الرفع مش متظبط على السيرفر.')); return; }
+    var isVideo = kind === 'video';
+    var url = 'https://api.cloudinary.com/v1_1/' + CONFIG.CLOUDINARY_CLOUD + '/' + (isVideo ? 'video' : 'image') + '/upload';
+    var fd = new FormData();
+    fd.append('file', file);
+    fd.append('upload_preset', CONFIG.CLOUDINARY_PRESET);
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.upload.onprogress = function(e){
+      if(e.lengthComputable && onProgress){ onProgress(Math.round(e.loaded / e.total * 100)); }
+    };
+    xhr.onload = function(){
+      try{
+        var res = JSON.parse(xhr.responseText);
+        if(xhr.status >= 200 && xhr.status < 300 && res.secure_url){ resolve(res.secure_url); }
+        else { reject(new Error((res && res.error && res.error.message) || 'فشل الرفع.')); }
+      }catch(e){ reject(new Error('فشل الرفع.')); }
+    };
+    xhr.onerror = function(){ reject(new Error('النت فصل أثناء الرفع.')); };
+    xhr.send(fd);
+  });
+}
+/* تصغير الصور قبل الرفع */
+function compressImage(file, maxSide, quality){
+  return new Promise(function(resolve){
+    var img = new Image();
+    var url = URL.createObjectURL(file);
+    img.onload = function(){
+      var w = img.naturalWidth, h = img.naturalHeight;
+      var scale = Math.min(1, maxSide / Math.max(w, h));
+      var c = document.createElement('canvas');
+      c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(function(blob){
+        if(!blob){ resolve(file); return; }
+        var out = new File([blob], (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type:'image/jpeg' });
+        resolve(out.size < file.size ? out : file);
+      }, 'image/jpeg', quality);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
+  });
+}
+
+/* =====================================================================
+   ٨) الحجز
+   ===================================================================== */
+var state = {
+  svc:'', problem:'', area:'', addr:'', when:'', payment:'', name:'', phone:'',
+  lat:null, lng:null, accuracy:null, zone:'', distanceKm:null,
+  photos:[], videos:[]
+};
+var step = 1, TOTAL = 5;
+var STEP_NAMES = ['الخدمة', 'المشكلة', 'المكان', 'الوقت والدفع', 'المراجعة'];
 
 var flowErr = $('#flowErr');
 var flowPrev = $('#flowPrev');
 var flowNext = $('#flowNext');
-var flowSend = $('#flowSend');
+var flowSubmit = $('#flowSubmit');
 
 function setStep(n){
   step = Math.max(1, Math.min(TOTAL, n));
@@ -1341,16 +1695,31 @@ function setStep(n){
   $$('#flowDots span').forEach(function(d, i){ d.classList.toggle('on', i < step); });
   show(flowPrev, step > 1);
   show(flowNext, step < TOTAL);
-  show(flowSend, step === TOTAL);
+  show(flowSubmit, step === TOTAL);
   err(flowErr, '');
+  if(step === 3){ setTimeout(initMap, 60); }
   if(step === TOTAL){ renderReview(); }
+  if(step > 1){
+    var panel = $('#panelBook');
+    var top = panel.getBoundingClientRect().top + window.pageYOffset - 12;
+    window.scrollTo({ top: top, behavior: 'smooth' });
+  }
 }
 
 function validateStep(n){
   if(n === 1 && !state.svc){ return 'اختار نوع الخدمة الأول.'; }
   if(n === 2 && clean(state.problem).length < 4){ return 'اكتب سطر بسيط عن المشكلة، عشان الفني يبقى فاهم.'; }
   if(n === 3 && !state.area){ return 'اختار المنطقة.'; }
-  if(n === 3 && !state.when){ return 'اختار الوقت اللي يناسبك.'; }
+  if(n === 3 && (state.lat === null || state.lng === null)){ return 'حدد مكانك على الخريطة، أو دوس «استخدم موقعي».'; }
+  if(n === 3 && state.distanceKm !== null && state.distanceKm > CONFIG.RADIUS_KM){
+    return 'الخدمة مش متاحة في منطقتك لسه. أقرب منطقة تغطية على بعد ' + km(state.distanceKm) + ' كم.';
+  }
+  if(n === 4 && !state.when){ return 'اختار الوقت اللي يناسبك.'; }
+  if(n === 4 && !state.payment){ return 'اختار طريقة الدفع.'; }
+  if(n === 4 && clean(state.name).length < 2){ return 'اكتب اسمك، عشان الفني يعرف ينادي عليك.'; }
+  if(n === 4 && !/^01[0125][0-9]{8}$/.test(clean(state.phone).replace(/[^0-9]/g, ''))){
+    return 'اكتب رقم موبايل مصري صح، زي 01012345678.';
+  }
   return '';
 }
 
@@ -1358,18 +1727,12 @@ flowNext.addEventListener('click', function(){
   var m = validateStep(step);
   if(m){ err(flowErr, m); return; }
   setStep(step + 1);
-  var panel = $('#panelBook');
-  var top = panel.getBoundingClientRect().top + window.pageYOffset - 12;
-  if(step === TOTAL){ window.scrollTo({ top: top, behavior: 'smooth' }); }
 });
 flowPrev.addEventListener('click', function(){ setStep(step - 1); });
 
 /* الخدمة */
 $$('input[name="svc"]').forEach(function(input){
-  input.addEventListener('change', function(){
-    state.svc = input.value;
-    err(flowErr, '');
-  });
+  input.addEventListener('change', function(){ state.svc = input.value; err(flowErr, ''); });
 });
 
 /* المشكلة */
@@ -1385,7 +1748,75 @@ $$('#quickChips .chip').forEach(function(chip){
   });
 });
 
-/* المنطقة والوقت */
+/* ---------- رفع الصور والفيديو ---------- */
+function mediaList(kind){ return kind === 'video' ? state.videos : state.photos; }
+function renderMedia(kind){
+  var host = $(kind === 'video' ? '#videoList' : '#photoList');
+  if(!host) return;
+  var items = mediaList(kind);
+  host.innerHTML = items.map(function(it, i){
+    var inner = kind === 'video'
+      ? '<video src="' + it.url + '" muted playsinline></video><span class="mtag">فيديو</span>'
+      : '<img src="' + it.url + '" alt="">';
+    var status = it.uploading ? '<span class="mprog">' + ar(it.progress || 0) + '٪</span>' : '';
+    return '<div class="mitem' + (it.uploading ? ' is-up' : '') + '">' + inner + status +
+      '<button class="mx" type="button" data-kind="' + kind + '" data-i="' + i + '" aria-label="امسح">×</button></div>';
+  }).join('');
+  $$('.mx', host).forEach(function(b){
+    b.addEventListener('click', function(){
+      var k = b.getAttribute('data-kind'), idx = +b.getAttribute('data-i');
+      var arr = mediaList(k);
+      if(arr[idx] && arr[idx].revoke){ URL.revokeObjectURL(arr[idx].revoke); }
+      arr.splice(idx, 1);
+      renderMedia(k);
+    });
+  });
+}
+function handleFiles(kind, files){
+  var max = kind === 'video' ? CONFIG.MAX_VIDEOS : CONFIG.MAX_PHOTOS;
+  var maxMb = kind === 'video' ? CONFIG.MAX_VIDEO_MB : CONFIG.MAX_PHOTO_MB;
+  var arr = mediaList(kind);
+  var box = $('#mediaErr');
+  err(box, '');
+  Array.prototype.slice.call(files).forEach(function(file){
+    if(arr.length >= max){ err(box, kind === 'video' ? 'فيديو واحد بس.' : 'تلات صور بحد أقصى.'); return; }
+    var isVideo = file.type.indexOf('video/') === 0;
+    if(kind === 'photo' && file.type.indexOf('image/') !== 0){ err(box, 'الملف ده مش صورة. جرّب صورة من الكاميرا أو من المعرض.'); return; }
+    if(kind === 'video' && !isVideo){ err(box, 'الملف ده مش فيديو.'); return; }
+    if(file.size > maxMb * 1024 * 1024){ err(box, 'الملف كبير. أقصى حجم ' + ar(maxMb) + ' ميجا.'); return; }
+    var item = { url: URL.createObjectURL(file), remote:'', uploading:true, progress:0, revoke:null };
+    arr.push(item);
+    renderMedia(kind);
+    var prep = kind === 'video' ? Promise.resolve(file) : compressImage(file, 1600, 0.82);
+    prep.then(function(f){
+      return uploadToCloudinary(f, kind, function(p){
+        item.progress = p;
+        var host = $(kind === 'video' ? '#videoList' : '#photoList');
+        var el = host ? host.children[arr.indexOf(item)] : null;
+        var prog = el ? el.querySelector('.mprog') : null;
+        if(prog){ prog.textContent = ar(p) + '٪'; }
+      });
+    }).then(function(url){
+      item.remote = url; item.uploading = false;
+      renderMedia(kind);
+    }).catch(function(e){
+      item.uploading = false;
+      item.failed = true;
+      renderMedia(kind);
+      err(box, 'الرفع ما كملش: ' + (e.message || 'حاول تاني') + ' — تقدر تكمل من غير الملف ده.');
+    });
+  });
+}
+['photo','video'].forEach(function(kind){
+  var input = $(kind === 'video' ? '#videoInput' : '#photoInput');
+  if(!input) return;
+  input.addEventListener('change', function(){
+    if(input.files && input.files.length){ handleFiles(kind, input.files); }
+    input.value = '';
+  });
+});
+
+/* ---------- المنطقة والوقت ---------- */
 $('#area').addEventListener('change', function(e){ state.area = e.target.value; err(flowErr, ''); });
 $('#addr').addEventListener('input', function(e){ state.addr = e.target.value; });
 
@@ -1406,7 +1837,7 @@ function dLabel(d){ return AR_DAYS[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + A
     { v: 'أي وقت يناسبكم، كلّموني الأول', label: 'أي وقت، كلّموني الأول' }
   ];
   var host = $('#timeOpts');
-  host.innerHTML = opts.map(function(o, i){
+  host.innerHTML = opts.map(function(o){
     return '<label class="opt-row"><input class="sr-only" type="radio" name="when" value="' + o.v + '">' +
       '<span class="dot"></span><span>' + o.label + '</span></label>';
   }).join('');
@@ -1415,61 +1846,185 @@ function dLabel(d){ return AR_DAYS[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + A
   });
 })();
 
-/* المراجعة */
+/* الدفع */
+$$('input[name="pay"]').forEach(function(input){
+  input.addEventListener('change', function(){ state.payment = input.value; err(flowErr, ''); });
+});
+$('#cname').addEventListener('input', function(e){ state.name = e.target.value; });
+$('#cphone').addEventListener('input', function(e){ state.phone = e.target.value; });
+
+/* ---------- الخريطة ---------- */
+var map = null, marker = null, geoTimer = null;
+function initMap(){
+  if(map || !window.L){ if(!window.L) show($('#mapFallback'), true); return; }
+  var host = $('#map');
+  if(!host) return;
+  map = L.map(host, { scrollWheelZoom: false, attributionControl: true }).setView(CONFIG.MAP_CENTER, CONFIG.MAP_ZOOM);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  map.on('click', function(e){ setPin(e.latlng.lat, e.latlng.lng); });
+  if(state.lat !== null){ setPin(state.lat, state.lng, true); }
+  setTimeout(function(){ map.invalidateSize(); }, 200);
+}
+function setPin(lat, lng, quiet){
+  state.lat = +lat.toFixed(6); state.lng = +lng.toFixed(6);
+  if(map){
+    if(!marker){
+      marker = L.marker([state.lat, state.lng], { draggable: true }).addTo(map);
+      marker.on('dragend', function(){
+        var p = marker.getLatLng();
+        setPin(p.lat, p.lng);
+      });
+    } else { marker.setLatLng([state.lat, state.lng]); }
+    if(!quiet){ map.panTo([state.lat, state.lng]); }
+  }
+  updateCoverage();
+  if(!quiet){ reverseGeocode(); }
+  err(flowErr, '');
+}
+function updateCoverage(){
+  var box = $('#coverBox');
+  if(state.lat === null){ show(box, false); return; }
+  var near = nearestZone({ lat: state.lat, lng: state.lng });
+  state.zone = near.zone.name;
+  state.distanceKm = Math.round(near.d * 10) / 10;
+  var ok = state.distanceKm <= CONFIG.RADIUS_KM;
+  box.hidden = false;
+  box.className = 'cover ' + (ok ? 'ok' : 'no');
+  box.innerHTML = ok
+    ? '<b>تمام، الخدمة متاحة عندك.</b> أقرب منطقة تغطية: ' + near.zone.name + ' — على بعد ' + km(state.distanceKm) + ' كم.'
+    : '<b>الخدمة مش متاحة في منطقتك لسه.</b> أقرب منطقة تغطية: ' + near.zone.name + ' — على بعد ' + km(state.distanceKm) + ' كم، والحد الحالي ' + ar(CONFIG.RADIUS_KM) + ' كم.';
+}
+function reverseGeocode(){
+  if(geoTimer) clearTimeout(geoTimer);
+  geoTimer = setTimeout(function(){
+    var u = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + state.lat + '&lon=' + state.lng + '&accept-language=ar';
+    fetch(u, { headers: { 'Accept': 'application/json' } }).then(function(r){ return r.json(); }).then(function(j){
+      if(j && j.display_name){
+        var addr = clean(j.display_name).split(',').slice(0, 4).join('، ');
+        var el = $('#addr');
+        if(!el.value.trim()){ el.value = addr; state.addr = addr; }
+        var hint = $('#addrHint');
+        if(hint){ hint.textContent = 'أقرب عنوان من الخريطة: ' + addr; show(hint, true); }
+      }
+    }).catch(function(){});
+  }, 500);
+}
+$('#mapGeoBtn').addEventListener('click', function(){
+  var out = $('#mapGeoOut');
+  if(!navigator.geolocation){ out.textContent = 'المتصفح مش بيدعم تحديد الموقع. حرّك الدبوس على الخريطة.'; return; }
+  out.textContent = 'بحدد موقعك...';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    out.textContent = 'تم. اسحب الدبوس لو المكان مش مضبوط.';
+    setPin(pos.coords.latitude, pos.coords.longitude);
+    if(map){ map.setView([state.lat, state.lng], 15); }
+  }, function(){
+    out.textContent = 'مش قادر أحدد موقعك من المتصفح. حرّك الدبوس على الخريطة بنفسك.';
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+});
+
+/* ---------- المراجعة والإرسال ---------- */
 function renderReview(){
   var rows = [
     ['الخدمة', state.svc || '—'],
     ['المشكلة', clean(state.problem) || '—'],
     ['المنطقة', state.area || '—'],
-    ['العنوان', clean(state.addr) || 'مش مكتوب، هيتحدد على واتساب'],
-    ['الوقت', state.when || '—']
+    ['العنوان', clean(state.addr) || 'مش مكتوب'],
+    ['الموقع', state.lat !== null ? ('دبوس على الخريطة — ' + km(state.distanceKm || 0) + ' كم من ' + (state.zone || 'أقرب منطقة')) : 'مش محدد'],
+    ['الوقت', state.when || '—'],
+    ['الدفع', state.payment || '—'],
+    ['الاسم', clean(state.name) || '—'],
+    ['الموبايل', clean(state.phone) || '—'],
+    ['صور', state.photos.length ? ar(state.photos.length) + ' صورة' : 'مفيش'],
+    ['فيديو', state.videos.length ? ar(state.videos.length) + ' فيديو' : 'مفيش']
   ];
   $('#review').innerHTML = rows.map(function(r){
     return '<div class="rrow"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>';
   }).join('');
-  flowSend.href = wa(buildBookingMsg());
 }
 
-function buildBookingMsg(){
-  var lines = [
-    'طلب صيانة من صفحة صنايعي',
-    'الخدمة: ' + (state.svc || '—'),
-    'المشكلة: ' + (clean(state.problem) || '—'),
-    'المنطقة: ' + (state.area || '—'),
-    'العنوان: ' + (clean(state.addr) || 'مش مكتوب'),
-    'الوقت اللي يناسبني: ' + (state.when || '—'),
-    '',
-    'السعر: عايز أعرف السعر قبل الزيارة، والشغل مش هيبدأ غير لما أوافق.',
-    'الدفع: كاش بعد إتمام الشغل.'
-  ];
-  return lines.join('\n');
+function submitBooking(){
+  var m = validateStep(1) || validateStep(2) || validateStep(3) || validateStep(4);
+  if(m){ err(flowErr, m); return; }
+  var busy = state.photos.concat(state.videos).some(function(x){ return x.uploading; });
+  if(busy){ err(flowErr, 'استنى الرفع يخلص ثانية.'); return; }
+  var failed = state.photos.concat(state.videos).some(function(x){ return x.failed; });
+  if(failed){ err(flowErr, 'فيه ملف ما اترفعش. امسحه أو جرّب تاني.'); return; }
+  if(!initFirebase()){ err(flowErr, 'مش قادر أوصل للسيرفر. جرّب تاني بعد شوية.'); return; }
+
+  var btn = flowSubmit;
+  btn.disabled = true;
+  var old = btn.textContent;
+  btn.textContent = 'بيتبعت...';
+  err(flowErr, '');
+
+  var doc = {
+    service: state.svc,
+    problem: clean(state.problem),
+    area: state.area,
+    address: clean(state.addr),
+    when: state.when,
+    payment: state.payment,
+    name: clean(state.name),
+    phone: clean(state.phone).replace(/[^0-9]/g, ''),
+    lat: state.lat,
+    lng: state.lng,
+    accuracy: state.accuracy,
+    distanceKm: state.distanceKm,
+    zone: state.zone,
+    photos: state.photos.map(function(p){ return p.remote; }).filter(Boolean),
+    videos: state.videos.map(function(p){ return p.remote; }).filter(Boolean),
+    status: 'new',
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+
+  fb.db.collection('bookings').add(doc).then(function(ref){
+    showSuccess(ref.id);
+  }).catch(function(e){
+    btn.disabled = false;
+    btn.textContent = old;
+    var msg = (e && e.code === 'permission-denied')
+      ? 'السيرفر رفض الطلب. كلّمنا على ' + CONFIG.PHONE_LOCAL + '.'
+      : 'الطلب ما اتبعتش. اتأكد من النت وجرّب تاني.';
+    err(flowErr, msg);
+  });
 }
-flowSend.addEventListener('click', function(e){
-  var m = validateStep(1) || validateStep(2) || validateStep(3);
-  if(m){ e.preventDefault(); err(flowErr, m); setStep(m === validateStep(1) ? 1 : m === validateStep(2) ? 2 : 3); return; }
-  flowSend.href = wa(buildBookingMsg());
+function showSuccess(id){
+  var ref = 'SN-' + String(id).slice(-6).toUpperCase();
+  $('#okRef').textContent = ref;
+  $('#okWa').href = wa('استفسار عن طلب صيانة، رقم الطلب: ' + ref);
+  $('#okCall').href = 'tel:+' + CONFIG.PHONE_INTL;
+  show($('#bookOk'), true);
+  var card = $('#panelBook');
+  card.setAttribute('data-done', '1');
+  $$('.fstep').forEach(function(el){ el.classList.remove('is-active'); });
+  show($('#flowNavWrap'), false);
+  var panel = $('#panelBook');
+  window.scrollTo({ top: panel.getBoundingClientRect().top + window.pageYOffset - 12, behavior: 'smooth' });
+}
+$('#flowSubmit').addEventListener('click', submitBooking);
+$('#okAgain').addEventListener('click', function(){
+  show($('#bookOk'), false);
+  show($('#flowNavWrap'), true);
+  var btn = flowSubmit; btn.disabled = false; btn.textContent = 'ابعت الطلب';
+  state = { svc:'', problem:'', area:'', addr:'', when:'', payment:'', name:'', phone:'',
+            lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, photos:[], videos:[] };
+  $$('input[name="svc"], input[name="when"], input[name="pay"]').forEach(function(i){ i.checked = false; });
+  problemEl.value = ''; $('#addr').value = ''; $('#area').value = '';
+  $('#cname').value = ''; $('#cphone').value = '';
+  renderMedia('photo'); renderMedia('video');
+  show($('#coverBox'), false);
+  if(marker && map){ map.removeLayer(marker); marker = null; }
+  setStep(1);
 });
 
-/* كارت الفني في خطوة المراجعة */
-(function cloneTech(){
-  var src = $('#techCardStatic');
-  var host = $('#flowTech');
-  if(!src || !host) return;
-  var card = src.cloneNode(true);
-  card.removeAttribute('id');
-  $$('[data-stars]', card).forEach(function(s){ s.removeAttribute('data-painted'); s.innerHTML = ''; });
-  var tag = $('.tcard-tag', card);
-  if(tag) tag.textContent = 'شكل الكارت';
-  host.appendChild(card);
-  paintStars(host);
-})();
-
-/* ---------- التقييم ---------- */
+/* ======================= ٩) التقييم ======================= */
 var rateValue = 0;
 var starBtns = $$('#starsInput .star-btn');
 var rateHint = $('#rateHint');
 var rateErr = $('#rateErr');
-
 starBtns.forEach(function(btn){
   btn.addEventListener('click', function(){
     rateValue = +btn.getAttribute('data-v');
@@ -1484,22 +2039,14 @@ starBtns.forEach(function(btn){
     err(rateErr, '');
   });
 });
-
 $('#rateSend').addEventListener('click', function(e){
-  if(!rateValue){
-    e.preventDefault();
-    err(rateErr, 'اختار عدد النجوم الأول.');
-    starBtns[0].focus();
-    return;
-  }
+  if(!rateValue){ e.preventDefault(); err(rateErr, 'اختار عدد النجوم الأول.'); starBtns[0].focus(); return; }
   var c = clean($('#rateComment').value);
-  var msg = 'تقييم زيارة من صفحة صنايعي\n' +
-    'التقييم: ' + ar(rateValue) + ' من ٥ نجوم\n' +
-    'التعليق: ' + (c || 'من غير تعليق');
+  var msg = 'تقييم زيارة من صفحة صنايعي\n' + 'التقييم: ' + ar(rateValue) + ' من ٥ نجوم\n' + 'التعليق: ' + (c || 'من غير تعليق');
   $('#rateSend').href = wa(msg);
 });
 
-/* ---------- صورة ---------- */
+/* ======================= ١٠) صورة الكلاب ======================= */
 $$('.photo').forEach(function(box){
   var input = $('.photo-input', box);
   var prev = $('.photo-prev', box);
@@ -1511,7 +2058,7 @@ $$('.photo').forEach(function(box){
   input.addEventListener('change', function(){
     var f = input.files && input.files[0];
     if(!f){ show(prev, false); return; }
-    if(f.type.indexOf('image/') !== 0){ err(null); alert('اختار صورة بس.'); input.value = ''; return; }
+    if(f.type.indexOf('image/') !== 0){ alert('اختار صورة بس.'); input.value = ''; return; }
     if(f.size > 8 * 1024 * 1024){ alert('الصورة كبيرة. اختار صورة أقل من ٨ ميجا.'); input.value = ''; return; }
     img.src = URL.createObjectURL(f);
     fn.textContent = f.name;
@@ -1520,69 +2067,90 @@ $$('.photo').forEach(function(box){
   });
   if(rm){
     rm.addEventListener('click', function(){
-      input.value = '';
-      show(prev, false);
-      img.removeAttribute('src');
-      fn.textContent = '';
-      if(label) label.textContent = label.textContent.indexOf('تغيير') === 0 ? 'ضيف صورة (اختياري)' : label.textContent;
+      input.value = ''; show(prev, false); img.removeAttribute('src'); fn.textContent = '';
+      if(label) label.textContent = 'ضيف صورة (اختياري)';
     });
   }
 });
 
-/* ---------- الموقع ---------- */
-var geo = null;
+/* ======================= ١١) بلاغ الكلاب ======================= */
+var dogGeo = null;
 var geoOut = $('#geoOut');
-$('#geoBtn').addEventListener('click', function(){
-  if(!navigator.geolocation){
-    geoOut.textContent = 'المتصفح مش بيدعم تحديد الموقع. اكتب الشارع أو أقرب علامة.';
-    geoOut.classList.remove('ok');
-    return;
-  }
+$('#geoBtnDog').addEventListener('click', function(){
+  if(!navigator.geolocation){ geoOut.textContent = 'المتصفح مش بيدعم تحديد الموقع. اكتب الشارع أو أقرب علامة.'; geoOut.classList.remove('ok'); return; }
   geoOut.textContent = 'بحدد الموقع...';
   geoOut.classList.remove('ok');
   navigator.geolocation.getCurrentPosition(function(pos){
-    geo = { lat: pos.coords.latitude.toFixed(5), lon: pos.coords.longitude.toFixed(5) };
-    geoOut.textContent = 'تم تحديد الموقع التقريبي: ' + geo.lat + ', ' + geo.lon;
+    dogGeo = { lat: pos.coords.latitude.toFixed(5), lon: pos.coords.longitude.toFixed(5) };
+    geoOut.textContent = 'تم تحديد الموقع التقريبي: ' + dogGeo.lat + ', ' + dogGeo.lon;
     geoOut.classList.add('ok');
-    err($('#dogErr'), '');
   }, function(){
     geoOut.textContent = 'مش قادر أحدد الموقع من المتصفح. اكتب اسم الشارع أو أقرب علامة.';
     geoOut.classList.remove('ok');
   }, { timeout: 10000, maximumAge: 60000 });
 });
-
-/* ---------- الكلاب الضالة ---------- */
 $('#dogSend').addEventListener('click', function(e){
   var loc = clean($('#dogLoc').value);
   var notes = clean($('#dogNotes').value);
   var type = ($('input[name="dogtype"]:checked') || {}).value || 'بلاغ عن كلب ضال في الشارع';
   var box = $('#dogErr');
-  if(!loc && !geo){
-    e.preventDefault();
-    err(box, 'اكتب المكان، أو دوس «استخدم موقعي».');
-    $('#dogLoc').focus();
-    return;
-  }
+  if(!loc && !dogGeo){ e.preventDefault(); err(box, 'اكتب المكان، أو دوس «استخدم موقعي».'); $('#dogLoc').focus(); return; }
   err(box, '');
   var lines = [
     'بلاغ كلاب ضالة من صفحة صنايعي',
     'نوع الطلب: ' + type,
     'المكان: ' + (loc || 'الموقع المرفق'),
     notes ? 'تفاصيل: ' + notes : 'تفاصيل: مفيش',
-    geo ? 'الموقع على الخريطة: https://maps.google.com/?q=' + geo.lat + ',' + geo.lon : ''
+    dogGeo ? 'الموقع على الخريطة: https://maps.google.com/?q=' + dogGeo.lat + ',' + dogGeo.lon : ''
   ].filter(Boolean);
   $('#dogSend').href = wa(lines.join('\n'));
 });
 
-/* ---------- الشكوى ---------- */
+/* ======================= ١٢) الشكوى ======================= */
 var modal = $('#complaintModal');
 var lastFocus = null;
+var cmpMedia = [];
+function renderCmp(){
+  var host = $('#cmpList');
+  host.innerHTML = cmpMedia.map(function(m, i){
+    var inner = m.kind === 'video' ? '<video src="' + m.url + '" muted playsinline></video>' : '<img src="' + m.url + '" alt="">';
+    var prog = m.uploading ? '<span class="mprog">' + ar(m.progress || 0) + '٪</span>' : '';
+    return '<div class="mitem' + (m.uploading ? ' is-up' : '') + '">' + inner + prog +
+      '<button class="mx" type="button" data-i="' + i + '" aria-label="امسح">×</button></div>';
+  }).join('');
+  $$('.mx', host).forEach(function(b){
+    b.addEventListener('click', function(){ cmpMedia.splice(+b.getAttribute('data-i'), 1); renderCmp(); });
+  });
+}
+$('#cmpFile').addEventListener('change', function(e){
+  var box = $('#cmpErr');
+  err(box, '');
+  Array.prototype.slice.call(e.target.files || []).forEach(function(file){
+    if(cmpMedia.length >= 4){ err(box, '٤ ملفات بحد أقصى.'); return; }
+    var isVideo = file.type.indexOf('video/') === 0;
+    var maxMb = isVideo ? CONFIG.MAX_VIDEO_MB : CONFIG.MAX_PHOTO_MB;
+    if(file.size > maxMb * 1024 * 1024){ err(box, 'الملف كبير. أقصى حجم ' + ar(maxMb) + ' ميجا.'); return; }
+    var item = { kind: isVideo ? 'video' : 'photo', url: URL.createObjectURL(file), remote:'', uploading:true, progress:0 };
+    cmpMedia.push(item);
+    renderCmp();
+    var prep = isVideo ? Promise.resolve(file) : compressImage(file, 1600, 0.82);
+    prep.then(function(f){
+      return uploadToCloudinary(f, item.kind, function(p){
+        item.progress = p;
+        var el = $('#cmpList').children[cmpMedia.indexOf(item)];
+        var pr = el ? el.querySelector('.mprog') : null;
+        if(pr) pr.textContent = ar(p) + '٪';
+      });
+    }).then(function(url){ item.remote = url; item.uploading = false; renderCmp(); })
+      .catch(function(er2){ item.uploading = false; item.failed = true; renderCmp(); err(box, 'الرفع ما كملش: ' + (er2.message || 'حاول تاني')); });
+  });
+  e.target.value = '';
+});
 $$('[data-open-complaint]').forEach(function(btn){
   btn.addEventListener('click', function(){
     lastFocus = btn;
     err($('#cmpErr'), '');
-    if(typeof modal.showModal === 'function'){ modal.showModal(); }
-    else { modal.setAttribute('open', ''); }
+    if(typeof modal.showModal === 'function'){ modal.showModal(); } else { modal.setAttribute('open', ''); }
   });
 });
 $('#cmpClose').addEventListener('click', function(){ modal.close(); });
@@ -1590,24 +2158,150 @@ modal.addEventListener('click', function(e){ if(e.target === modal){ modal.close
 modal.addEventListener('close', function(){ if(lastFocus) lastFocus.focus(); });
 
 $('#cmpSend').addEventListener('click', function(e){
+  e.preventDefault();
   var what = clean($('#cmpWhat').value);
   var box = $('#cmpErr');
-  if(what.length < 5){
-    e.preventDefault();
-    err(box, 'اكتب اللي حصل في سطرين على الأقل.');
-    $('#cmpWhat').focus();
-    return;
-  }
-  err(box, '');
-  var order = clean($('#cmpOrder').value);
-  var lines = [
-    'شكوى على زيارة، من صفحة صنايعي',
-    'رقم الطلب: ' + (order || 'مش مكتوب'),
-    'اللي حصل: ' + what
-  ];
-  $('#cmpSend').href = wa(lines.join('\n'));
+  if(what.length < 5){ err(box, 'اكتب اللي حصل في سطرين على الأقل.'); $('#cmpWhat').focus(); return; }
+  if(cmpMedia.some(function(m){ return m.uploading; })){ err(box, 'استنى الرفع يخلص ثانية.'); return; }
+  if(!initFirebase()){ err(box, 'مش قادر أوصل للسيرفر. كلّمنا على ' + CONFIG.PHONE_LOCAL + '.'); return; }
+  var btn = $('#cmpSend');
+  btn.disabled = true;
+  var old = btn.textContent;
+  btn.textContent = 'بيتبعت...';
+  fb.db.collection('complaints').add({
+    order: clean($('#cmpOrder').value),
+    what: what,
+    name: clean($('#cmpName').value),
+    phone: clean($('#cmpPhone').value).replace(/[^0-9]/g, ''),
+    photos: cmpMedia.filter(function(m){ return m.kind === 'photo' && m.remote; }).map(function(m){ return m.remote; }),
+    videos: cmpMedia.filter(function(m){ return m.kind === 'video' && m.remote; }).map(function(m){ return m.remote; }),
+    status: 'new',
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){
+    btn.disabled = false; btn.textContent = old;
+    $('#cmpWhat').value = ''; $('#cmpOrder').value = '';
+    cmpMedia = []; renderCmp();
+    err(box, '');
+    var ok = $('#cmpOk');
+    ok.hidden = false;
+    ok.textContent = 'وصلتنا الشكوى، وهنراجعها ونتواصل معاك على ' + CONFIG.PHONE_LOCAL + '.';
+  }).catch(function(){
+    btn.disabled = false; btn.textContent = old;
+    err(box, 'الشكوى ما اتبعتتش. جرّب تاني، أو كلّمنا على ' + CONFIG.PHONE_LOCAL + '.');
+  });
 });
 
+/* ======================= ١٣) لوحة الطلبات ======================= */
+var adminOpen = false;
+function adminEl(){ return $('#admin'); }
+function showAdmin(on){
+  adminOpen = on;
+  show(adminEl(), on);
+  document.body.style.overflow = on ? 'hidden' : '';
+}
+$('#adminLink').addEventListener('click', function(e){
+  e.preventDefault();
+  showAdmin(true);
+  if(!initFirebase()){ $('#adminMsg').textContent = 'مش قادر أوصل للسيرفر.'; return; }
+  fb.auth.onAuthStateChanged(function(user){
+    if(user && user.email === CONFIG.ADMIN_EMAIL){ loadAdmin(); }
+    else { show($('#adminLogin'), true); show($('#adminList'), false); }
+  });
+});
+$('#adminClose').addEventListener('click', function(){ showAdmin(false); });
+$('#adminSignIn').addEventListener('click', function(){
+  if(!initFirebase()){ $('#adminMsg').textContent = 'مش قادر أوصل للسيرفر.'; return; }
+  var provider = new firebase.auth.GoogleAuthProvider();
+  fb.auth.signInWithPopup(provider).catch(function(e){
+    if(e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')){
+      fb.auth.signInWithRedirect(provider);
+    } else {
+      $('#adminMsg').textContent = 'الدخول ما كملش: ' + ((e && e.code) || '') ;
+    }
+  });
+});
+$('#adminSignOut').addEventListener('click', function(){ if(fb.auth) fb.auth.signOut(); show($('#adminLogin'), true); show($('#adminList'), false); });
+
+function fmtDate(ts){
+  if(!ts) return '—';
+  var d = ts.toDate ? ts.toDate() : new Date(ts);
+  return ar(d.getDate()) + ' ' + AR_MONTHS[d.getMonth()] + ' ' + ar(d.getFullYear()) + ' — ' +
+    ar(String(d.getHours()).padStart(2, '0')) + ':' + ar(String(d.getMinutes()).padStart(2, '0'));
+}
+function mediaHTML(urls, kind){
+  if(!urls || !urls.length) return '';
+  return '<div class="amedia">' + urls.map(function(u){
+    return kind === 'video'
+      ? '<a class="av" href="' + u + '" target="_blank" rel="noopener">فيديو ↗</a>'
+      : '<a href="' + u + '" target="_blank" rel="noopener"><img src="' + u + '" alt="" loading="lazy"></a>';
+  }).join('') + '</div>';
+}
+function loadAdmin(){
+  show($('#adminLogin'), false);
+  show($('#adminList'), true);
+  $('#adminMsg2').textContent = 'بيحمّل الطلبات...';
+  fb.db.collection('bookings').orderBy('createdAt', 'desc').limit(100).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() }); });
+    $('#adminMsg2').textContent = rows.length ? ('آخر ' + ar(rows.length) + ' طلب') : 'مفيش طلبات لسه.';
+    $('#adminRows').innerHTML = rows.map(function(r){
+      var d = r.d;
+      var ref = 'SN-' + String(r.id).slice(-6).toUpperCase();
+      return '<article class="acard' + (d.status === 'done' ? ' is-done' : '') + '">' +
+        '<header><b>' + ref + '</b><span>' + fmtDate(d.createdAt) + '</span></header>' +
+        '<p class="aclient"><b>' + (d.name || '') + '</b> · <a href="tel:' + (d.phone || '') + '">' + (d.phone || '') + '</a></p>' +
+        '<dl class="adtl">' +
+          '<div><dt>الخدمة</dt><dd>' + (d.service || '—') + '</dd></div>' +
+          '<div><dt>المشكلة</dt><dd>' + (d.problem || '—') + '</dd></div>' +
+          '<div><dt>المكان</dt><dd>' + (d.area || '') + ' — ' + (d.address || '') + '</dd></div>' +
+          '<div><dt>الوقت</dt><dd>' + (d.when || '—') + '</dd></div>' +
+          '<div><dt>الدفع</dt><dd>' + (d.payment || '—') + '</dd></div>' +
+          '<div><dt>المسافة</dt><dd>' + (d.distanceKm != null ? km(d.distanceKm) + ' كم من ' + (d.zone || '') : '—') + '</dd></div>' +
+        '</dl>' +
+        mediaHTML(d.photos, 'photo') + mediaHTML(d.videos, 'video') +
+        '<footer><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + d.lat + ',' + d.lng + '">الموقع على الخريطة</a>' +
+        '<button class="btn btn-gold btn-sm" data-done="' + r.id + '">' + (d.status === 'done' ? 'رجّعه جديد' : 'تم') + '</button></footer>' +
+      '</article>';
+    }).join('');
+    $$('[data-done]', $('#adminRows')).forEach(function(b){
+      b.addEventListener('click', function(){
+        var id = b.getAttribute('data-done');
+        var card = b.closest('.acard');
+        var nowDone = !card.classList.contains('is-done');
+        fb.db.collection('bookings').doc(id).update({ status: nowDone ? 'done' : 'new' }).then(function(){
+          card.classList.toggle('is-done', nowDone);
+          b.textContent = nowDone ? 'رجّعه جديد' : 'تم';
+        });
+      });
+    });
+  }).catch(function(e){
+    $('#adminMsg2').textContent = 'مش قادر أقرأ الطلبات: ' + ((e && e.code) || '');
+  });
+  fb.db.collection('complaints').orderBy('createdAt', 'desc').limit(50).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() }); });
+    $('#adminComplaints').innerHTML = rows.map(function(r){
+      var d = r.d;
+      return '<article class="acard is-complaint">' +
+        '<header><b>شكوى</b><span>' + fmtDate(d.createdAt) + '</span></header>' +
+        '<p class="aclient">' + (d.name || '') + (d.phone ? ' · <a href="tel:' + d.phone + '">' + d.phone + '</a>' : '') + '</p>' +
+        '<dl class="adtl"><div><dt>الطلب</dt><dd>' + (d.order || '—') + '</dd></div>' +
+        '<div><dt>اللي حصل</dt><dd>' + (d.what || '') + '</dd></div></dl>' +
+        mediaHTML(d.photos, 'photo') + mediaHTML(d.videos, 'video') + '</article>';
+    }).join('');
+  }).catch(function(){});
+}
+
+/* ======================= ١٤) بدء ======================= */
+if(!window.L){
+  var s = document.createElement('script');
+  s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+  s.onload = function(){ if(step === 3) initMap(); };
+  document.head.appendChild(s);
+  var l = document.createElement('link');
+  l.rel = 'stylesheet'; l.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+  document.head.appendChild(l);
+}
 setStep(1);
 })();
 
