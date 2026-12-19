@@ -113,7 +113,9 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--gold-line);borde
 .chips label:has(input:checked){border-color:var(--gold);background:#241f14;color:var(--gold-bright)}
 
 /* ---------- التابات ---------- */
-.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-block:16px;overflow-x:auto}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-block:16px;overflow-x:auto;max-width:100%;min-width:0;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+@media(max-width:420px){.tabs{gap:2px}.tabs button{padding:9px 9px;font-size:.88rem}}
 .tabs button{
   flex:0 0 auto;background:none;border:0;border-bottom:2px solid transparent;
   color:var(--muted);font:inherit;font-weight:800;padding:10px 14px;cursor:pointer;
