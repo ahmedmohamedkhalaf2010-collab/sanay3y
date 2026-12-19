@@ -71,7 +71,19 @@ var SERVICE_TRADE = {
   'سخان': 'heater',
   'جهاز تاني': 'general'
 };
-var STATUS_LABEL = { open:'مفتوح', accepted:'مقبول من فني', done:'خلص', cancelled:'ملغي' };
+var STATUS_LABEL = {
+  open:'مفتوح', accepted:'مقبول من فني', quoted:'مستني موافقتك على السعر',
+  approved:'السعر متفق عليه', in_progress:'الشغل شغال', done:'خلص',
+  cancelled:'ملغي'
+};
+/* عمولة المنصة: نسبة من سعر الشغل بحد أدنى، وأول كام شغلانة مجاناً */
+function cfgNum(k, d){ return (S.cfg && typeof S.cfg[k] === 'number') ? S.cfg[k] : d; }
+function money(n){ return ar(Math.round(n)) + ' جنيه'; }
+function commissionFor(amount, freeLeft){
+  if(freeLeft > 0) return 0;
+  var pct = cfgNum('commissionPct', 10), min = cfgNum('minCommission', 10);
+  return Math.max(min, Math.round(amount * pct / 100));
+}
 /* المواعيد: ٣ فترات في اليوم، وكل يوم أسبوع ليه مفتاح زي sun_pm */
 var PERIODS = [ { id:'am', label:'الصبح' }, { id:'pm', label:'بعد العصر' }, { id:'eve', label:'بالليل' } ];
 var DAYS = [
@@ -326,9 +338,10 @@ function loadProfile(uid){
   }).then(function(c){
     S.contact = c.exists ? c.data() : null;
     return fb.db.collection('config').doc('app').get().then(function(cfg){
-      S.instant = !!(cfg.exists && cfg.data().instantActivation === true);
+      S.cfg = cfg.exists ? cfg.data() : {};
+      S.instant = !!(S.cfg && S.cfg.instantActivation === true);
       return S;
-    }).catch(function(){ S.instant = false; return S; });
+    }).catch(function(){ S.instant = false; S.cfg = {}; return S; });
   });
 }
 
@@ -574,10 +587,12 @@ function techTabs(){
   show($('#paneFeed'), t === 'feed');
   show($('#paneMine'), t === 'mine');
   show($('#paneCal'), t === 'cal');
+  show($('#paneMoney'), t === 'money');
   show($('#paneProfile'), t === 'profile');
   if(t === 'feed'){ loadFeed(); }
   if(t === 'mine'){ loadMine(); }
   if(t === 'cal'){ loadCal(); }
+  if(t === 'money'){ loadMoney(); }
   if(t === 'profile'){ fillTechForm(); }
 }
 
@@ -720,12 +735,16 @@ function jobCardTech(job, opts){
   }
   var actions = '';
   if(opts.accepted){
+    var st = d.status || 'accepted';
+    var step = '';
+    if(st === 'accepted'){ step = '<button class="btn btn-gold btn-sm" type="button" data-quote="' + job.id + '">ابعت السعر</button>'; }
+    else if(st === 'quoted'){ step = '<span class="badge open">مستني موافقة الزبون على ' + money(d.price || 0) + '</span>'; }
+    else if(st === 'approved'){ step = '<button class="btn btn-green btn-sm" type="button" data-start="' + job.id + '">ابدأ الشغل</button>'; }
+    else if(st === 'in_progress'){ step = '<button class="btn btn-green btn-sm" type="button" data-finish="' + job.id + '">خلصت — المبلغ النهائي</button>'; }
+    else if(st === 'done'){ step = d.settled ? '<span class="badge done">اتقفل واتحسب</span>' : '<span class="badge open">مستني الزبون يأكد المبلغ</span>'; }
     actions = '<div class="actions">' +
       '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + d.lat + ',' + d.lng + '">الموقع</a>' +
-      (d.status === 'accepted'
-        ? '<button class="btn btn-green btn-sm" type="button" data-done="' + job.id + '">خلصت الشغل</button>'
-        : '<span class="badge done">خلص</span>') +
-      '</div>';
+      step + '</div>';
   } else if(opts.actions){
     actions = '<div class="actions">' +
       '<button class="btn btn-green" type="button" data-accept="' + job.id + '">اقبل الطلب</button>' +
@@ -741,6 +760,8 @@ function jobCardTech(job, opts){
       '<div><dt>المشكلة</dt><dd>' + esc(d.problem || '—') + '</dd></div>' +
       '<div><dt>المنطقة</dt><dd>' + esc(d.zone || '—') + (d.area ? ' — ' + esc(d.area) : '') + '</dd></div>' +
       '<div><dt>الوقت</dt><dd>' + esc(d.when || '—') + '</dd></div>' +
+      (d.price ? '<div><dt>السعر</dt><dd>' + money(d.price) + '</dd></div>' : '') +
+      (d.finalAmount ? '<div><dt>المبلغ النهائي</dt><dd>' + money(d.finalAmount) + '</dd></div>' : '') +
       contact +
     '</dl>' +
     (photos ? '<div class="photos">' + photos + '</div>' : '') +
@@ -966,6 +987,64 @@ function bindJobActions(scope){
   $$('[data-done]', scope).forEach(function(b){
     b.addEventListener('click', function(){ markDone(b, b.getAttribute('data-done')); });
   });
+  $$('[data-quote]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-quote');
+      var v = askAmount('السعر اللي هتقوله للزبون (الحد الأدنى ' + minPrice() + ' جنيه):');
+      if(v === null) return;
+      if(v < minPrice()){ toast('أقل سعر مسموح ' + money(minPrice())); return; }
+      busy(b, true, 'بنبعت…');
+      quoteJob(id, v).then(function(){ toast('السعر اتبعت للزبون'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('السعر ما اتبعتش.'); });
+    });
+  });
+  $$('[data-start]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      busy(b, true, '…');
+      startJob(b.getAttribute('data-start')).then(function(){ toast('تمام، الشغل بدأ'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
+  $$('[data-finish]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-finish');
+      var v = askAmount('المبلغ النهائي اللي هتقبضه (مش أقل من ' + minPrice() + ' جنيه):');
+      if(v === null) return;
+      if(v < minPrice()){ toast('أقل مبلغ مسموح ' + money(minPrice())); return; }
+      busy(b, true, 'بنحفظ…');
+      finishJob(id, v).then(function(){ toast('المبلغ النهائي اتسجل — مستني الزبون يأكد'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
+  $$('[data-approve]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      busy(b, true, '…');
+      approvePrice(b.getAttribute('data-approve')).then(function(){ toast('وافقت على السعر'); loadCustJobs(); })
+        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
+  $$('[data-reject]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      busy(b, true, '…');
+      rejectPrice(b.getAttribute('data-reject')).then(function(){ toast('بلّغنا الفني إنك مش موافق على السعر'); loadCustJobs(); })
+        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
+  $$('[data-paid]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-paid');
+      var job = null;
+      for(var i = 0; i < (S.custRows || []).length; i++){ if(S.custRows[i].id === id){ job = S.custRows[i]; } }
+      var fin = job && job.d.finalAmount ? job.d.finalAmount : 0;
+      var v = askAmount('انت دفعت كام؟ (الفني قال ' + fin + ' جنيه)', fin);
+      if(v === null) return;
+      busy(b, true, 'بنحفظ…');
+      confirmPaid(id, v, fin).then(function(){
+        toast(v === fin ? 'تم التأكيد — الطلب اتقفل' : 'المبلغ مش مطابق، الطلب فاضل مفتوح لحد ما يتظبط');
+        loadCustJobs();
+      }).catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
 }
 
 /* ======================= ١١) واجهة الزبون ======================= */
@@ -1020,6 +1099,12 @@ function jobCardCust(job){
   var actions = '';
   if(st === 'open'){
     actions = '<div class="actions"><button class="btn btn-red btn-sm" type="button" data-cancel="' + job.id + '">الغي الطلب</button></div>';
+  } else if(st === 'quoted'){
+    actions = '<div class="actions">' +
+      '<button class="btn btn-green btn-sm" type="button" data-approve="' + job.id + '">موافق على ' + money(d.price || 0) + '</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-reject="' + job.id + '">مش موافق</button></div>';
+  } else if(st === 'done' && !d.settled){
+    actions = '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-paid="' + job.id + '">أكد المبلغ اللي دفعته</button></div>';
   } else if(st === 'done'){
     actions = hasRated(job.id)
       ? '<div class="actions"><span class="badge done">اتقيّم — شكراً</span></div>'
@@ -1060,7 +1145,9 @@ function loadCustJobs(){
           '<a class="btn btn-gold btn-sm" href="./#book" style="margin-top:14px">احجز أول صيانة</a></p>';
         return;
       }
+      S.custRows = rows;
       host.innerHTML = rows.map(jobCardCust).join('');
+      bindJobActions(host);
       $$('[data-rate]', host).forEach(function(b){
         b.addEventListener('click', function(){
           var id = b.getAttribute('data-rate');
@@ -1091,6 +1178,127 @@ function loadCustJobs(){
     .catch(function(e){
       host.innerHTML = '<p class="empty">مش قادرين نجيب طلباتك دلوقتي' + (e && e.code ? ' (' + esc(e.code) + ')' : '') + '.</p>';
     });
+}
+
+/* ======================= ١١أ) السعر والتحصيل ======================= */
+function jobRef(id){ return fb.db.collection('jobs').doc(id); }
+function minPrice(){ return cfgNum('minPrice', 150); }
+
+function askAmount(title, dflt){
+  var v = prompt(title, dflt ? String(dflt) : '');
+  if(v === null) return null;
+  var n = Number(String(v).replace(/[^0-9.]/g, ''));
+  if(!n || isNaN(n)) return null;
+  return Math.round(n);
+}
+
+function quoteJob(id, price){
+  if(price < minPrice()){ toast('أقل سعر مسموح ' + money(minPrice())); return Promise.reject(new Error('low')); }
+  return jobRef(id).update({
+    status: 'quoted',
+    price: price,
+    priceAt: firebase.firestore.FieldValue.serverTimestamp(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+}
+function startJob(id){
+  return jobRef(id).update({
+    status: 'in_progress',
+    startedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+}
+function finishJob(id, amount){
+  if(amount < minPrice()){ toast('المبلغ النهائي مش أقل من ' + money(minPrice())); return Promise.reject(new Error('low')); }
+  return jobRef(id).update({
+    status: 'done',
+    finalAmount: amount,
+    settled: false,
+    finalAt: firebase.firestore.FieldValue.serverTimestamp(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+}
+function approvePrice(id){
+  return jobRef(id).update({
+    status: 'approved',
+    priceApprovedBy: S.user.uid,
+    priceApprovedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+}
+function rejectPrice(id){
+  return jobRef(id).update({
+    status: 'accepted',
+    price: 0,
+    priceAt: firebase.firestore.FieldValue.serverTimestamp(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+}
+function confirmPaid(id, amount, finalAmount){
+  var settled = amount === finalAmount;
+  return jobRef(id).update({
+    paidAmount: amount,
+    paidBy: S.user.uid,
+    paidAt: firebase.firestore.FieldValue.serverTimestamp(),
+    settled: settled,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+}
+
+/* أرباح الصنايعي: الشغل المقفول، الشهر بشهر، والعمولة */
+function loadMoney(){
+  var host = $('#moneyList');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('jobs').where('technicianUid', '==', S.user.uid).limit(200).get()
+    .then(function(snap){
+      var rows = [];
+      snap.forEach(function(doc){ rows.push({ id: doc.id, d: doc.data() }); });
+      var closed = rows.filter(function(r){ return r.d.status === 'done' && r.d.settled === true; });
+      var freeJobs = cfgNum('freeJobs', 3);
+      var byMonth = {};
+      closed.sort(function(a, b){
+        var ta = a.d.paidAt && a.d.paidAt.seconds ? a.d.paidAt.seconds : 0;
+        var tb = b.d.paidAt && b.d.paidAt.seconds ? b.d.paidAt.seconds : 0;
+        return ta - tb;
+      });
+      closed.forEach(function(r, i){
+        var at = r.d.paidAt && r.d.paidAt.seconds ? new Date(r.d.paidAt.seconds * 1000) : new Date();
+        var key = at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0');
+        byMonth[key] = byMonth[key] || { earned: 0, commission: 0, count: 0, free: 0 };
+        var amount = r.d.finalAmount || 0;
+        var comm = commissionFor(amount, Math.max(0, freeJobs - i));
+        byMonth[key].earned += amount;
+        byMonth[key].commission += comm;
+        byMonth[key].count++;
+        if(comm === 0) byMonth[key].free++;
+      });
+      var keys = Object.keys(byMonth).sort().reverse();
+      var totalOwed = 0;
+      var html = keys.map(function(k){
+        var m = byMonth[k];
+        totalOwed += m.commission;
+        var parts = k.split('-');
+        return '<article class="job"><header><b>' + AR_MONTH[+parts[1] - 1] + ' ' + ar(parts[0]) + '</b>' +
+          '<span class="meta">' + ar(m.count) + ' شغلانة</span></header>' +
+          '<dl>' +
+            '<div><dt>إجمالي الشغل</dt><dd>' + money(m.earned) + '</dd></div>' +
+            '<div><dt>عمولة المنصة</dt><dd>' + (m.commission ? money(m.commission) : 'مفيش — شغل مجاني') + '</dd></div>' +
+            '<div><dt>الصافي ليك</dt><dd>' + money(m.earned - m.commission) + '</dd></div>' +
+          '</dl></article>';
+      }).join('');
+      var owed = totalOwed;
+      var cap = cfgNum('debtCap', 50);
+      host.innerHTML =
+        '<div class="note ' + (owed > cap ? 'err' : 'ok') + '">' +
+          '<b>المستحق عليك: ' + money(owed) + '</b><br>' +
+          (owed > cap
+            ? 'المستحق عدّى الحد (' + money(cap) + '). لازم تسدد قبل ما تقدر تقبل شغل جديد.'
+            : 'الحد المسموح ' + money(cap) + '. كل شغلانة مقفولة بتتضاف عليها العمولة على طول.') +
+        '</div>' +
+        (html || '<p class="empty"><span class="big">💵</span>لسه مفيش شغل مقفول.<br><small>أول ما تقفل شغلانة وتتأكد، هتظهر هنا.</small></p>');
+    })
+    .catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب أرباحك دلوقتي.</p>'; });
 }
 
 /* ======================= ١١ب) أجندة الصنايعي ======================= */

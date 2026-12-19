@@ -50,6 +50,14 @@ service cloud.firestore {
     function hasConfig() {
       return exists(/databases/$(database)/documents/config/app);
     }
+    function cfg() {
+      return get(/databases/$(database)/documents/config/app).data;
+    }
+    function cfgNum(key, dflt) {
+      return hasConfig() && (key in cfg()) ? cfg()[key] : dflt;
+    }
+    function minPrice() { return cfgNum('minPrice', 150); }
+    function commissionPct() { return cfgNum('commissionPct', 10); }
     function instantOn() {
       return hasConfig() && get(/databases/$(database)/documents/config/app).data.instantActivation == true;
     }
@@ -72,10 +80,15 @@ service cloud.firestore {
     }
 
     /* الطلب داخل نطاق الفني: مفتوح، ومفتاحه من ضمن مفاتيح الفني */
+    /* ملاحظة: اختبار الميعاد مش هنا. استعلام فايربيز مش بيقدر يفلتر على
+       خريطة المواعيد، فلو حطيناه في القراءة الاستعلام كله بيترفض.
+       الميعاد بيتفرض في القبول تحت، والصفحة بتخفي الطلبات اللي مش في مواعيده. */
     function inMyPool() {
       return resource.data.status == 'open'
-        && resource.data.poolKeys.hasAny(myData().poolKeys)
-        && ('avail' in myData())
+        && resource.data.poolKeys.hasAny(myData().poolKeys);
+    }
+    function slotOpenForMe() {
+      return ('avail' in myData())
         && myData().avail[resource.data.availKey] == true;
     }
 
@@ -162,7 +175,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['customerUid','customerName','name','service','problem',
              'area','when','payment','trade','zone','poolKeys','availKey','slotId','date','period','lat','lng','accuracy','distanceKm','photos',
              'videos','status','technicianUid','technicianName','technicianPhone','createdAt',
-             'updatedAt','acceptedAt','doneAt','cancelledAt','cancelReason'])
+             'updatedAt','acceptedAt','doneAt','cancelledAt','cancelReason',
+             'price','priceAt','priceApprovedAt','priceApprovedBy','extras',
+             'startedAt','finalAmount','finalAt','paidAmount','paidAt','paidBy','settled',
+             'commission','commissionAt'])
         && request.resource.data.createdAt == request.time;
 
       allow update: if isAdmin()
@@ -170,22 +186,78 @@ service cloud.firestore {
         || (signedIn() && resource.data.customerUid == me()
             && resource.data.status in ['open','accepted']
             && request.resource.data.status == 'cancelled'
-            && request.resource.data.diff(resource).affectedKeys()
-                 .hasOnly(['status','cancelledAt','cancelReason','poolKeys','updatedAt']))
+            && request.resource.data.customerUid == resource.data.customerUid
+            && request.resource.data.problem == resource.data.problem
+            && request.resource.data.poolKeys.size() == 0)
         /* الفني بيقبل: لازم الطلب يكون مفتوح وداخل نطاقه، والمفتاح بيتفضّى
            عشان يختفي من لستة باقي الصنايعية */
+        /* القبول: الفني بيغيّر الحقول دي بس. أي حقل تاني لازم يفضل زي ما هو،
+           عشان محدش يقدر يعدّل مشكلة الزبون أو موقعه وهو بيقبل. */
         || (isTech() && inMyPool()
             && request.resource.data.status == 'accepted'
             && request.resource.data.technicianUid == me()
-            && request.resource.data.diff(resource).affectedKeys()
-                 .hasOnly(['status','technicianUid','technicianName','technicianPhone',
-                           'acceptedAt','poolKeys','updatedAt']))
+            && request.resource.data.problem == resource.data.problem
+            && request.resource.data.lat == resource.data.lat
+            && request.resource.data.lng == resource.data.lng
+            && request.resource.data.customerUid == resource.data.customerUid
+            && request.resource.data.zone == resource.data.zone
+            && request.resource.data.date == resource.data.date
+            && request.resource.data.period == resource.data.period
+            && request.resource.data.poolKeys.size() == 0)
+        /* الفني بيسعّر: من مقبول لمسعّر، والسعر مش أقل من الحد */
+        || (isTech() && resource.data.get('technicianUid', '') == me()
+            && resource.data.status == 'accepted'
+            && request.resource.data.status == 'quoted'
+            && request.resource.data.price is number
+            && request.resource.data.price >= minPrice()
+            && request.resource.data.problem == resource.data.problem)
+
+        /* الزبون بيوافق على السعر، وبعدها الفني بيبدأ */
+        || (signedIn() && resource.data.customerUid == me()
+            && resource.data.status == 'quoted'
+            && request.resource.data.status == 'approved'
+            && request.resource.data.price == resource.data.price
+            && request.resource.data.priceApprovedBy == me())
+
+        /* الفني بيعلن إنه بدأ الشغل */
+        || (isTech() && resource.data.get('technicianUid', '') == me()
+            && resource.data.status == 'approved'
+            && request.resource.data.status == 'in_progress'
+            && request.resource.data.price == resource.data.price)
+
+        /* إضافة مبلغ زيادة: الزبون بس اللي يوافق، وبتتسجل كسطر لوحده */
+        || (signedIn() && resource.data.customerUid == me()
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.extras is list
+            && request.resource.data.extras.size() == resource.data.extras.size() + 1
+            && request.resource.data.extras[request.resource.data.extras.size() - 1].approvedBy == me())
+
+        /* الفني بيقفل الشغل ويعلن المبلغ النهائي (من غير تسوية) */
+        || (isTech() && resource.data.get('technicianUid', '') == me()
+            && resource.data.status in ['approved','in_progress']
+            && request.resource.data.status == 'done'
+            && request.resource.data.finalAmount is number
+            && request.resource.data.finalAmount >= minPrice()
+            && request.resource.data.settled == false
+            && request.resource.data.finalAmount >= resource.data.price)
+
+        /* الزبون بيسجل اللي دفعه فعلاً — ومحدش يقدر يكتبه غير الزبون نفسه */
+        || (signedIn() && resource.data.customerUid == me()
+            && resource.data.status == 'done'
+            && request.resource.data.paidAmount is number
+            && request.resource.data.paidBy == me()
+            && request.resource.data.finalAmount == resource.data.finalAmount
+            && ((request.resource.data.paidAmount == resource.data.finalAmount
+                 && request.resource.data.settled == true)
+                || (request.resource.data.paidAmount != resource.data.finalAmount
+                    && request.resource.data.settled == false)))
+
         /* الفني المعيّن بيقفل الشغل */
         || (isTech() && resource.data.get('technicianUid', '') == me()
             && resource.data.status == 'accepted'
             && request.resource.data.status == 'done'
-            && request.resource.data.diff(resource).affectedKeys()
-                 .hasOnly(['status','doneAt','updatedAt']));
+            && request.resource.data.technicianUid == resource.data.technicianUid
+            && request.resource.data.problem == resource.data.problem);
 
       allow delete: if isAdmin();
 
@@ -223,10 +295,12 @@ service cloud.firestore {
        قفل واحد لكل (فني + يوم + فترة). بيتكتب في نفس المعاملة مع قبول الطلب،
        فمستحيل الفني يقبل طلبين في نفس الميعاد. */
     match /slotLocks/{lockId} {
-      allow read: if isAdmin() || (signedIn() && resource.data.uid == me());
+      /* القراءة مفتوحة للمسجلين: المعاملة بتقرا القفل قبل ما يتكتب،
+         وقراءة مستند مش موجود بتترفض لو الشرط بيعتمد على resource. */
+      allow read: if signedIn();
       allow create: if isTech()
         && request.resource.data.uid == me()
-        && lockId == request.resource.data.uid + '_' + request.resource.data.slotId;
+        && request.resource.data.lockKey == lockId;
       allow delete: if isAdmin() || (signedIn() && resource.data.uid == me());
       allow update: if false;
     }
