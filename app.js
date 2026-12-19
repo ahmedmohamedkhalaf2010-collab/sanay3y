@@ -1850,6 +1850,8 @@ function loadCustJobs(){
             poolKeys: [],
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           }).then(function(){
+            return releaseSlotLock(custRow(id));
+          }).then(function(){
             toast('الطلب اتلغى');
             loadCustJobs();
           }).catch(function(){
@@ -1961,6 +1963,17 @@ function rejectPrice(id){
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   });
 }
+/* قفل الميعاد بيتفتح تاني أول ما الشغل يتقفل أو يتلغي.
+   من غير كده ميعاد الفني يفضل محجوز للأبد ومحدش يقدر يحجزه تاني. */
+function releaseSlotLock(d){
+  if(!d || !d.technicianUid || !d.slotId){ return Promise.resolve(); }
+  return fb.db.collection('slotLocks').doc(d.technicianUid + '_' + d.slotId).delete().catch(function(){});
+}
+function custRow(id){
+  var rows = S.custRows || [];
+  for(var i = 0; i < rows.length; i++){ if(rows[i].id === id){ return rows[i].d; } }
+  return null;
+}
 function confirmPaid(id, amount, finalAmount){
   var settled = amount === finalAmount;
   return jobRef(id).update({
@@ -1970,8 +1983,10 @@ function confirmPaid(id, amount, finalAmount){
     settled: settled,
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   }).then(function(){
-    /* أول ما المبلغين يتطابقوا، العمولة بتتحسب وتتسجل على الطلب نفسه */
-    if(settled){ return recordCommission(id); }
+    /* أول ما المبلغين يتطابقوا، العمولة بتتحسب وتتسجل على الطلب نفسه،
+       والميعاد بيتفتح تاني عشان الفني يقدر ياخد شغل في نفس الفترة */
+    if(!settled){ return; }
+    return releaseSlotLock(custRow(id)).then(function(){ return recordCommission(id); });
   });
 }
 
