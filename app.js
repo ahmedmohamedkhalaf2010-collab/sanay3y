@@ -479,6 +479,21 @@ function saveTech(){
         : ('اتحفظت. هتشوف الطلبات اللي في ' + ar(radius) + ' كم من مكانك.');
       renderTechShell();
       toast('بياناتك اتحفظت');
+      /* لو اختار صورة قبل الحفظ، بنرفعها دلوقتي بعد ما الملف بقى موجود */
+      var sf = $('#tSelfie');
+      if(sf && sf.files && sf.files[0] && !(S.profile && S.profile.photo)){
+        var f0 = sf.files[0];
+        uploadPhoto(f0).then(function(url){
+          return saveTechPhoto('selfie', url).then(function(){
+            var prev = $('#tSelfiePrev');
+            if(prev){ prev.src = url; prev.style.display = 'block'; }
+          });
+        })
+          .then(function(){
+            toast('صورتك اتحفظت');
+            return loadProfile(uid);
+          }).catch(function(){});
+      }
     })
     .catch(function(e){
       busy(btn, false);
@@ -749,7 +764,11 @@ function bindPhotoInputs(){
           var prev = $('#tSelfiePrev'); if(prev){ prev.src = url; prev.style.display = 'block'; }
           toast('صورتك اتحفظت');
         });
-      }).catch(function(e){ toast((e && e.message) || 'ما اترفعتش.'); });
+      }).catch(function(e){
+        toast((e && e.code === 'permission-denied')
+          ? 'احفظ بياناتك الأول (زرار «حفظ البيانات») وبعدين ارفع الصورة.'
+          : ((e && e.message) || 'ما اترفعتش.'));
+      });
     });
   }
   if(idp && !idp.__bound){
@@ -766,6 +785,23 @@ function bindPhotoInputs(){
       }).catch(function(e){ toast((e && e.message) || 'ما اترفعتش.'); });
     });
   }
+}
+
+/* صورة الفني على كارت الطلب للزبون (بتتجاب من ملف الفني) */
+function hydrateTechFace(host, rows){
+  var seen = {};
+  rows.forEach(function(r){
+    var uid = r.d.technicianUid;
+    if(!uid || seen[uid]) return;
+    seen[uid] = 1;
+    fb.db.collection('techs').doc(uid).get().then(function(snap){
+      var url = snap.exists ? (snap.data().photo || '') : '';
+      if(!url) return;
+      $$('[data-face="' + uid + '"]', host).forEach(function(sp){
+        sp.innerHTML = '<img class="techface" src="' + esc(url) + '" alt="">';
+      });
+    }).catch(function(){});
+  });
 }
 
 function fillTechForm(){
@@ -1617,7 +1653,7 @@ function jobCardCust(job){
   var st = d.status || 'open';
   var tech = '';
   if(d.technicianUid){
-    tech = '<div><dt>الفني</dt><dd>' + esc(d.technicianName || 'صنايعي') +
+    tech = '<div><dt>الفني</dt><dd><span class="techface-box" data-face="' + esc(d.technicianUid) + '"></span>' + esc(d.technicianName || 'صنايعي') +
       (d.technicianPhone ? ' · <a href="tel:' + esc(d.technicianPhone) + '">' + esc(d.technicianPhone) + '</a>' : '') + '</dd></div>';
   }
   var hint = '';
@@ -1693,6 +1729,7 @@ function loadCustJobs(){
       S.custRows = rows;
       host.innerHTML = rows.map(jobCardCust).join('');
       rows.forEach(function(r){ if(r.d.status !== 'cancelled' && r.d.status !== 'open'){ hydrateExtras(host, r.id, r.d.price); } });
+      hydrateTechFace(host, rows);
       bindJobActions(host);
       $$('[data-rate]', host).forEach(function(b){
         b.addEventListener('click', function(){

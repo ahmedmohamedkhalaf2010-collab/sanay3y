@@ -199,3 +199,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--gold-line);borde
 #toast.show{opacity:1;transform:none}
 
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* صورة الفني جنب اسمه على كارت الطلب */
+.techface-box{display:inline-block;vertical-align:middle;margin-inline-end:8px}
+.techface{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--surface);vertical-align:middle}

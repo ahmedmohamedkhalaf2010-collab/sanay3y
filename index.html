@@ -472,6 +472,8 @@ select:invalid{color:#7d7770}
 .tp-side{text-align:end;flex:none}
 .tp-rate{display:block;font-size:.84rem;color:var(--gold-2)}
 .tp-phone{display:block;font-size:.8rem;color:var(--muted);margin-top:3px;direction:ltr;unicode-bidi:isolate;text-align:end}
+.tp-wrap{display:flex;align-items:center;gap:10px;min-width:0}
+.tp-face{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--line);background:var(--surface-2)}
 
 .paybox{
   margin-top:16px;padding:16px;border-radius:16px;
@@ -2448,9 +2450,10 @@ function techRow(r){
   var phone = normPhone(t.phone || '');
   var lbl = TECH_TRADE_LABEL[(t.trades || [])[0]] || 'صنايعي';
   var dist = r.dist ? (km(r.dist) + ' كم منك') : '';
-  return '<button type="button" class="techpick" data-uid="' + esc(r.id) + '" data-name="' + esc(t.name || '') + '" data-phone="' + esc(phone) + '">' +
+  return '<button type="button" class="techpick" data-uid="' + esc(r.id) + '" data-name="' + esc(t.name || '') + '" data-phone="' + esc(phone) + '" data-photo="' + esc(t.photo || '') + '">' +
+      '<span class="tp-wrap">' + (t.photo ? '<img class="tp-face" src="' + esc(t.photo) + '" alt="" loading="lazy">' : '') +
       '<span class="tp-main"><b>' + esc(t.name || 'صنايعي') + '</b>' +
-      '<span class="tp-meta">' + esc(lbl) + (dist ? ' · ' + dist : '') + '</span></span>' +
+      '<span class="tp-meta">' + esc(lbl) + (dist ? ' · ' + dist : '') + '</span></span></span>' +
       '<span class="tp-side"><span class="tp-rate">' + rate + '</span>' +
       (phone ? '<bdi class="tp-phone" dir="ltr">' + esc(phone) + '</bdi>' : '') + '</span>' +
     '</button>';
@@ -2462,7 +2465,8 @@ function pickTech(btn){
   state.tech = {
     uid: btn.getAttribute('data-uid'),
     name: btn.getAttribute('data-name'),
-    phone: btn.getAttribute('data-phone')
+    phone: btn.getAttribute('data-phone'),
+    photo: btn.getAttribute('data-photo') || ''
   };
   err(flowErr, '');
   techNote('اخترت ' + esc(state.tech.name) + '. دوس «ابعت الطلب» والطلب هيوصله على طول.');
