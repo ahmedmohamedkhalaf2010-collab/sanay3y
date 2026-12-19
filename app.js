@@ -87,7 +87,7 @@ function cfgNum(k, d){ return (S.cfg && typeof S.cfg[k] === 'number') ? S.cfg[k]
 function money(n){ return ar(Math.round(n)) + ' جنيه'; }
 function commissionFor(amount, freeLeft){
   if(freeLeft > 0) return 0;
-  var pct = cfgNum('commissionPct', 10), min = cfgNum('minCommission', 10);
+  var pct = cfgNum('commissionRate', 10), min = cfgNum('minCommission', 10);
   return Math.max(min, Math.round(amount * pct / 100));
 }
 /* المواعيد: ٣ فترات في اليوم، وكل يوم أسبوع ليه مفتاح زي sun_pm */
@@ -1231,7 +1231,7 @@ function loadCustJobs(){
 
 /* ======================= ١١أ) السعر والتحصيل ======================= */
 function jobRef(id){ return fb.db.collection('jobs').doc(id); }
-function minPrice(){ return cfgNum('minPrice', 150); }
+function minPrice(){ return cfgNum('minJobPrice', 150); }
 
 /* بنسأل المبلغ في نافذة جوه الصفحة، مش prompt المتصفح */
 var amtResolve = null;
@@ -1313,7 +1313,38 @@ function confirmPaid(id, amount, finalAmount){
     paidAt: firebase.firestore.FieldValue.serverTimestamp(),
     settled: settled,
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){
+    /* أول ما المبلغين يتطابقوا، العمولة بتتحسب وتتسجل على الطلب نفسه */
+    if(settled){ return recordCommission(id); }
   });
+}
+
+/* العمولة: نسبة من المبلغ النهائي بحد أدنى، وأول شغلانات مجانية على الرقم */
+function recordCommission(id){
+  var job = null;
+  for(var i = 0; i < (S.custRows || []).length; i++){ if(S.custRows[i].id === id){ job = S.custRows[i]; } }
+  if(!job){ return Promise.resolve(); }
+  var d = job.d;
+  if(!d.technicianUid || d.commission != null){ return Promise.resolve(); }
+  var amount = d.finalAmount || 0;
+  var freeJobs = cfgNum('freeJobs', 3);
+  return fb.db.collection('techs').doc(d.technicianUid).get().then(function(t){
+    var key = t.exists ? (t.data().phoneKey || '') : '';
+    if(!key){ return null; }
+    return fb.db.collection('phones').doc(key).get().then(function(ph){
+      var pd = ph.exists ? ph.data() : {};
+      var freeUsed = typeof pd.freeUsed === 'number' ? pd.freeUsed : 0;
+      var comm = freeUsed < freeJobs
+        ? 0
+        : Math.max(cfgNum('minCommission', 10), Math.round(amount * cfgNum('commissionRate', 10) / 100));
+      return jobRef(id).update({
+        commission: comm,
+        commissionAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){
+        return { comm: comm, key: key, freeUsed: freeUsed };
+      });
+    });
+  }).catch(function(){ return null; });
 }
 
 /* أرباح الصنايعي: الشغل المقفول، الشهر بشهر، والعمولة */
@@ -1359,7 +1390,7 @@ function loadMoney(){
           '</dl></article>';
       }).join('');
       var owed = totalOwed;
-      var cap = cfgNum('debtCap', 50);
+      var cap = cfgNum('debtCap', 400);
       host.innerHTML =
         '<div class="note ' + (owed > cap ? 'err' : 'ok') + '">' +
           '<b>المستحق عليك: ' + money(owed) + '</b><br>' +
