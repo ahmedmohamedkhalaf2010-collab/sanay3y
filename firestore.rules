@@ -314,6 +314,7 @@ service cloud.firestore {
         /* الزبون بيسجل اللي دفعه فعلاً — ومحدش يقدر يكتبه غير الزبون نفسه */
         || (signedIn() && resource.data.customerUid == me()
             && resource.data.status == 'done'
+            && resource.data.get('settled', false) == false
             && request.resource.data.paidAmount is number
             && request.resource.data.paidBy == me()
             && request.resource.data.finalAmount == resource.data.finalAmount
@@ -331,9 +332,14 @@ service cloud.firestore {
         || (signedIn() && resource.data.customerUid == me()
             && resource.data.settled == true
             && request.resource.data.commission is number
-            && request.resource.data.commission >= 0
             && request.resource.data.commission <= 10000
-            && !('commission' in resource.data))
+            && !('commission' in resource.data)
+            /* الرقم مش من مزاج الزبون: شغل مجاني = صفر، وبعد الشغلانات المجانية
+               العمولة على الأقل الحد الأدنى — يعني مفيش تصفير للعمولة. */
+            && ((techPhoneOf(resource.data.technicianUid) == null)
+                || (techPhoneOf(resource.data.technicianUid).get('freeUsed', 0) < cfgNum('freeJobs', 3)
+                    ? request.resource.data.commission == 0
+                    : request.resource.data.commission >= cfgNum('minCommission', 10))))
         /* الزبون بيلغي طلبه (قبل ما الفني يبدأ) */
         || (signedIn() && resource.data.customerUid == me()
             && resource.data.status in ['open','accepted']
