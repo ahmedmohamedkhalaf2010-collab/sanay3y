@@ -889,37 +889,84 @@ function loadFeed(){
 }
 
 /* لو رصيده وصل الحد، بيشوف ليه وكام ويدفع إزاي — من غير ما يفتح حاجة */
+/* حالة الحساب: سليم / تحذير بمهلة ٢٤ ساعة / موقوف مؤقتاً + غرامة / إيقاف أسبوع */
+function acctState(d){
+  var now = Date.now();
+  var cap = cfgNum('debtCap', 400);
+  var graceH = cfgNum('graceHours', 24);
+  var debt = typeof d.debt === 'number' ? d.debt : 0;
+  var lockUntil = d.lockUntil && d.lockUntil.seconds ? d.lockUntil.seconds * 1000 : 0;
+  var warnedAt = d.warnedAt && d.warnedAt.seconds ? d.warnedAt.seconds * 1000 : 0;
+  var deadline = warnedAt ? warnedAt + graceH * 3600000 : 0;
+  if(lockUntil > now){ return { state: 'suspended', debt: debt, cap: cap, until: lockUntil }; }
+  if(debt < cap){ return { state: 'clear', debt: debt, cap: cap }; }
+  if(deadline && now < deadline){ return { state: 'warned', debt: debt, cap: cap, deadline: deadline }; }
+  return { state: 'blocked', debt: debt, cap: cap, deadline: deadline };
+}
+
+/* الغرامة بتتكتب مرة واحدة لكل واقعة، من تطبيق الفني نفسه، بعد ما المهلة تخلص */
+function writeFineOnce(key, d, fine){
+  var warnedAt = d.warnedAt && d.warnedAt.seconds ? d.warnedAt.seconds : 0;
+  if(!warnedAt || d.fineFor === warnedAt){ return Promise.resolve(); }
+  var debt = typeof d.debt === 'number' ? d.debt : 0;
+  var count = typeof d.warnCount === 'number' ? d.warnCount : 0;
+  var limit = cfgNum('unlockLimit', 3);
+  var lockDays = cfgNum('lockDays', 7);
+  var ts = firebase.firestore.FieldValue.serverTimestamp();
+  var upd = { debt: debt + fine, fineFor: warnedAt, finedAt: ts, updatedAt: ts };
+  /* تالت مرة: إيقاف أسبوع كامل، والدفع في نص الأسبوع مش بيرفعه */
+  if(count >= limit && !d.lockUntil){
+    upd.lockUntil = new Date(Date.now() + lockDays * 86400000);
+  }
+  var batch = fb.db.batch();
+  batch.set(fb.db.collection('ledger').doc(), {
+    type: 'fine', technicianUid: S.user.uid, amount: fine,
+    phoneKey: key, by: S.user.uid, reason: 'late_payment', at: ts
+  });
+  batch.update(fb.db.collection('phones').doc(key), upd);
+  return batch.commit().catch(function(){ return null; });
+}
+
 function showLockBanner(){
   var p = S.profile;
   var key = p && p.phoneKey;
   if(!key){ return; }
   fb.db.collection('phones').doc(key).get().then(function(snap){
     var d = snap.exists ? snap.data() : {};
-    var debt = typeof d.debt === 'number' ? d.debt : 0;
-    var cap = cfgNum('debtCap', 400);
-    var warnAt = cap * cfgNum('warnPercent', 80) / 100;
     var box = $('#lockBanner');
     if(!box){ return; }
-    /* مفيش عمولة مستحقة: مفيش تنبيه */
-    if(debt <= 0 || debt < warnAt){
+    var st = acctState(d);
+    var fine = cfgNum('fine', 200);
+    var lockDays = cfgNum('lockDays', 7);
+    if(st.state === 'clear'){
       box.hidden = true; box.innerHTML = ''; box.className = 'note err';
       return;
     }
     box.hidden = false;
-    var left = Math.max(0, cap - debt);
-    /* تنبيه قبل القفل: المبلغ اللي عليه وفاضل كام للحد */
-    if(debt < cap){
+    if(st.state === 'warned'){
+      var leftH = Math.max(1, Math.ceil((st.deadline - Date.now()) / 3600000));
       box.className = 'note warn';
-      box.innerHTML = '<b>تنبيه: رصيد العمولة قرّب من الحد</b><br>' +
-        'عليك ' + money(debt) + ' عمولة، وفاضل ' + money(left) + ' ويوصل الحد (' + money(cap) + ').<br>' +
-        'لما توصل الحد مش هتستلم شغل جديد لحد ما تسدد — والشغل اللي في إيدك بيكمل عادي.';
+      box.innerHTML = '<b>تنبيه: رصيد العمولة وصل الحد</b><br>' +
+        'عليك ' + money(st.debt) + ' عمولة، والحد ' + money(st.cap) + '.<br>' +
+        'فاضلك ' + leftH + ' ساعة تسدد فيها، والشغل شغال عادي.<br>' +
+        'لو عدّت المهلة من غير سداد، الشغل الجديد بيتوقف وبتتضاف غرامة ' + money(fine) + '.';
       return;
     }
+    if(st.state === 'suspended'){
+      box.className = 'note err';
+      box.innerHTML = '<b>حسابك موقوف مؤقتاً</b><br>' +
+        'عليك ' + money(st.debt) + ' عمولة، والحد ' + money(st.cap) + '.<br>' +
+        'الإيقاف ' + lockDays + ' أيام وبينتهي ' + new Date(st.until).toLocaleDateString('ar-EG') + '.<br>' +
+        'الدفع: كلّمنا على ' + CONFIG.PHONE_LOCAL + '، أو حوّل على نفس الرقم وابعتلنا صورة التحويل.';
+      return;
+    }
+    /* متأخر عن المهلة: الغرامة مرة واحدة، والشغل الجديد موقوف */
+    writeFineOnce(key, d, fine);
     box.className = 'note err';
-    box.innerHTML = '<b>حسابك مقفول مؤقتاً</b><br>' +
-      'عليك ' + money(debt) + ' عمولة، والحد ' + money(cap) + '.<br>' +
-      'مش هتستلم شغل جديد لحد ما تسدد. الشغل اللي بدأته بيكمل عادي.<br>' +
-      'الدفع: كلّمنا على ' + CONFIG.PHONE_LOCAL + '، أو حوّل على نفس الرقم وابعتلنا صورة التحويل.';
+    box.innerHTML = '<b>الشغل الجديد موقوف لحد ما تسدد</b><br>' +
+      'عليك ' + money(st.debt) + ' عمولة، والحد ' + money(st.cap) + '، والمهلة عدّت.<br>' +
+      'اتضافت غرامة ' + money(fine) + ' مرة واحدة.<br>' +
+      'الشغل اللي في إيدك بيكمل عادي. الدفع: كلّمنا على ' + CONFIG.PHONE_LOCAL + '.';
   }).catch(function(){});
 }
 
@@ -1384,13 +1431,17 @@ function recordCommission(id){
         type: 'commission', technicianUid: d.technicianUid, jobId: id,
         amount: comm, phoneKey: key, at: ts
       });
-      batch.update(fb.db.collection('phones').doc(key), {
+      /* مش قفل فوري: أول مرة يعدّي الحد بنديله تحذير بمهلة، والشغل بيكمل عادي */
+      var crossed = comm > 0 && debtNow + comm >= cap && !pd.warnedAt;
+      var phoneUpd = {
         freeUsed: freeUsed + 1, debt: debtNow + comm,
         lastJobId: id, lastCommission: comm, updatedAt: ts
-      });
-      if(comm > 0 && debtNow + comm >= cap){
-        batch.update(fb.db.collection('techs').doc(d.technicianUid), { locked: true });
+      };
+      if(crossed){
+        phoneUpd.warnedAt = ts;
+        phoneUpd.warnCount = (typeof pd.warnCount === 'number' ? pd.warnCount : 0) + 1;
       }
+      batch.update(fb.db.collection('phones').doc(key), phoneUpd);
       return batch.commit().then(function(){
         return { comm: comm, debt: debtNow + comm, key: key };
       });
