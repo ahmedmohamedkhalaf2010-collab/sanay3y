@@ -907,6 +907,29 @@ function extrasApproved(list){
   (list || []).forEach(function(e){ if(e.approvedBy){ t += Number(e.price) || 0; } });
   return t;
 }
+function addExtraLine(jobId, btn, form){
+  var name = String(form.querySelector('.exn').value || '').trim();
+  var price = Math.round(Number(String(form.querySelector('.exp').value || '').replace(/[^0-9]/g, '')));
+  if(name.length < 2){ toast('اكتب اسم القطعة.'); return; }
+  if(!price || price < 1){ toast('اكتب سعر القطعة.'); return; }
+  busy(btn, true, '…');
+  fb.db.collection('jobs').doc(jobId).collection('extras').add({
+    name: name.slice(0, 60), price: price, by: S.user.uid, approvedBy: '',
+    at: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){
+    toast('القطعة اتبعتت للزبون يواق عليها');
+    loadMine();
+  }).catch(function(){ busy(btn, false); toast('ما اتحفظتش.'); });
+}
+
+function approveExtra(jobId, lineId, btn){
+  busy(btn, true, '…');
+  fb.db.collection('jobs').doc(jobId).collection('extras').doc(lineId).update({
+    approvedBy: S.user.uid
+  }).then(function(){ toast('وافقت على القطعة'); loadCustJobs(); })
+    .catch(function(){ busy(btn, false); toast('ما اتحفظتش.'); });
+}
+
 function hydrateExtras(scope, jobId, price){
   var card = scope.querySelector('[data-job="' + jobId + '"]');
   if(!card) return;
@@ -928,6 +951,14 @@ function hydrateExtras(scope, jobId, price){
       '<p class="fhint" style="margin:6px 0 0">الشغل ' + money(Number(price) || 0) + ' + الإضافات المعتمدة ' + money(total) +
       ' = الإجمالي ' + money((Number(price) || 0) + total) + '</p></div>';
     card.insertAdjacentHTML('beforeend', html);
+    $$('[data-extra-ok]', card).forEach(function(btn){
+      if(btn.__bound) return;
+      btn.__bound = true;
+      btn.addEventListener('click', function(){
+        var v = btn.getAttribute('data-extra-ok').split('|');
+        approveExtra(v[0], v[1], btn);
+      });
+    });
   }).catch(function(){});
 }
 
@@ -1216,6 +1247,9 @@ function bindJobActions(scope){
         '<input class="exp" type="text" inputmode="numeric" placeholder="السعر" style="max-width:90px">' +
         '<button class="btn btn-gold btn-sm" type="button" data-extra-save="' + id + '">أضف</button>';
       (card.querySelector('.actions') || card).appendChild(form);
+      form.querySelector('[data-extra-save]').addEventListener('click', function(){
+        addExtraLine(id, form.querySelector('[data-extra-save]'), form);
+      });
     });
   });
   $$('[data-extra-save]', scope).forEach(function(b){
