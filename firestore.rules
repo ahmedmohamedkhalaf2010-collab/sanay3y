@@ -89,8 +89,8 @@ service cloud.firestore {
     function phoneIsMine() { return hasPhoneDoc() && phoneDoc().uid == me(); }
     function notSuspended() {
       return !hasPhoneDoc()
-        || !('suspendedUntil' in phoneDoc())
-        || request.time > phoneDoc().suspendedUntil;
+        || ((!('suspendedUntil' in phoneDoc()) || request.time > phoneDoc().suspendedUntil)
+            && (!('lockUntil' in phoneDoc()) || request.time > phoneDoc().lockUntil));
     }
     function isTech() {
       return hasProfile()
@@ -103,6 +103,22 @@ service cloud.firestore {
     /* الزبون اللي عليه غرامة إلغاء لسه ما دفعشها ميقدرش يحجز من جديد */
     function cancelFeeOwed() {
       return hasProfile() && myData().get('cancelFeeDue', 0) > 0;
+    }
+    /* الفني اللي عدّى الحد واستنى أكتر من المهلة، أو الموقوف، مينفعش يتعين على طلب.
+       بنقرا سجل الرقم بتاعه وقت التعيين نفسه — مش بنعتمد على الملف العام بس،
+       عشان محدش يقدر يعدّل الصفحة ويعيّن فني موقوف. */
+    function techPhoneOf(uid) {
+      let key = get(/databases/$(database)/documents/techs/$(uid)).data.get('phoneKey', '');
+      let path = /databases/$(database)/documents/phones/$(key);
+      return exists(path) ? get(path).data : null;
+    }
+    function techWorkAllowed(uid) {
+      let p = techPhoneOf(uid);
+      return p == null
+        || ((!('lockUntil' in p) || request.time > p.lockUntil)
+            && (p.get('debt', 0) < debtCap()
+                || !('warnedAt' in p)
+                || request.time <= p.warnedAt + duration.value(cfgNum('graceHours', 24), 'h')));
     }
     /* الزبون اللي عليه نزاع «مادفعش» لسه ما اتحلش ميقدرش يحجز */
     function disputeOwed() {
@@ -235,6 +251,7 @@ service cloud.firestore {
         && request.resource.data.technicianUid is string
         && request.resource.data.technicianUid.size() > 5
         && get(/databases/$(database)/documents/techs/$(request.resource.data.technicianUid)).data.status == 'active'
+        && techWorkAllowed(request.resource.data.technicianUid)
         && (request.resource.data.trade == 'general'
             || request.resource.data.trade in get(/databases/$(database)/documents/techs/$(request.resource.data.technicianUid)).data.trades)
         && existsAfter(/databases/$(database)/documents/slotLocks/$(request.resource.data.technicianUid + '_' + request.resource.data.slotId))
