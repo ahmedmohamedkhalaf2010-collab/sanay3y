@@ -262,6 +262,7 @@ var S = {
   contact: null,     /* users/{uid}/private/contact */
   tab: { technician:'feed', customer:'jobs' },
   maps: {},
+  live: {},          /* مستمعو التحديث الحيّ لكل لستة */
   dismissed: []      /* الطلبات اللي الفني تجاهلها (محلية على الجهاز) */
 };
 var DISMISS_KEY = 'sanay3y_dismissed';
@@ -355,8 +356,15 @@ function forgotPassword(){
     .catch(function(e){ errBox($('#authErr'), authMessage((e && e.code) || '', false)); });
 }
 
+function stopLive(){
+  Object.keys(S.live || {}).forEach(function(k){
+    try{ if(S.live[k]) S.live[k](); }catch(e){}
+    S.live[k] = null;
+  });
+}
 function signOut(){
   if(!fb.auth) return;
+  stopLive();
   fb.auth.signOut().then(function(){ location.reload(); });
 }
 
@@ -842,8 +850,10 @@ function loadFeed(){
   host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
   /* الزبون هو اللي بيختار الفني، فمفيش لستة طلبات هنا.
      اللي بيظهر للفني هو الشغل اللي اتعيّن له. */
-  fb.db.collection('jobs').where('technicianUid', '==', S.user.uid).limit(50).get()
-    .then(function(snap){
+  /* تحديث حيّ: أول ما الزبون يوافق على السعر، الشغل يتحرك عند الفني من غير ريفريش */
+  var q = fb.db.collection('jobs').where('technicianUid', '==', S.user.uid).limit(50);
+  if(S.live.feed){ try{ S.live.feed(); }catch(e){} }
+  S.live.feed = q.onSnapshot(function(snap){
       var rows = [];
       snap.forEach(function(doc){
         var d = doc.data();
@@ -867,8 +877,7 @@ function loadFeed(){
         host.innerHTML = full.map(function(r){ return jobCardTech(r, { accepted:true }); }).join('');
         bindJobActions(host);
       });
-    })
-    .catch(function(e){
+    }, function(e){
       var code = (e && e.code) || '';
       host.innerHTML = '<p class="empty">مش قادرين نجيب شغلك دلوقتي' + (code ? ' (' + esc(code) + ')' : '') + '.<br>' +
         '<button class="btn btn-ghost btn-sm" type="button" id="feedRetry" style="margin-top:12px">جرّب تاني</button></p>';
@@ -1170,8 +1179,10 @@ function jobCardCust(job){
 function loadCustJobs(){
   var host = $('#custJobsList');
   host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
-  fb.db.collection('jobs').where('customerUid', '==', S.user.uid).limit(50).get()
-    .then(function(snap){
+  /* تحديث حيّ: أول ما الفني يبعت السعر، الزبون يشوفه من غير ريفريش */
+  var q = fb.db.collection('jobs').where('customerUid', '==', S.user.uid).limit(50);
+  if(S.live.cust){ try{ S.live.cust(); }catch(e){} }
+  S.live.cust = q.onSnapshot(function(snap){
       var rows = [];
       snap.forEach(function(doc){ rows.push({ id: doc.id, d: doc.data() }); });
       rows.sort(function(a, b){
@@ -1213,8 +1224,7 @@ function loadCustJobs(){
           });
         });
       });
-    })
-    .catch(function(e){
+    }, function(e){
       host.innerHTML = '<p class="empty">مش قادرين نجيب طلباتك دلوقتي' + (e && e.code ? ' (' + esc(e.code) + ')' : '') + '.</p>';
     });
 }
