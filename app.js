@@ -64,7 +64,7 @@ var TRADES = [
   { id: 'plumber',     label: 'سباك' },
   { id: 'painter',     label: 'نقاش' },
   { id: 'appliances',  label: 'فني جميع الأجهزة الكهربائية بالمنزل' },
-  { id: 'metal',       label: 'المويتال' }
+  { id: 'metal',       label: 'الألوميتال' }
 ];
 var APPLIANCES = [
   { id: 'ac',         label: 'تكييف' },
