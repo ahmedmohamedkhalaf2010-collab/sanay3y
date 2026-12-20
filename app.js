@@ -1459,9 +1459,11 @@ function loadRequests(){
     snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() }); });
     /* القواعد على السيرفر هي اللي بتحدد مين يشوف الطلب (تخصصه ومنطقته)،
        فمش بنفلتر تاني في الواجهة — كان الفلتر بيمنع طلبات المفروض توصله */
+    var mine = (S.profile && S.profile.trades) || [];
     rows = rows.filter(function(r){
       var exp = r.d.expiresAt && r.d.expiresAt.seconds ? r.d.expiresAt.seconds * 1000 : 0;
       if(exp && exp < now) return false;
+      if(mine.length && r.d.trade && mine.indexOf(r.d.trade) < 0 && mine.indexOf(TRADE_LABEL[r.d.trade]) < 0) return false;
       return true;
     });
     if(!rows.length){ box.hidden = true; return; }
