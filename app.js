@@ -1049,8 +1049,14 @@ function addExtraLine(jobId, btn, form){
 
 function approveExtra(jobId, lineId, btn){
   busy(btn, true, '…');
-  fb.db.collection('jobs').doc(jobId).collection('extras').doc(lineId).update({
-    approvedBy: S.user.uid
+  var jobRef2 = fb.db.collection('jobs').doc(jobId);
+  var lineRef = jobRef2.collection('extras').doc(lineId);
+  return lineRef.get().then(function(sn){
+    var price = sn.exists ? (Number(sn.data().price) || 0) : 0;
+    return lineRef.update({ approvedBy: S.user.uid }).then(function(){
+      /* بنرفع سقف الطلب بمقدار السطر اللي الزبون وافق عليه */
+      return jobRef2.update({ extrasApproved: firebase.firestore.FieldValue.increment(price) }).catch(function(){});
+    });
   }).then(function(){ toast('وافقت على القطعة'); loadCustJobs(); })
     .catch(function(){ busy(btn, false); toast('ما اتحفظتش.'); });
 }
@@ -1443,7 +1449,11 @@ function bindJobActions(scope){
   $$('[data-finish]', scope).forEach(function(b){
     b.addEventListener('click', async function(){
       var id = b.getAttribute('data-finish');
-      var v = await askAmount('المبلغ النهائي اللي هتقبضه', 'مش أقل من ' + money(minPrice()) + '. الزبون بيسجل اللي دفعه، والاتنين لازم يتطابقوا.');
+      var jd = (S.mineRows || []).filter(function(r){ return r.id === id; })[0];
+      var capNow = jd ? ((Number(jd.d.price) || 0) + (Number(jd.d.extrasApproved) || 0)) : 0;
+      var hintFin = 'مش أقل من ' + money(minPrice()) + '. الزبون بيسجل اللي دفعه، والاتنين لازم يتطابقوا.'
+        + (capNow > 0 ? (' أقصى مبلغ وافق عليه الزبون ' + money(capNow) + '.') : '');
+      var v = await askAmount('المبلغ النهائي اللي هتقبضه', hintFin);
       if(v === null) return;
       if(v < minPrice()){ toast('أقل مبلغ مسموح ' + money(minPrice())); return; }
       busy(b, true, 'بنحفظ…');
@@ -2209,12 +2219,22 @@ function startJob(id){
 }
 function finishJob(id, amount){
   if(amount < minPrice()){ toast('المبلغ النهائي مش أقل من ' + money(minPrice())); return Promise.reject(new Error('low')); }
-  return jobRef(id).update({
-    status: 'done',
-    finalAmount: amount,
-    settled: false,
-    finalAt: firebase.firestore.FieldValue.serverTimestamp(),
-    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  /* سقف المبلغ النهائي = السعر اللي الزبون وافق عليه + الإضافات اللي وافق عليها.
+     أي زيادة عن كده محتاجة موافقة جديدة، مش رقم أكبر يتكتب. */
+  return jobRef(id).get().then(function(snap){
+    var d = (snap && snap.exists) ? snap.data() : {};
+    var cap = (Number(d.price) || 0) + (Number(d.extrasApproved) || 0);
+    if(cap > 0 && amount > cap){
+      toast('أقصى مبلغ الزبون وافق عليه ' + money(cap) + '. لو محتاج أكتر، ابعت طلب موافقة جديد.');
+      throw new Error('over');
+    }
+    return jobRef(id).update({
+      status: 'done',
+      finalAmount: amount,
+      settled: false,
+      finalAt: firebase.firestore.FieldValue.serverTimestamp(),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
   });
 }
 function approvePrice(id){
