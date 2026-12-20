@@ -1204,7 +1204,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
               <textarea id="rateComment" rows="3" maxlength="300" placeholder="مثال: جم في الميعاد اللي اخترته، والسعر كان زي ما اتفقنا."></textarea>
 
               <div class="frow">
-                <label class="flabel" for="rateOrder">رقم الطلب <span class="opt">(اختياري، لو معاك)</span></label>
+                <label class="flabel" for="rateOrder">رقم الطلب <span class="opt">(مطلوب)</span></label>
                 <input id="rateOrder" type="text" maxlength="40" placeholder="SN-XXXXXX">
               </div>
               <div class="frow">
@@ -2759,22 +2759,41 @@ var rateSending = false;
 $('#rateSend').addEventListener('click', function(){
   if(rateSending) return;
   if(!rateValue){ err(rateErr, 'اختار عدد النجوم الأول.'); starBtns[0].focus(); return; }
+  var orderId = clean($('#rateOrder').value).slice(0, 40);
+  if(!orderId){ err(rateErr, 'اكتب رقم الطلب اللي في رسالة التأكيد.'); $('#rateOrder').focus(); return; }
   var btn = $('#rateSend');
   rateSending = true;
-  setBusy(btn, true, 'بنبعت التقييم…');
+  setBusy(btn, true, 'بنتأكد من الطلب…');
   err(rateErr, '');
   var timeout = new Promise(function(_, reject){ setTimeout(function(){ reject(new Error('timeout')); }, 30000); });
   Promise.race([
     ensureFirebase().then(function(){
-      return fb.db.collection('ratings').add({
-        stars: rateValue,
-        comment: clean($('#rateComment').value).slice(0, 500),
-        name: clean($('#rateName').value).slice(0, 60),
-        phone: '',
-        order: clean($('#rateOrder').value).slice(0, 40),
-        svc: '',
-        status: 'new',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      if(!fb.auth.currentUser){ throw { code:'need-signin' }; }
+      return fb.db.collection('jobs').doc(orderId).get().then(function(snap){
+        if(!snap.exists){ throw { code:'no-order' }; }
+        var j = snap.data() || {};
+        if(j.customerUid !== fb.auth.currentUser.uid){ throw { code:'not-yours' }; }
+        if(j.status !== 'done'){ throw { code:'not-done' }; }
+        return fb.db.collection('ratings').add({
+          stars: rateValue,
+          comment: clean($('#rateComment').value).slice(0, 500),
+          name: clean($('#rateName').value).slice(0, 60) || (fb.auth.currentUser.email || ''),
+          phone: '',
+          order: orderId,
+          svc: j.service || '',
+          jobId: orderId,
+          technicianUid: j.technicianUid || '',
+          technicianName: j.technicianName || '',
+          customerUid: fb.auth.currentUser.uid,
+          status: 'new',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function(){
+          if(!j.technicianUid) return null;
+          return fb.db.collection('techs').doc(j.technicianUid).update({
+            ratingSum: firebase.firestore.FieldValue.increment(rateValue),
+            ratingCount: firebase.firestore.FieldValue.increment(1)
+          }).catch(function(){});
+        });
       });
     }),
     timeout
@@ -2787,8 +2806,12 @@ $('#rateSend').addEventListener('click', function(){
   }).catch(function(e){
     rateSending = false;
     setBusy(btn, false);
-    var msg = (e && e.code === 'permission-denied')
-      ? 'السيرفر رفض التقييم. كلّمنا على واتساب.'
+    var code = e && e.code;
+    var msg = (code === 'need-signin') ? 'سجّل دخول الأول من صفحة «حسابي»، وبعدها ارجع قيّم الزيارة.'
+      : (code === 'no-order') ? 'رقم الطلب مش موجود. راجع الرقم اللي في رسالة التأكيد.'
+      : (code === 'not-yours') ? 'الطلب ده مش بتاع حسابك — التقييم بيتكتب لصاحب الطلب بس.'
+      : (code === 'not-done') ? 'التقييم بعد ما الشغل يخلص.'
+      : (code === 'permission-denied') ? 'السيرفر رفض التقييم. كلّمنا على واتساب.'
       : 'التقييم ما اتبعتش. اتأكد من النت ودوس «ابعت التقييم» تاني.';
     err(rateErr, msg);
   });

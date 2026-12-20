@@ -674,8 +674,16 @@ service cloud.firestore {
         && request.resource.data.phone is string && request.resource.data.phone.size() < 25
         && request.resource.data.order is string && request.resource.data.order.size() < 40
         && request.resource.data.status == 'new'
-        && request.resource.data.createdAt == request.time;
-      /* الفني بيقرا تقييماته هو بس، والمالك بيقرا الكل */
+        && request.resource.data.createdAt == request.time
+        /* التقييم لطلب موجود، خلص، وبيتاع اللي بيكتب التقييم، وللفني اللي عمل الشغل */
+        && signedIn()
+        && request.resource.data.customerUid == me()
+        && request.resource.data.jobId == request.resource.data.order
+        && exists(/databases/$(database)/documents/jobs/$(request.resource.data.order))
+        && jobDoc(request.resource.data.order).customerUid == me()
+        && jobDoc(request.resource.data.order).status == 'done'
+        && request.resource.data.technicianUid == jobDoc(request.resource.data.order).technicianUid;
+      /* الفني بيقرا تقييماته بس، والمالك بيقرا الكل */
       allow read: if isAdmin() || (signedIn() && resource.data.get('technicianUid', '') == me());
       allow update, delete: if isAdmin();
     }
