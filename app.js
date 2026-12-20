@@ -3187,8 +3187,13 @@ function digitsLatin(text){
 }
 function chatPhoneIn(text){
   var t = digitsLatin(text);
-  if(/(?:\+?20|0020|0)?1[0125](?:[\s\-.()]{0,3}\d){8}/.test(t)){ return true; }
   if(/(واتس|وتساب|whats\s?app|whatsapp|wa\.me|تليجرام|telegram)/i.test(t)){ return true; }
+  var groups = t.match(/[+\d][\d\s\-.()]{6,}/g) || [];
+  for(var i = 0; i < groups.length; i++){
+    var g = groups[i].replace(/[^\d+]/g, '');
+    if(/^\+\d{10,14}$/.test(g)){ return true; }
+    if(/^0?1[0125]\d{8}$/.test(g)){ return true; }
+  }
   return false;
 }
 function chatUnderDeclare(text){
