@@ -2126,8 +2126,9 @@ $$('input[name="trade"]').forEach(function(input){
 });
 $$('input[name="appliance"]').forEach(function(input){
   input.addEventListener('change', function(){
+    var prevApp = state.appliance;
     state.appliance = input.value;
-    if(!problemTyped){ state.problem = ''; problemEl.value = ''; }
+    if(prevApp && prevApp !== state.appliance){ state.problem = ''; problemEl.value = ''; }
     err(flowErr, '');
     saveDraft();
   });
