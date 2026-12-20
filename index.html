@@ -1863,6 +1863,7 @@ function ensureFirebase(){
       fb.auth = firebase.auth ? firebase.auth() : null;
       fb.ready = true;
       if(fb.auth){ try{ fb.auth.getRedirectResult().catch(function(){}); }catch(e){} }
+      if(fb.auth){ fb.auth.onAuthStateChanged(function(u){ fb.user = u || null; }); }
       return fb;
     })
     .catch(function(e){ fbPromise = null; throw e; });
@@ -2545,21 +2546,20 @@ function techAvailKey(){
 }
 function techNote(msg){ var n = $('#techNote'); if(n) n.innerHTML = msg; }
 
-document.addEventListener('click', function(e){
-  var t = e.target;
-  while(t && t !== document){
-    if(t.id === 'btnAskOffers'){ askOffers(); return; }
-    t = t.parentNode;
-  }
-});
-
 /* ======================= طلب عروض ======================= */
 var offerUnsub = null;
 function askOffers(){
   var panel = document.getElementById('reqPanel');
   if(!panel) return;
-  if(window.__askBusy) return; window.__askBusy = true; setTimeout(function(){ window.__askBusy = false; }, 6000);
-  if(!fb.user){ panel.hidden = false; panel.innerHTML = '<p class="note err">سجّل دخول الأول عشان نبعت طلبك للصنايعية.</p>'; renderTechGate(); return; }
+  if(!fb.user){
+    ensureFirebase().then(function(){
+      if(fb.auth && fb.auth.currentUser){ fb.user = fb.auth.currentUser; window.__askBusy = false; askOffers(); return; }
+      panel.hidden = false; panel.innerHTML = '<p class="note err">سجّل دخول الأول عشان نبعت طلبك للصنايعية.</p>'; renderTechGate();
+    }).catch(function(){
+      panel.hidden = false; panel.innerHTML = '<p class="note err">مش قادرين نحمّل الصفحة دلوقتي. جرّب تاني.</p>';
+    });
+    return;
+  }
   var pin = { lat: state.lat, lng: state.lng };
   var near = nearestZone(pin);
   var trade = state.trade || '';
