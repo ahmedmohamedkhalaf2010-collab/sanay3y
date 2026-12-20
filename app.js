@@ -777,11 +777,14 @@ function bindPhotoInputs(){
     idp.addEventListener('change', function(){
       var f = idp.files && idp.files[0];
       if(!f) return;
-      toast('بنرفع البطاقة…');
-      uploadPhoto(f).then(function(url){
-        return saveTechPhoto('id', url).then(function(){
-          var prev = $('#tIdPrev'); if(prev){ prev.src = url; prev.style.display = 'block'; }
-          toast('البطاقة اتحفظت — الإدارة بس اللي بتشوفها');
+      toast('بنضغط البطاقة…');
+      compressToFit(f).then(function(r){
+        return fb.db.collection('users').doc(S.user.uid).collection('private').doc('id').set({
+          photoData: r.data, w: r.w, h: r.h, bytes: r.data.length,
+          at: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true }).then(function(){
+          var prev = $('#tIdPrev'); if(prev){ prev.style.display = 'none'; prev.removeAttribute('src'); }
+          toast('البطاقة اتحفظت — الإدارة بس اللي بتشوفها.');
         });
       }).catch(function(e){ toast((e && e.message) || 'ما اترفعتش.'); });
     });
@@ -815,7 +818,8 @@ function fillTechForm(){
   fb.db.collection('users').doc(S.user.uid).collection('private').doc('id').get().then(function(snap){
     var d = snap.exists ? snap.data() : {};
     var prev = $('#tIdPrev');
-    if(prev && d.idPhoto){ prev.src = d.idPhoto; prev.style.display = 'block'; }
+    /* الفني مش بيشوف بطاقته بعد الرفع — المالك بس */
+    if(prev){ prev.style.display = 'none'; prev.removeAttribute('src'); }
   }).catch(function(){});
   var p = S.profile || {};
   $('#tName').value = p.name || '';
@@ -1039,6 +1043,52 @@ function uploadPhoto(file){
     xhr.ontimeout = function(){ reject(new Error('الرفع خد وقت طويل.')); };
     xhr.send(fd);
   });
+}
+
+/* ضغط الصورة على الموبايل قبل ما تطلع من الجهاز.
+   البطاقة والإيصال بيتخزنوا جوه قاعدة البيانات في مستند المالك بس،
+   ومستند فايرستور حدّه ١ ميجا، فبنضغط لحد ما الحجم يبقى آمن. */
+function compressImage(file, maxDim, quality){
+  return new Promise(function(resolve, reject){
+    if(!file){ reject(new Error('nofile')); return; }
+    var reader = new FileReader();
+    reader.onerror = function(){ reject(new Error('ما قدرناش نقرا الصورة.')); };
+    reader.onload = function(){
+      var img = new Image();
+      img.onerror = function(){ reject(new Error('الصورة مش مقروءة.')); };
+      img.onload = function(){
+        try{
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          var scale = Math.min(1, maxDim / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          resolve({ data: cv.toDataURL('image/jpeg', quality), w: cw, h: ch });
+        }catch(e){ reject(new Error('الضغط فشل.')); }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* بنجرّب درجات ضغط لحد ما الصورة تبقى أصغر من الحد الآمن (٦٥٠ ألف حرف ≈ ٤٨٠ كيلو بايت) */
+function compressToFit(file){
+  var tries = [[1600, 0.72], [1400, 0.66], [1200, 0.6], [1000, 0.55], [900, 0.5]];
+  var LIMIT = 650000;
+  var i = 0;
+  function next(){
+    if(i >= tries.length){ return Promise.reject(new Error('الصورة كبيرة — جرّب صورة أوضح وأقرب.')); }
+    var t = tries[i++];
+    return compressImage(file, t[0], t[1]).then(function(r){
+      if(r.data.length <= LIMIT){ return r; }
+      return next();
+    });
+  }
+  return next();
 }
 
 /* حفظ السيلفي في ملف الفني (بيظهر للزبون)، والبطاقة في مكان المالك بس */
@@ -1604,7 +1654,7 @@ function loadOwnerPending(){
         fb.db.collection('users').doc(r.id).collection('private').doc('id').get().catch(function(){ return null; })
       ]).then(function(res){
         var photo = res[0] && res[0].exists ? (res[0].data().photo || '') : '';
-        var idp = res[1] && res[1].exists ? (res[1].data().idPhoto || '') : '';
+        var idp = res[1] && res[1].exists ? (res[1].data().photoData || '') : '';
         if(box){
           box.innerHTML = (photo ? '<img src="' + esc(photo) + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px;margin-inline-end:8px">' : '<span class="badge err">مفيش سيلفي</span>') +
             (idp ? '<a class="btn btn-ghost btn-sm" href="' + esc(idp) + '" target="_blank" rel="noopener">بطاقة الرقم القومي</a>' : '<span class="badge err">مفيش بطاقة</span>');
@@ -1770,14 +1820,19 @@ function bindCashClaim(){
     fb.db.collection('phones').doc(key).get().then(function(ph){
       var owed = ph.exists && typeof ph.data().debt === 'number' ? ph.data().debt : 0;
       if(owed <= 0){ throw new Error('nothing_owed'); }
-      return uploadPhoto(f).then(function(url){
+      return compressToFit(f).then(function(r){
         return fb.db.collection('cashClaims').add({
           technicianUid: S.user.uid,
           phoneKey: key,
           amount: owed,
-          screenshot: url,
           status: 'pending',
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function(ref){
+          /* الصورة في مستند تاني، المالك بس اللي يقراه */
+          return ref.collection('private').doc('shot').set({
+            data: r.data, w: r.w, h: r.h, bytes: r.data.length,
+            at: firebase.firestore.FieldValue.serverTimestamp()
+          }).then(function(){ return ref.id; });
         });
       });
     }).then(function(){
@@ -1804,9 +1859,22 @@ function loadOwnerCash(){
       var phone = (r.d.phoneKey || '').length === 10 ? ('0' + r.d.phoneKey) : (r.d.phoneKey || '');
       return '<article class="job" data-cash="' + esc(r.id) + '"><header><bdi dir="ltr">' + esc(phone) + '</bdi>' +
         '<span class="badge open">' + money(r.d.amount || 0) + '</span></header>' +
-        '<dl><div><dt>الصورة</dt><dd><a href="' + esc(r.d.screenshot || '') + '" target="_blank" rel="noopener">افتح إيصال التحويل</a></dd></div></dl>' +
+        '<dl><div><dt>الصورة</dt><dd><span data-shotbox="' + esc(r.id) + '">بيحمّل…</span></dd></div></dl>' +
         '<div class="actions"><button class="btn btn-green btn-sm" type="button" data-cashok="' + esc(r.id) + '">استلمت — صفّر الرصيد</button></div></article>';
     }).join('');
+    /* صورة الإيصال بتتجاب من مستندها المقفول على المالك */
+    rows.forEach(function(r){
+      fb.db.collection('cashClaims').doc(r.id).collection('private').doc('shot').get().then(function(sn){
+        var box = host.querySelector('[data-shotbox="' + r.id + '"]');
+        if(!box) return;
+        if(sn.exists && sn.data().data){
+          box.innerHTML = '<a href="' + esc(sn.data().data) + '" target="_blank" rel="noopener"><img src="' + esc(sn.data().data) + '" alt="" style="width:88px;height:88px;object-fit:cover;border-radius:8px"></a>';
+        } else { box.textContent = 'الصورة مش متاحة'; }
+      }).catch(function(){
+        var box = host.querySelector('[data-shotbox="' + r.id + '"]');
+        if(box) box.textContent = 'الصورة مش متاحة';
+      });
+    });
     $$('[data-cashok]', host).forEach(function(b){
       b.addEventListener('click', function(){
         var id = b.getAttribute('data-cashok');
