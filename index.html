@@ -2687,7 +2687,6 @@ function pickOfferTech(btn){
 function loadTechs(){
   var host = $('#flowTech');
   if(!host) return;
-  if(!fb.db){ try{ ensureFirebase().then(function(){ loadTechs(); }).catch(function(){}); }catch(e){} return; }
   state.tech = null;
   host.innerHTML = '<p class="flabel">اختار الصنايعي</p>' +
     '<div class="reqpaths">' +
@@ -2781,6 +2780,8 @@ function loadTechs(){
           line = 'في صنايعية في تخصصك ومنطقتك، بس مش فاضيين في الميعاد ده. ارجع خطوة واختار ميعاد تاني.';
         } else if(why.far > 0 && why.slot === 0 && why.app === 0){
           line = 'في صنايعية في تخصصك، بس مكانهم بعيد عنك. جرّب تغيّر المنطقة أو كلّمنا على واتساب.';
+        } else if(why.busy > 0 && why.trade === 0 && why.app === 0 && why.far === 0){
+          line = 'في صنايعي بيشتغل الشغل ده، بس مش فاضي في الميعاد اللي اختارته. ارجع خطوة واختار ميعاد تاني — غالباً هتلاقيه فاضي.';
         } else if(why.trade === 0 && why.app === 0 && why.slot === 0 && why.far === 0){
           line = 'مفيش صنايعي مسجل في التخصص ده لسه. كلّمنا على واتساب ونشوف مين يقدر يخدمك.';
         } else {
@@ -3062,8 +3063,21 @@ $('#rateSend').addEventListener('click', function(){
   Promise.race([
     ensureFirebase().then(function(){
       if(!fb.auth.currentUser){ throw { code:'need-signin' }; }
-      return fb.db.collection('jobs').doc(orderId).get().then(function(snap){
-        if(!snap.exists){ throw { code:'no-order' }; }
+      var loadJob;
+      if(/^SN-/i.test(orderId)){
+        loadJob = fb.db.collection('jobs').where('customerUid', '==', fb.auth.currentUser.uid).get().then(function(s){
+          var hit = null, tail = orderId.slice(3).toUpperCase();
+          s.forEach(function(d){ if(String(d.id).slice(-6).toUpperCase() === tail){ hit = d; } });
+          if(!hit){ throw { code:'no-order' }; }
+          return hit;
+        });
+      } else {
+        loadJob = fb.db.collection('jobs').doc(orderId).get().then(function(snap){
+          if(!snap.exists){ throw { code:'no-order' }; }
+          return snap;
+        });
+      }
+      return loadJob.then(function(snap){
         var j = snap.data() || {};
         if(j.customerUid !== fb.auth.currentUser.uid){ throw { code:'not-yours' }; }
         if(j.status !== 'done'){ throw { code:'not-done' }; }
