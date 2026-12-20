@@ -2116,6 +2116,7 @@ $$('input[name="trade"]').forEach(function(input){
   input.addEventListener('change', function(){
     state.trade = input.value;
     state.svc = TRADE_LABEL[state.trade] || '';
+    if(!problemTyped){ state.problem = ''; var pe = document.getElementById('problem'); if(pe){ pe.value = ''; } }
     if(state.trade !== 'appliances'){ state.appliance = ''; }
     var box = $('#applianceBox');
     if(box){ box.hidden = state.trade !== 'appliances'; }
@@ -2126,6 +2127,7 @@ $$('input[name="trade"]').forEach(function(input){
 $$('input[name="appliance"]').forEach(function(input){
   input.addEventListener('change', function(){
     state.appliance = input.value;
+    if(!problemTyped){ state.problem = ''; problemEl.value = ''; }
     err(flowErr, '');
     saveDraft();
   });
@@ -2133,7 +2135,8 @@ $$('input[name="appliance"]').forEach(function(input){
 
 /* المشكلة */
 var problemEl = $('#problem');
-problemEl.addEventListener('input', function(){ state.problem = problemEl.value; saveDraft(); });
+var problemTyped = false;
+problemEl.addEventListener('input', function(){ problemTyped = true; state.problem = problemEl.value; saveDraft(); });
 $$('#quickChips .chip').forEach(function(chip){
   chip.addEventListener('click', function(){
     var add = chip.getAttribute('data-add');

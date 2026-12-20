@@ -417,6 +417,7 @@ function saveTech(){
 
   if(name.length < 2){ errBox(box, 'اكتب اسمك.'); $('#tName').focus(); return; }
   if(phone.length < 10){ errBox(box, 'اكتب رقم موبايل صح.'); $('#tPhone').focus(); return; }
+  if(chatPhoneIn(name) || chatPhoneIn(area)){ errBox(box, 'الأرقام وبيانات التواصل مش بتتكتب في الاسم أو العنوان. رقمك ليه خانته، والاتفاق على صنايعي.'); return; }
   if(!trades.length){ errBox(box, 'اختار نوع شغل واحد على الأقل.'); return; }
   if(!Object.keys(avail).length){ errBox(box, 'اختار موعد واحد على الأقل من المواعيد اللي بتشتغل فيها.'); return; }
   if(!pin){ errBox(box, 'حدد مكانك على الخريطة — المسافة بتتحسب منه.'); return; }
@@ -532,6 +533,7 @@ function saveCust(){
 
   if(name.length < 2){ errBox(box, 'اكتب اسمك.'); $('#cName').focus(); return; }
   if(phone.length < 10){ errBox(box, 'اكتب رقم موبايل صح.'); $('#cPhone').focus(); return; }
+  if(chatPhoneIn(name) || chatPhoneIn(addr)){ errBox(box, 'الأرقام وبيانات التواصل مش بتتكتب في الاسم أو العنوان. رقمك ليه خانته، والاتفاق على صنايعي.'); return; }
   if(!pin){ errBox(box, 'حدد مكانك على الخريطة.'); return; }
 
   var zone = nearestZone(pin);
@@ -1112,10 +1114,12 @@ function jobCardTech(job, opts){
     var agreed = chatPriceAgreed(d);
     if(agreed && d.customerPhone){
       contact += '<div><dt>اتصل بالزبون</dt><dd><a class="btn btn-gold btn-sm" href="tel:' + esc(d.customerPhone) + '">اتصل بالزبون · ' + esc(d.customerPhone) + '</a></dd></div>';
+      if(d.address){ contact += '<div><dt>العنوان</dt><dd>' + esc(d.address) + '</dd></div>'; }
     } else {
       contact += '<div><dt>رقم الزبون</dt><dd>بيتفتح بعد ما يتفق السعر. كلّم الزبون من «الرسايل».</dd></div>';
+      var near = (dist !== null ? (esc(d.area || d.zone || 'المنطقة مش متحددة') + ' · ' + km(dist) + ' كم منك') : esc(d.area || d.zone || '—'));
+      contact += '<div><dt>المنطقة</dt><dd>' + near + '</dd></div>';
     }
-    if(d.address){ contact += '<div><dt>العنوان</dt><dd>' + esc(d.address) + '</dd></div>'; }
   }
   var actions = '';
   if(opts.accepted){
