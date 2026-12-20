@@ -332,12 +332,17 @@ function signInGoogle(){
   ensureFirebase().then(function(){
     var provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt:'select_account' });
-    return fb.auth.signInWithPopup(provider).catch(function(e){
+    var pop = fb.auth.signInWithPopup(provider).catch(function(e){
       var code = (e && e.code) || '';
-      if(code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/cancelled-popup-request'){
-        return fb.auth.signInWithRedirect(provider);
-      }
+      var fallback = ['auth/popup-blocked','auth/popup-closed-by-user','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request','auth/web-storage-unsupported','auth/internal-error','auth/network-request-failed','auth/unauthorized-domain'];
+      if(fallback.indexOf(code) >= 0){ return fb.auth.signInWithRedirect(provider); }
       throw e;
+    });
+    /* لو البوب اتقفل ومارجعش حاجة، بنحوّل للتحويل بدل ما نفضل ساكتين */
+    var slow = new Promise(function(res){ setTimeout(function(){ res('slow'); }, 6000); });
+    return Promise.race([pop, slow]).then(function(v){
+      if(v === 'slow'){ return fb.auth.signInWithRedirect(provider); }
+      return v;
     });
   }).then(function(){
     busy(btn, false);
