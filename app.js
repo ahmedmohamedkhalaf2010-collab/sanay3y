@@ -3085,8 +3085,23 @@ function chatBlockedWord(text){
       continue;
     }
     if(tokens.indexOf(w) >= 0) return words[i];
-    /* كلمة طويلة متقسمة بحروف متباعدة: ك ل ب */
     if(w.length >= 4 && compact.indexOf(w) >= 0) return words[i];
+  }
+  /* حروف متباعدة: «ك ل ب» أو «ي ا ك ل ب» — بنجمع الحروف المفردة اللي ورا بعض
+     وبنقارنها بالكلمة نفسها، عشان ميلخبطش في كلمات عادية زي «تيسير». */
+  var i2 = 0;
+  while(i2 < tokens.length){
+    if(tokens[i2].length === 1){
+      var acc = '', j2 = i2;
+      while(j2 < tokens.length && tokens[j2].length === 1 && acc.length < 14){ acc += tokens[j2]; j2++; }
+      if(acc.length >= 2){
+        for(var k2 = 0; k2 < words.length; k2++){
+          var w2 = normAr(words[k2]).replace(/ /g, '');
+          if(w2.length >= 3 && acc.indexOf(w2) >= 0) return words[k2];
+        }
+      }
+      i2 = j2;
+    } else { i2++; }
   }
   return null;
 }
