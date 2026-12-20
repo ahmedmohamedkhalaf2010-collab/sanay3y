@@ -1529,7 +1529,7 @@ function loadRequests(){
             price: v,
             at: firebase.firestore.FieldValue.serverTimestamp()
           }).then(function(){ toast('عرضك وصل للزبون'); loadRequests(); })
-            .catch(function(e){ busy(b, false); toast('العرض ما اتبعتش' + (e && e.code === 'permission-denied' ? ' — الطلب مش في منطقتك' : '') + '.'); });
+            .catch(function(e){ busy(b, false); var c = (e && e.code) || ''; var why = c === 'permission-denied' ? ' — السيرفر رفض العرض. اتأكد إن حسابك مفعّل وإن رقمك مسجّل عندنا.' : (c === 'unavailable' ? ' — النت فصل. جرّب تاني.' : ''); toast('العرض ما اتبعتش' + why + '.'); });
         });
       });
     });
@@ -2448,7 +2448,9 @@ function jobCardCust(job){
   if(st === 'open'){
     hint = '<p class="note warn" style="margin:10px 0 0">الطلب لسه من غير فني. ارجع للصفحة الرئيسية واحجز من جديد واختار الفني.</p>';
   } else if(st === 'cancelled'){
-    hint = '<p class="note" style="margin:10px 0 0">الطلب اتلغى' + (d.cancelReason ? ': ' + esc(d.cancelReason) : '.') + '</p>';
+    var cr = String(d.cancelReason || '').trim();
+    if(!/[A-Za-z\u0600-\u06FF]/.test(cr)){ cr = ''; }
+    hint = '<p class="note" style="margin:10px 0 0">الطلب اتلغى' + (cr ? ': ' + esc(cr) : '.') + '</p>';
   } else if(st === 'done'){
     hint = '<p class="note ok" style="margin:10px 0 0">الشغل خلص. لو حصلت مشكلة، عندك فورم الشكوى تحت في الصفحة الرئيسية.</p>';
   }
@@ -2576,6 +2578,8 @@ function loadCustJobs(){
           var id = b.getAttribute('data-cancel');
           var why = await askText('تلغي الطلب؟', 'لو فني قبل الطلب، كلّمه الأول. اكتب سبب الإلغاء.', 'سبب الإلغاء');
           if(why === null) return;
+          why = String(why).trim();
+          if(!/[A-Za-z\u0600-\u06FF]/.test(why)){ why = 'إلغاء من الزبون'; }
           busy(b, true, 'بنلغي…');
           fb.db.collection('jobs').doc(id).update({
             status: 'cancelled',
