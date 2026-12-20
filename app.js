@@ -647,6 +647,32 @@ function startLiveWatch(jobId, techUid, customerUid){
   return true;
 }
 
+/* لو الفني قفل الصفحة ورجع، الإرسال بيرجع لوحده طالما هو في الطريق.
+   من غير ده كان الموقع بيقف وهو مش حاسس. */
+var liveResumeTimer = null;
+function resumeLiveWriter(){
+  if(!S.user || !S.profile || S.profile.role !== 'technician') return;
+  fb.db.collection('jobs').where('technicianUid', '==', S.user.uid).limit(50).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(doc){ rows.push({ id: doc.id, d: doc.data() }); });
+    var live = rows.filter(function(r){
+      return r.d && r.d.onTheWay && (r.d.status === 'approved' || r.d.status === 'in_progress');
+    });
+    if(!live.length){
+      if(LIVE.watchId != null) stopLiveWatch(true);
+      return;
+    }
+    var j = live[0];
+    if(LIVE.jobId !== j.id) startLiveWatch(j.id, S.user.uid, j.d.customerUid || '');
+  }).catch(function(){});
+}
+function startLiveResume(){
+  if(liveResumeTimer) return;
+  liveResumeTimer = setInterval(resumeLiveWriter, 60000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) resumeLiveWriter(); });
+  resumeLiveWriter();
+}
+
 /* الفني: بنشغّل الإرسال لو عنده شغل هو في الطريقه، وبوقف لو مفيش */
 function syncTechLive(rows){
   var live = (rows || []).filter(function(r){
@@ -759,6 +785,7 @@ function route(){
     showOnly('vTech');
     $('#who').textContent = S.profile.name || '';
     renderTechShell();
+    startLiveResume();
   } else {
     showOnly('vCust');
     $('#who').textContent = S.profile.name || '';
