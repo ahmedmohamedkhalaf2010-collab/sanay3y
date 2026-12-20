@@ -1,7 +1,7 @@
 /* صنايعي — service worker بسيط: بيخلي التطبيق يفتح من غير نت،
    وبيحدّث نفسه في الخلفية لما النت يرجع. مش بيلمس أي طلب لـ Firebase
    ولا Cloudinary ولا أي API — دول لازم يروحوا للشبكة على طول. */
-var CACHE = 'sanay3y-v1';
+var CACHE = 'sanay3y-v2';
 var SHELL = [
   './',
   './index.html',
@@ -53,16 +53,16 @@ self.addEventListener('fetch', function(e){
     return;
   }
   /* ملفات ثابتة: المحفوظ الأول، وبنحدّثه في الخلفية */
+  /* ملفات التطبيق: الشبكة الأول عشان الموقع مايفضلش على نسخة قديمة، والمحفوظ بس لو النت فصل */
   e.respondWith(
-    caches.match(req).then(function(hit){
-      var net = fetch(req).then(function(res){
-        if(res && res.status === 200){
-          var copy = res.clone();
-          caches.open(CACHE).then(function(c){ c.put(req, copy); });
-        }
-        return res;
-      }).catch(function(){ return hit; });
-      return hit || net;
+    fetch(req).then(function(res){
+      if(res && res.status === 200){
+        var copy = res.clone();
+        caches.open(CACHE).then(function(c){ c.put(req, copy); });
+      }
+      return res;
+    }).catch(function(){
+      return caches.match(req);
     })
   );
 });
