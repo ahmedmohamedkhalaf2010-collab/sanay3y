@@ -2184,15 +2184,16 @@ function buildTimes(){
      اللي الفني بيوافق عليه في أجندته (مثال: sun_pm) */
   function isoOf(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function mk(prefix, d, period, pLabel){
-    var v = prefix + ' ' + dLabel(d) + '، ' + pLabel;
-    return { v: v, label: prefix + '، ' + dLabel(d) + '، ' + pLabel, date: isoOf(d), period: period };
+    var lead = prefix ? (prefix + '، ') : '';
+    var v = lead + dLabel(d) + '، ' + pLabel;
+    return { v: v, label: v, date: isoOf(d), period: period };
   }
   /* الميعاد: النهاردة + ٧ أيام قدام، تلات فترات في اليوم.
      النهاردة بس بنشيل الفترات اللي عدّت. */
   var DAYS_AHEAD = 7;
   for(var di = 0; di <= DAYS_AHEAD; di++){
     var dd = new Date(today.getTime() + di * 86400000);
-    var pre = di === 0 ? 'النهاردة' : (di === 1 ? 'بكرة' : AR_DAYS[dd.getDay()]);
+    var pre = di === 0 ? 'النهاردة' : (di === 1 ? 'بكرة' : '');
     if(di === 0){
       if(h < 19){ opts.push(mk(pre, dd, 'pm', 'بعد العصر')); }
       if(h < 22){ opts.push(mk(pre, dd, 'eve', 'بالليل')); }
