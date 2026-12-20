@@ -1863,6 +1863,7 @@ function ensureFirebase(){
       fb.auth = firebase.auth ? firebase.auth() : null;
       fb.ready = true;
       if(fb.auth){ try{ fb.auth.getRedirectResult().catch(function(){}); }catch(e){} }
+      if(fb.auth){ fb.auth.onAuthStateChanged(function(u){ fb.user = u || null; }); }
       return fb;
     })
     .catch(function(e){ fbPromise = null; throw e; });
@@ -2550,7 +2551,7 @@ var offerUnsub = null;
 function askOffers(){
   var panel = document.getElementById('reqPanel');
   if(!panel) return;
-  if(!fb.user){ techNote('سجّل دخول الأول عشان نبعت طلبك للصنايعية.'); renderTechGate(); return; }
+  if(!fb.user){ panel.hidden = false; panel.innerHTML = '<p class="note err">سجّل دخول الأول عشان نبعت طلبك للصنايعية.</p>'; renderTechGate(); return; }
   var pin = { lat: state.lat, lng: state.lng };
   var near = nearestZone(pin);
   var trade = state.trade || '';
