@@ -2687,6 +2687,7 @@ function pickOfferTech(btn){
 function loadTechs(){
   var host = $('#flowTech');
   if(!host) return;
+  if(!fb.db){ try{ ensureFirebase().then(function(){ loadTechs(); }).catch(function(){}); }catch(e){} return; }
   state.tech = null;
   host.innerHTML = '<p class="flabel">اختار الصنايعي</p>' +
     '<div class="reqpaths">' +
