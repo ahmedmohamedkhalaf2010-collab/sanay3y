@@ -3171,6 +3171,35 @@ function openChat(jobId){
 }
 /* رقم موبايل مصري أو كلام عن واتساب: بنحذّر ومش بنمنع —
    الزبون ممكن يحتاج يقول كود العمارة، والفني ممكن يقول إنه واقف بره. */
+/* فلتر الرسايل: الأرقام العادية مسموحة (سعر، ميعاد، «الشغل ٤٠٠ جنيه»).
+   الممنوع حاجتين: رقم تليفون، والطلب اللي بيقول للطرف التاني يكتب سعر أقل. */
+function digitsLatin(text){
+  return String(text == null ? '' : text)
+    .replace(/[٠-٩]/g, function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
+    .replace(/[۰-۹]/g, function(d){ return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); });
+}
+function chatPhoneIn(text){
+  var t = digitsLatin(text);
+  if(/(?:\+?20|0020|0)?1[0125](?:[\s\-.()]{0,3}\d){8}/.test(t)){ return true; }
+  var runs = t.match(/\d(?:[\s\-.()]{0,2}\d){7,}/g);
+  if(runs && runs.length){ return true; }
+  if(/(واتس|وتساب|whats\s?app|whatsapp|wa\.me|تليجرام|telegram)/i.test(t)){ return true; }
+  return false;
+}
+function chatUnderDeclare(text){
+  var t = digitsLatin(text).toLowerCase()
+    .replace(/[أإآٱ]/g, 'ا').replace(/[ىیي]/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ').trim();
+  if(!t){ return null; }
+  if(/(اكتب|سجل|سجّل|قول|خلي|حط|بلغ|ذكر)\s+(?:\S+\s+){0,2}(اقل|قليل|كذا|اقل من)/.test(t)){ return 'lower'; }
+  if(/(اكتب|سجل|سجّل|قول|خلي|حط)\s+(?:\S+\s+){0,2}\d{2,}/.test(t)){ return 'number'; }
+  if(/(السعر|المبلغ|الرقم)\s+(?:\S+\s+){0,2}(اقل|ينزل|يقل|قليل)/.test(t)){ return 'lower'; }
+  if(/(اكتب|سجل|سجّل|قول|خلي|حط|بلغ|ذكر)\s+(?:\S+\s+){0,4}بكذا/.test(t)){ return 'placeholder'; }
+  if(/(بره الموقع|برا الموقع|خارج الموقع|من غير الموقع|من ورا الموقع)/.test(t)){ return 'outside'; }
+  if(/(الباقي|الفرق|الزياده)\s+(?:\S+\s+){0,2}(كاش|في ايدك|بره|برا)/.test(t)){ return 'cash'; }
+  if(/(متبلغش|متقولش|متبلغ|متذكرش|مش هيتبلغ)/.test(t)){ return 'hide'; }
+  return null;
+}
 function looksLikeContact(text){
   var t = String(text == null ? '' : text);
   var latin = t.replace(/[٠-٩]/g, function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
@@ -3213,6 +3242,14 @@ function sendChat(){
   var text = String(inp.value || '').replace(/\s+/g, ' ').trim();
   if(!text) return;
   if(text.length > 600){ toast('الرسالة طويلة — اختصرها في ٦٠٠ حرف.'); return; }
+  if(chatPhoneIn(text)){
+    errBox($('#chatErr'), 'مفيش أرقام تليفون في الرسايل. رقمك ورقم الطرف التاني مش بيتنقلوا من هنا — الاتفاق والضمان على صنايعي.');
+    return;
+  }
+  if(chatUnderDeclare(text)){
+    errBox($('#chatErr'), 'الرسالة دي بتطلب تسجيل سعر أقل، وده مش مسموح. السعر اللي بيتسجل هو اللي بيتدفع واللي بيرجعلك لو حصلت مشكلة.');
+    return;
+  }
   var bad = chatBlockedWord(text);
   if(bad){
     errBox($('#chatErr'), 'الرسالة فيها كلمة مش مسموحة في صنايعي. اكتبها بطريقة محترمة.');
