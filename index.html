@@ -1869,9 +1869,6 @@ function ensureFirebase(){
   return fbPromise;
 }
 
-/* املأ حالة المستخدم من الجلسة المحفوظة أول ما الصفحة تفتح */
-try{ ensureFirebase().then(function(){ if(fb.auth){ fb.auth.onAuthStateChanged(function(u){ fb.user = u || null; }); } }).catch(function(){}); }catch(e){}
-
 var leafletPromise = null;
 function ensureLeaflet(){
   if(window.L) return Promise.resolve(window.L);
@@ -2548,12 +2545,21 @@ function techAvailKey(){
 }
 function techNote(msg){ var n = $('#techNote'); if(n) n.innerHTML = msg; }
 
+document.addEventListener('click', function(e){
+  var t = e.target;
+  while(t && t !== document){
+    if(t.id === 'btnAskOffers'){ askOffers(); return; }
+    t = t.parentNode;
+  }
+});
+
 /* ======================= طلب عروض ======================= */
 var offerUnsub = null;
 function askOffers(){
   var panel = document.getElementById('reqPanel');
   if(!panel) return;
-  if(!fb.user){ techNote('سجّل دخول الأول عشان نبعت طلبك للصنايعية.'); renderTechGate(); return; }
+  if(window.__askBusy) return; window.__askBusy = true; setTimeout(function(){ window.__askBusy = false; }, 6000);
+  if(!fb.user){ panel.hidden = false; panel.innerHTML = '<p class="note err">سجّل دخول الأول عشان نبعت طلبك للصنايعية.</p>'; renderTechGate(); return; }
   var pin = { lat: state.lat, lng: state.lng };
   var near = nearestZone(pin);
   var trade = state.trade || '';
