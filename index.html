@@ -2684,6 +2684,10 @@ function pickOfferTech(btn){
   if(sb && !sb.hidden){ try{ sb.scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(e){} }
 }
 
+/* مسجّل أخطاء البوت: أي خطأ بيتسجّل بنصّه وبيتعرض للمستخدم بجملة واحدة */
+window.__bootErr = window.__bootErr || '';
+try{ window.addEventListener('error', function(e){ window.__bootErr += (e.message||'') + ' @' + String(e.filename||'').split('/').pop() + ':' + (e.lineno||'') + ' | '; }); }catch(e){}
+
 function loadTechs(){
   var host = $('#flowTech');
   if(!host) return;
