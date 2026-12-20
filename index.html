@@ -2432,7 +2432,7 @@ function loadTechs(){
       var list = $('#techList');
       if(!list) return;
       if(!rows.length){
-        list.innerHTML = '<p class="empty">مفيش صنايعي فاضي في الميعاد ده دلوقتي.<br><small>ارجع خطوة واختار ميعاد تاني، أو كلّمنا على ' + CONFIG.PHONE_LOCAL + '.</small></p>';
+        list.innerHTML = '<p class="empty">مفيش صنايعي فاضي في الميعاد ده دلوقتي.<br><small>ارجع خطوة واختار ميعاد تاني، أو كلّمنا على واتساب.</small></p>';
         return;
       }
       list.innerHTML = rows.map(techRow).join('');
@@ -2618,7 +2618,7 @@ function submitBooking(){
       techNote('الصنايعي اللي اخترته بقى مش فاضي في الميعاد ده — حد حجزه قبلك بلحظات. اللستة اتحدّثت، اختار غيره أو غيّر الميعاد.');
       return;
     }
-    if(code === 'permission-denied'){ msg = 'السيرفر رفض الطلب. كلّمنا على ' + CONFIG.PHONE_LOCAL + '.'; }
+    if(code === 'permission-denied'){ msg = 'السيرفر رفض الطلب. كلّمنا على واتساب.'; }
     else if(e && e.message === 'timeout'){ msg = 'الطلب خد وقت طويل والنت شكله ضعيف. دوس «ابعت الطلب» تاني، وكل حاجة كتبتها موجودة.'; }
     else { msg = 'الطلب ما اتبعتش. اتأكد من النت ودوس «ابعت الطلب» تاني — كل اللي كتبته لسه موجود.'; }
     err(flowErr, msg);
@@ -2721,7 +2721,7 @@ $('#rateSend').addEventListener('click', function(){
     rateSending = false;
     setBusy(btn, false);
     var msg = (e && e.code === 'permission-denied')
-      ? 'السيرفر رفض التقييم. كلّمنا على ' + CONFIG.PHONE_LOCAL + '.'
+      ? 'السيرفر رفض التقييم. كلّمنا على واتساب.'
       : 'التقييم ما اتبعتش. اتأكد من النت ودوس «ابعت التقييم» تاني.';
     err(rateErr, msg);
   });
@@ -2803,7 +2803,7 @@ $('#dogSend').addEventListener('click', function(){
     dogSending = false;
     setBusy(btn, false);
     var msg = (e && e.code === 'permission-denied')
-      ? 'السيرفر رفض البلاغ. كلّمنا على ' + CONFIG.PHONE_LOCAL + '.'
+      ? 'السيرفر رفض البلاغ. كلّمنا على واتساب.'
       : 'البلاغ ما اتبعتش. اتأكد من النت ودوس «ابعت البلاغ» تاني.';
     err(box, msg);
   });
@@ -2954,11 +2954,11 @@ $('#cmpSend').addEventListener('click', function(e){
     err(box, '');
     var ok = $('#cmpOk');
     ok.hidden = false;
-    ok.textContent = 'وصلتنا الشكوى، وهنراجعها ونتواصل معاك على ' + CONFIG.PHONE_LOCAL + '.';
+    ok.textContent = 'وصلتنا الشكوى، وهنراجعها ونتواصل معاك على واتساب.';
   }).catch(function(){
     cmpSending = false;
     setBusy(btn, false);
-    err(box, 'الشكوى ما اتبعتتش. جرّب تاني، أو كلّمنا على ' + CONFIG.PHONE_LOCAL + '.');
+    err(box, 'الشكوى ما اتبعتتش. جرّب تاني، أو كلّمنا على واتساب.');
   });
 });
 
@@ -2980,8 +2980,8 @@ function authErrMsg(code){
     'auth/network-request-failed': 'النت شكله ضعيف. جرّب تاني.',
     'auth/popup-blocked': 'المتصفح قفل نافذة جوجل. جرّب تاني.',
     'auth/popup-closed-by-user': 'قفلت نافذة جوجل قبل ما تخلص.',
-    'auth/operation-not-allowed': 'الدخول ده مش متفعّل دلوقتي. كلّمنا على ' + CONFIG.PHONE_LOCAL + '.',
-    'auth/unauthorized-domain': 'الدومين مش متسجل في فايربيز. كلّمنا على ' + CONFIG.PHONE_LOCAL + '.'
+    'auth/operation-not-allowed': 'الدخول ده مش متفعّل دلوقتي. كلّمنا على واتساب.',
+    'auth/unauthorized-domain': 'الدومين مش متسجل في فايربيز. كلّمنا على واتساب.'
   };
   return m[code] || ('الدخول ما كملش' + (code ? ' (' + code + ')' : '') + '. جرّب تاني.');
 }
