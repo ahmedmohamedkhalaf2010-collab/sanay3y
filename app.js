@@ -474,6 +474,9 @@ function saveTech(){
       return fb.db.collection('techs').doc(uid).set({
         name: name.slice(0, 60),
         trades: trades,
+        /* الأجهزة اللي بيصلّحها لازم تتنقل للنسخة العامة كمان —
+           من غيرها الزبون بيشوف «فني جميع الأجهزة» ومش بيعرف إنه ضيّق اختياره */
+        appliances: doc.appliances,
         lat: pin.lat,
         lng: pin.lng,
         radiusKm: radius,
@@ -1026,7 +1029,9 @@ function fillTechForm(){
   }).catch(function(){});
   var p = S.profile || {};
   $('#tName').value = p.name || '';
-  $('#tPhone').value = (S.contact && S.contact.phone) || '';
+  /* لو المستند الخاص مش موجود، بناخد الرقم من الملف العام — عشان الفني
+     ميتفاجئش بخانة فاضية ويمنع الحفظ من غير ما يفهم ليه */
+  $('#tPhone').value = (S.contact && S.contact.phone) || (S.profile && S.profile.phone) || '';
   $('#tArea').value = p.area || '';
   var radius = p.radiusKm || CONFIG.DEFAULT_RADIUS;
   $('#tRadius').value = radius;
