@@ -2734,6 +2734,7 @@ function pickOfferTech(btn){
   };
   var price = Number(btn.getAttribute('data-price')) || 0;
   state.offerPrice = price;
+  state.pickUid = state.tech.uid;
   err(flowErr, '');
   techNote('اخترت ' + esc(state.tech.name) + (price ? (' — عرضه ' + money(price)) : '') + '. دوس «ابعت الطلب» والطلب هيوصله على طول.');
   /* خلاص اختار — بنوقف متابعة العروض */
@@ -2754,7 +2755,8 @@ function loadTechs(){
   var host = $('#flowTech');
   if(!host) return;
   if(!fb.db){ try{ ensureFirebase().then(function(){ loadTechs(); }).catch(function(){}); }catch(e){} return; }
-  state.tech = null;
+  /* الاختيار بيفضل موجود: لو الزبون اختار عرض أو صنايعي، رجوعه للخطوة ٥ مش بيمسحه */
+  if(!state.pickUid){ state.tech = null; }
   host.innerHTML = '<p class="flabel">اختار الصنايعي</p>' +
     '<div class="reqpaths">' +
       '<button type="button" class="btn btn-gold btn-block" id="btnAskOffers">طلب عروض</button>' +
@@ -3055,6 +3057,7 @@ function submitBooking(){
     clearDraft();
     try{ localStorage.removeItem('sanay3yReq'); }catch(e){}
     state.requestId = '';
+    state.pickUid = ''; state.offerPrice = 0;
     showSuccess(ref.id);
   }).catch(function(e){
     submitting = false;
@@ -3093,7 +3096,7 @@ $('#okAgain').addEventListener('click', function(){
   setBusy(flowSubmit, false);
   state = { svc:'', problem:'', area:'', addr:'', when:'', payment:'', name:'', phone:'',
             lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, photos:[], videos:[],
-            date:'', period:'', tech:null };
+            date:'', period:'', tech:null, pickUid:'', offerPrice:0 };
   $$('input[name="svc"], input[name="when"], input[name="pay"]').forEach(function(i){ i.checked = false; });
   problemEl.value = ''; $('#addr').value = ''; $('#area').value = '';
   $('#cname').value = ''; $('#cphone').value = '';
