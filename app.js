@@ -2091,8 +2091,8 @@ function recordCommission(id){
       var ts = firebase.firestore.FieldValue.serverTimestamp();
       var debtNow = typeof pd.debt === 'number' ? pd.debt : 0;
       var cap = cfgNum('debtCap', 400);
+      var jobFirst = jobRef(id).update({ commission: comm, commissionAt: ts });
       var batch = fb.db.batch();
-      batch.update(jobRef(id), { commission: comm, commissionAt: ts });
       batch.set(fb.db.collection('ledger').doc(), {
         type: 'commission', technicianUid: d.technicianUid, jobId: id,
         amount: comm, phoneKey: key, at: ts
@@ -2108,7 +2108,9 @@ function recordCommission(id){
         phoneUpd.warnCount = (typeof pd.warnCount === 'number' ? pd.warnCount : 0) + 1;
       }
       batch.update(fb.db.collection('phones').doc(key), phoneUpd);
-      return batch.commit().then(function(){
+      return jobFirst.then(function(){
+        return batch.commit();
+      }).then(function(){
         return { comm: comm, debt: debtNow + comm, key: key };
       });
     });
