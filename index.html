@@ -2687,6 +2687,7 @@ function pickOfferTech(btn){
 function loadTechs(){
   var host = $('#flowTech');
   if(!host) return;
+  if(!fb.db){ try{ ensureFirebase().then(function(){ loadTechs(); }).catch(function(){}); }catch(e){} return; }
   state.tech = null;
   host.innerHTML = '<p class="flabel">اختار الصنايعي</p>' +
     '<div class="reqpaths">' +
@@ -2700,7 +2701,7 @@ function loadTechs(){
     '</div>' +
     '<p class="fhint" id="techNote"></p>';
   /* لو الزبون عمل ريفريش: الطلب اللي بعته لسه شغال، بنرجّع لوحة العروض */
-  if(state.requestId && !window.__offerPoll){
+  if(state.requestId && !window.__offerPoll && fb.db){
     var rp = document.getElementById('reqPanel');
     if(rp){
       fb.db.collection('requests').doc(state.requestId).get().then(function(sn){
