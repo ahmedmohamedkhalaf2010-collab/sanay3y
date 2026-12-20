@@ -157,14 +157,28 @@
         <div class="field">
           <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">صورتك (إجباري قبل التفعيل)</span>
           <p class="hint" style="margin-top:0">صورة واضحة لوشك. الزبون بيشوفها وهو بيختار الفني.</p>
-          <input type="file" id="tSelfie" accept="image/*" style="min-height:auto">
+          <label class="filepick" for="tSelfie" style="display:flex;align-items:center;gap:10px;border:1px dashed rgba(201,168,106,.5);border-radius:12px;padding:12px;cursor:pointer;background:rgba(255,255,255,.02)">
+            <span style="font-size:1.1rem">📷</span>
+            <span style="display:flex;flex-direction:column;gap:2px">
+              <b style="font-size:.92rem">اختار صورة السيلفي</b>
+              <small id="tSelfieName" style="color:var(--muted);font-size:.8rem">مفيش صورة مختارة</small>
+            </span>
+          </label>
+          <input type="file" id="tSelfie" accept="image/*" class="sr-only">
           <img id="tSelfiePrev" alt="" style="display:none;width:96px;height:96px;object-fit:cover;border-radius:12px;margin-top:8px">
         </div>
 
         <div class="field">
           <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">بطاقة الرقم القومي (إجباري قبل التفعيل)</span>
           <p class="hint" style="margin-top:0">بتشوفها الإدارة بس — عشان نتأكد إن الاسم والوش واحد. مش بتظهر لأي زبون.</p>
-          <input type="file" id="tIdPhoto" accept="image/*" style="min-height:auto">
+          <label class="filepick" for="tIdPhoto" style="display:flex;align-items:center;gap:10px;border:1px dashed rgba(201,168,106,.5);border-radius:12px;padding:12px;cursor:pointer;background:rgba(255,255,255,.02)">
+            <span style="font-size:1.1rem">🪪</span>
+            <span style="display:flex;flex-direction:column;gap:2px">
+              <b style="font-size:.92rem">اختار صورة البطاقة</b>
+              <small id="tIdName" style="color:var(--muted);font-size:.8rem">مفيش صورة مختارة</small>
+            </span>
+          </label>
+          <input type="file" id="tIdPhoto" accept="image/*" class="sr-only">
           <img id="tIdPrev" alt="" style="display:none;width:96px;height:96px;object-fit:cover;border-radius:12px;margin-top:8px">
         </div>
 
@@ -343,7 +357,7 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 <script src="install.js" defer></script>
 </body>
 </html>

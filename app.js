@@ -759,6 +759,7 @@ function bindPhotoInputs(){
     selfie.addEventListener('change', function(){
       var f = selfie.files && selfie.files[0];
       if(!f) return;
+      var nmS = $('#tSelfieName'); if(nmS){ nmS.textContent = f.name + ' · ' + Math.max(1, Math.round(f.size / 1024)) + ' كيلو'; }
       toast('بنرفع الصورة…');
       uploadPhoto(f).then(function(url){
         return saveTechPhoto('selfie', url).then(function(){
@@ -777,6 +778,7 @@ function bindPhotoInputs(){
     idp.addEventListener('change', function(){
       var f = idp.files && idp.files[0];
       if(!f) return;
+      var nmI = $('#tIdName'); if(nmI){ nmI.textContent = f.name + ' · ' + Math.max(1, Math.round(f.size / 1024)) + ' كيلو'; }
       toast('بنضغط البطاقة…');
       compressToFit(f).then(function(r){
         return fb.db.collection('users').doc(S.user.uid).collection('private').doc('id').set({
@@ -1815,6 +1817,7 @@ function bindCashClaim(){
     if(!f) return;
     var key = (S.profile && S.profile.phoneKey) || '';
     if(!key){ toast('سجّل رقمك في «بياناتي» الأول.'); return; }
+    b.textContent = f.name + ' — بنرفع…';
     busy(b, true, 'بنرفع الصورة…');
     /* المبلغ بيتقري من سجل الرقم نفسه — نفس الرقم اللي المالك بيصفّره */
     fb.db.collection('phones').doc(key).get().then(function(ph){
