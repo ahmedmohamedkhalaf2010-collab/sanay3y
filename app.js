@@ -926,8 +926,13 @@ function jobCardTech(job, opts){
     var step = '';
     var extraBtn = (st === 'approved' || st === 'in_progress')
       ? '<button class="btn btn-ghost btn-sm" type="button" data-extra-add="' + job.id + '">أضف قطعة</button>' : '';
-    if(st === 'accepted'){ step = '<button class="btn btn-gold btn-sm" type="button" data-quote="' + job.id + '">ابعت السعر</button>'; }
-    else if(st === 'quoted'){ step = '<span class="badge open">مستني موافقة الزبون على ' + money(d.price || 0) + '</span>'; }
+    var qUsed = Number(d.quoteCount) || 0;
+    if(st === 'accepted'){
+      step = qUsed >= 3
+        ? '<span class="badge err">٣ محاولات سعر — مستني المالك</span>'
+        : '<button class="btn btn-gold btn-sm" type="button" data-quote="' + job.id + '">ابعت السعر' + (qUsed > 0 ? ' (محاولة ' + ar(qUsed + 1) + ' من ٣)' : '') + '</button>';
+    }
+    else if(st === 'quoted'){ step = '<span class="badge open">مستني موافقة الزبون على ' + money(d.price || 0) + (qUsed ? ' (محاولة ' + ar(qUsed) + ' من ٣)' : '') + '</span>'; }
     else if(st === 'approved' && !job.d.advancePaid){ step = '<span class="badge">مستني المقدّم من الزبون</span>'; }
     else if(st === 'approved' && !job.d.onTheWay){ step = '<button class="btn btn-gold btn-sm" type="button" data-way="' + job.id + '">أنا في الطريق</button>'; }
     else if(st === 'approved'){ step = '<button class="btn btn-green btn-sm" type="button" data-start="' + job.id + '">ابدأ الشغل</button>'; }
@@ -935,9 +940,11 @@ function jobCardTech(job, opts){
     else if(st === 'done' && !d.settled && !d.disputed){ step = '<button class="btn btn-red btn-sm" type="button" data-unpaid="' + job.id + '">الزبون مادفعش</button>'; }
     else if(st === 'done' && d.disputed){ step = '<span class="badge err">نزاع مفتوح — مستني المالك</span>'; }
     else if(st === 'done'){ step = d.settled ? '<span class="badge done">اتقفل واتحسب</span>' : '<span class="badge open">مستني الزبون يأكد المبلغ</span>'; }
+    var advBtn = (Number(d.advancePaid) > 0 && !d.advanceReceivedByTech && (st === 'approved' || st === 'in_progress'))
+      ? '<button class="btn btn-ghost btn-sm" type="button" data-advance-ok="' + job.id + '">استلمت المقدّم</button>' : '';
     actions = '<div class="actions">' +
       '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + d.lat + ',' + d.lng + '">الموقع</a>' +
-      step + (extraBtn || '') + '</div>';
+      step + advBtn + (extraBtn || '') + '</div>';
   } else if(opts.actions){
     actions = '<div class="actions">' +
       '<button class="btn btn-green" type="button" data-accept="' + job.id + '">اقبل الطلب</button>' +
@@ -1464,6 +1471,13 @@ function bindJobActions(scope){
           if(!err || (err.message !== 'over' && err.message !== 'low')) toast('ما كملش.'); });
     });
   });
+  $$('[data-advance-ok]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      busy(b, true, '…');
+      markAdvanceReceived(b.getAttribute('data-advance-ok')).then(function(){ toast('اتسجل إنك استلمت المقدّم'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
   $$('[data-approve]', scope).forEach(function(b){
     b.addEventListener('click', function(){
       busy(b, true, '…');
@@ -1572,7 +1586,7 @@ function custTabs(){
   show($('#paneOwner'), t === 'owner');
   if(t === 'jobs'){ loadCustJobs(); }
   if(t === 'profile'){ fillCustForm(); }
-  if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); loadOwnerJobs(); loadOwnerUnconfirmed(); loadOwnerBalances(); loadOwnerCash(); bindOwnerGateReset(); }
+  if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); loadOwnerJobs(); loadOwnerUnconfirmed(); loadOwnerAdvanceMismatch(); loadOwnerBalances(); loadOwnerCash(); bindOwnerGateReset(); }
 }
 
 /* لوحة المالك: طلبات الإلغاء اللي محتاجة قرار */
@@ -1798,33 +1812,57 @@ function loadOwnerUnconfirmed(){
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الطلبات دلوقتي.</p>'; });
 }
 
+/* الزبون سجل مقدّم والفني ما أكدش استلامه: الفلوس مش واضحة، والمالك بيسأل الطرفين. */
+function loadOwnerAdvanceMismatch(){
+  var host = $('#ownerAdvanceMismatch');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('jobs').limit(300).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){
+      var x = d.data();
+      if((Number(x.advancePaid) || 0) > 0 && !x.advanceReceivedByTech){ rows.push({ id: d.id, d: x }); }
+    });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش مقدّمات مفتوحة — كل مقدّم اتسجل، الفني أكد استلامه.</p>'; return; }
+    host.innerHTML = rows.map(function(r){
+      var d = r.d;
+      return '<article class="job"><header><b>' + esc(d.service || 'صيانة') + '</b>' +
+        '<span class="badge err">الفني مأكدش الاستلام</span><span class="meta">' + esc(d.when || '') + '</span></header>' +
+        '<dl>' +
+          '<div><dt>الفني</dt><dd>' + esc(d.technicianName || '—') + '</dd></div>' +
+          '<div><dt>الزبون</dt><dd>' + esc(d.customerName || '—') + '</dd></div>' +
+          '<div><dt>المقدّم اللي الزبون سجله</dt><dd>' + ar(Number(d.advancePaid) || 0) + ' جنيه</dd></div>' +
+          '<div><dt>حالة الطلب</dt><dd>' + esc(d.status || '—') + '</dd></div>' +
+        '</dl></article>';
+    }).join('');
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الطلبات دلوقتي.</p>'; });
+}
+
 /* المالك بيقفل طلب الزبون مأكدش تسويته. القفل والعمولة بيتكتبوا باسمه هو. */
 function ownerCloseJob(id, btn){
   if(!S.user) return;
   busy(btn, true, 'بنقفل…');
   var ref = fb.db.collection('jobs').doc(id);
+  var jobData = null;
   ref.get().then(function(snap){
     if(!snap.exists) throw new Error('gone');
     var d = snap.data();
     if(d.settled === true) throw new Error('already');
     var amt = typeof d.finalAmount === 'number' ? d.finalAmount : (typeof d.price === 'number' ? d.price : 0);
-    var comm = typeof d.commission === 'number' ? d.commission : 0;
-    var batch = fb.db.batch();
-    batch.update(ref, {
-      settled: true, paidAmount: amt, paidBy: S.user.uid,
+    /* اللي الزبون سجله بيفضل زي ما هو — لو دفع أقل، الرقم بيفضل أقل */
+    var paid = typeof d.paidAmount === 'number' ? d.paidAmount : amt;
+    jobData = d;
+    return ref.update({
+      settled: true, paidAmount: paid, paidBy: S.user.uid,
       ownerClosedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-    if(comm > 0 && d.technicianUid){
-      batch.set(fb.db.collection('ledger').doc(), {
-        type: 'commission', technicianUid: d.technicianUid, jobId: id,
-        amount: comm, by: S.user.uid, at: firebase.firestore.FieldValue.serverTimestamp()
-      });
-    }
-    return batch.commit();
+  }).then(function(){
+    /* الطلب اللي المالك بيقفله لسه شغل الفني — العمولة بتتحسب بنفس المعادلة */
+    return applyCommission(id, jobData, S.user.uid);
   }).then(function(){
     busy(btn, false);
     toast('اتقفلت — التسوية اتسجلت باسمك.');
-    loadOwnerUnconfirmed();
+    loadOwnerUnconfirmed(); loadOwnerAdvanceMismatch();
   }).catch(function(e){
     busy(btn, false);
     toast(e && e.message === 'already' ? 'الطلب متقفل خلاص.' : 'ما اتحفظتش.');
@@ -2204,14 +2242,40 @@ function readAmt(){
   return n;
 }
 
+/* التسعير: ٣ محاولات بالكتير في الطلب الواحد، وبعدها الطلب بيستنى المالك.
+   ولما الزبون يرفض السعر، الميعاد بيتفك، فالفني يقدر يحجزه حد تاني. */
 function quoteJob(id, price){
   if(price < minPrice()){ toast('أقل سعر مسموح ' + money(minPrice())); return Promise.reject(new Error('low')); }
-  return jobRef(id).update({
-    status: 'quoted',
-    price: price,
-    priceAt: firebase.firestore.FieldValue.serverTimestamp(),
-    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  var ts = firebase.firestore.FieldValue.serverTimestamp();
+  return jobRef(id).get().then(function(snap){
+    var d = (snap && snap.exists) ? snap.data() : {};
+    var used = Number(d.quoteCount) || 0;
+    if(used >= 3){ toast('وصلت ٣ محاولات سعر في الطلب ده — الطلب اتحول للمالك.'); throw new Error('cap'); }
+    var slotId = d.slotId || '';
+    var lockRef = slotId ? fb.db.collection('slotLocks').doc(S.user.uid + '_' + slotId) : null;
+    var lockStep = Promise.resolve();
+    if(lockRef){
+      lockStep = lockRef.get().then(function(l){
+        if(l.exists && l.data().uid !== S.user.uid){ toast('الميعاد ده اتحجز لحد تاني — اختار ميعاد من الأجندة.'); throw new Error('slot_taken'); }
+        if(l.exists){ return; }
+        return lockRef.set({ uid: S.user.uid, slotId: slotId, lockKey: S.user.uid + '_' + slotId, jobId: id, createdAt: ts });
+      });
+    }
+    return lockStep.then(function(){
+      return jobRef(id).update({
+        status: 'quoted',
+        price: price,
+        quoteCount: used + 1,
+        priceAt: ts,
+        updatedAt: ts
+      });
+    });
   });
+}
+/* الفني بيأكد إنه استلم المقدّم. الرقم نفسه بيفضل رقم الزبون — مفيش حد بيمسح رقم حد. */
+function markAdvanceReceived(id){
+  var ts = firebase.firestore.FieldValue.serverTimestamp();
+  return jobRef(id).update({ advanceReceivedByTech: true, advanceReceivedAt: ts, updatedAt: ts });
 }
 function startJob(id){
   return jobRef(id).update({
@@ -2249,11 +2313,15 @@ function approvePrice(id){
   });
 }
 function rejectPrice(id){
+  var row = custRow(id);
   return jobRef(id).update({
     status: 'accepted',
     price: 0,
     priceAt: firebase.firestore.FieldValue.serverTimestamp(),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){
+    /* السعر اترفض: ميعاد الفني بيتفك فوراً بدل ما يفضل محجوز على طلب واقف */
+    return releaseSlotLock(row);
   });
 }
 /* قفل الميعاد بيتفتح تاني أول ما الشغل يتقفل أو يتلغي.
@@ -2285,11 +2353,11 @@ function confirmPaid(id, amount, finalAmount){
 
 /* العمولة: نسبة من المبلغ النهائي بحد أدنى، وأول شغلانات مجانية على الرقم */
 function recordCommission(id){
-  var job = null;
-  for(var i = 0; i < (S.custRows || []).length; i++){ if(S.custRows[i].id === id){ job = S.custRows[i]; } }
-  if(!job){ return Promise.resolve(); }
-  var d = job.d;
-  if(!d.technicianUid || d.commission != null){ return Promise.resolve(); }
+  return applyCommission(id, custRow(id), S.user && S.user.uid);
+}
+/* معادلة العمولة واحدة، بتتنادى من الزبون ومن المالك — من غير ما رقم يضيع */
+function applyCommission(id, d, byUid){
+  if(!d || !d.technicianUid || d.commission != null){ return Promise.resolve(null); }
   /* العمولة على سعر الشغل بس — الإضافات بتتاخد بسعرها من غير عمولة */
   var amount = (typeof d.price === 'number' && d.price > 0) ? d.price : (d.finalAmount || 0);
   var freeJobs = cfgNum('freeJobs', 3);
@@ -2307,10 +2375,12 @@ function recordCommission(id){
       var cap = cfgNum('debtCap', 400);
       var jobFirst = jobRef(id).update({ commission: comm, commissionAt: ts });
       var batch = fb.db.batch();
-      batch.set(fb.db.collection('ledger').doc(), {
+      var entry = {
         type: 'commission', technicianUid: d.technicianUid, jobId: id,
         amount: comm, phoneKey: key, at: ts
-      });
+      };
+      if(byUid){ entry.by = byUid; }
+      batch.set(fb.db.collection('ledger').doc(), entry);
       /* مش قفل فوري: أول مرة يعدّي الحد بنديله تحذير بمهلة، والشغل بيكمل عادي */
       var crossed = comm > 0 && debtNow + comm >= cap && !pd.warnedAt;
       var phoneUpd = {
