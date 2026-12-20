@@ -2710,13 +2710,17 @@ function loadTechs(){
     /* الاستعادة بتشتغل بعد ما Firebase يجهز، مش بتتسكيبّر لو لسه ماجهزش */
     ensureFirebase().then(function(){
       var restore = function(){
+        window.__restoreLog = window.__restoreLog || [];
         var rp = document.getElementById('reqPanel');
-        if(!rp || !fb.db || !state.requestId || window.__offerPoll){ return; }
+        var rec = { t: Date.now(), hasReq: !!state.requestId, hasDb: !!fb.db, hasPanel: !!rp, polling: !!window.__offerPoll, res: 'pending' };
+        window.__restoreLog.push(rec);
+        if(window.__restoreLog.length > 40){ window.__restoreLog.shift(); }
+        if(!rp || !fb.db || !state.requestId || window.__offerPoll){ rec.res = 'skip'; return; }
         fb.db.collection('requests').doc(state.requestId).get().then(function(sn){
-          if(window.__offerPoll) return;
-          if(sn.exists && sn.data().status === 'open'){ rp.hidden = false; show(document.getElementById('selfBox'), false); watchOffers(state.requestId); }
-          else { try{ localStorage.removeItem('sanay3yReq'); }catch(e){} state.requestId = ''; }
-        }).catch(function(e){ window.__bootErr = (window.__bootErr || '') + 'restore:' + String(e && (e.code || e.message) || 'unknown') + ' req:' + state.requestId + ' | '; });
+          if(window.__offerPoll){ rec.res = 'already-watching'; return; }
+          if(sn.exists && sn.data().status === 'open'){ rec.res = 'opened'; rp.hidden = false; show(document.getElementById('selfBox'), false); watchOffers(state.requestId); }
+          else { rec.res = sn.exists ? ('closed:' + (sn.data().status || '?')) : 'missing'; try{ localStorage.removeItem('sanay3yReq'); }catch(e){} state.requestId = ''; }
+        }).catch(function(e){ rec.res = 'err:' + String(e && (e.code || e.message) || 'unknown'); window.__bootErr = (window.__bootErr || '') + 'restore:' + rec.res + ' req:' + state.requestId + ' | '; });
       };
       restore();
       var delays = [600, 900, 1300, 1800, 2500, 3000, 3500, 4000, 4500];
