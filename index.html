@@ -1961,6 +1961,7 @@ function saveDraft(){
         when: state.when, date: state.date, period: state.period,
         payment: state.payment, name: state.name, phone: state.phone,
         lat: state.lat, lng: state.lng, zone: state.zone, distanceKm: state.distanceKm,
+        addrAuto: !!state.addrAuto,
         photos: state.photos.filter(function(p){ return p.remote; }).map(function(p){ return p.remote; }),
         videos: state.videos.filter(function(p){ return p.remote; }).map(function(p){ return p.remote; })
       };
@@ -3997,6 +3998,8 @@ function applyDraft(d){
   state.problem = d.problem || '';
   state.area = d.area || '';
   state.addr = d.addr || '';
+  /* العنوان اللي جه من الدبوس بيفضل «تلقائي» بعد الرجوع، واللي كتبه الزبون بإيده بيفضل ملكه */
+  state.addrAuto = (d.addrAuto === true);
   state.when = d.when || '';
   state.date = d.date || '';
   state.period = d.period || '';
