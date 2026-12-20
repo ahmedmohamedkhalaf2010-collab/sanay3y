@@ -1641,6 +1641,7 @@ var TRADE_LABEL = {
   appliances: 'فني جميع الأجهزة الكهربائية بالمنزل',
   metal: 'المويتال'
 };
+var ALL_APPLIANCES = ['ac','fridge','washer','screen','heater','oven','microwave','freezer','dishwasher'];
 var APPLIANCE_LABEL = {
   ac: 'تكييف', fridge: 'تلاجة', washer: 'غسالة', screen: 'شاشة',
   heater: 'سخان', oven: 'فرن', microwave: 'ميكروويف',
@@ -2071,6 +2072,9 @@ function techTradeInfo(t){
       if(apps.indexOf(tr) < 0){ apps.push(tr); }
     } else if(trades.indexOf(tr) < 0){ trades.push(tr); }
   });
+  /* «فني جميع الأجهزة» من غير ما يحدد أجهزة = بيغطي كل الأجهزة.
+     لو حدد أجهزة بنفسه، التحديد بيمنعه من الباقي. */
+  if(trades.indexOf('appliances') >= 0 && !apps.length){ apps = ALL_APPLIANCES.slice(); }
   return { trades: trades, appliances: apps };
 }
 
@@ -2696,6 +2700,7 @@ function loadTechs(){
       var busy = {};
       res[1].forEach(function(d){ var x = d.data(); busy[x.techUid || x.uid] = 1; });
       var rows = [];
+      var why = { trade: 0, app: 0, slot: 0, far: 0, busy: 0 };
       res[0].forEach(function(doc){
         var t = doc.data();
         if((t.status || 'active') !== 'active') return;
@@ -2708,15 +2713,15 @@ function loadTechs(){
         if(lockUntilV > Date.now()) return;
         if(debtV >= capV && warnedAtV && Date.now() > warnedAtV + graceH * 3600000) return;
         var info = techTradeInfo(t);
-        if(!trade || info.trades.indexOf(trade) < 0) return;
-        /* لو الطلب جهاز، الفني لازم يكون مأكد إنه بيصلّح الجهاز ده */
-        if(appType && info.appliances.indexOf(appType) < 0) return;
-        if(!t.avail || !t.avail[availKey]) return;
-        if(typeof t.lat !== 'number' || typeof t.lng !== 'number') return;
+        if(!trade || info.trades.indexOf(trade) < 0){ why.trade++; return; }
+        /* لو الطلب جهاز، الفني لازم يغطي الجهاز ده — و«جميع الأجهزة» من غير تحديد بيغطي الكل */
+        if(appType && info.appliances.indexOf(appType) < 0){ why.app++; return; }
+        if(!t.avail || !t.avail[availKey]){ why.slot++; return; }
+        if(typeof t.lat !== 'number' || typeof t.lng !== 'number'){ why.far++; return; }
         var dist = (typeof state.lat === 'number' && typeof state.lng === 'number')
           ? distanceKm(pin, { lat: t.lat, lng: t.lng }) : 0;
-        if(typeof state.lat === 'number' && dist > (t.radiusKm || 20)) return;
-        if(busy[doc.id]) return;
+        if(typeof state.lat === 'number' && dist > (t.radiusKm || 20)){ why.far++; return; }
+        if(busy[doc.id]){ why.busy++; return; }
         rows.push({ id: doc.id, t: t, dist: dist });
       });
       rows.sort(function(a, b){
@@ -2728,7 +2733,21 @@ function loadTechs(){
       var list = $('#techList');
       if(!list) return;
       if(!rows.length){
-        list.innerHTML = '<p class="empty">مفيش صنايعي فاضي في الميعاد ده دلوقتي.<br><small>ارجع خطوة واختار ميعاد تاني، أو كلّمنا على واتساب.</small></p>';
+        /* الرسالة لازم تقول السبب الحقيقي — «مفيش صنايعي» مش صح لو السبب ميعاد أو جهاز */
+        var line;
+        if(!trade){ line = 'اختار نوع الشغل الأول عشان نوريك الصنايعية اللي بيشتغلوه.'; }
+        else if(why.app > 0 && why.slot === 0 && why.far === 0){
+          line = 'في صنايعية في تخصصك، بس مفيش واحد منهم بيصلّح الجهاز ده. جرّب جهاز تاني، أو اختار «فني جميع الأجهزة» في أول خطوة.';
+        } else if(why.slot > 0 && why.app === 0){
+          line = 'في صنايعية في تخصصك ومنطقتك، بس مش فاضيين في الميعاد ده. ارجع خطوة واختار ميعاد تاني.';
+        } else if(why.far > 0 && why.slot === 0 && why.app === 0){
+          line = 'في صنايعية في تخصصك، بس مكانهم بعيد عنك. جرّب تغيّر المنطقة أو كلّمنا على واتساب.';
+        } else if(why.trade === 0 && why.app === 0 && why.slot === 0 && why.far === 0){
+          line = 'مفيش صنايعي مسجل في التخصص ده لسه. كلّمنا على واتساب ونشوف مين يقدر يخدمك.';
+        } else {
+          line = 'مفيش صنايعي فاضي في الميعاد ده دلوقتي. ارجع خطوة وجرّب ميعاد تاني، أو كلّمنا على واتساب.';
+        }
+        list.innerHTML = '<p class="empty">' + line + '</p>';
         return;
       }
       list.innerHTML = rows.map(techRow).join('');
