@@ -1146,8 +1146,8 @@ function jobCardTech(job, opts){
         : '<button class="btn btn-gold btn-sm" type="button" data-quote="' + job.id + '">ابعت السعر' + (qUsed > 0 ? ' (محاولة ' + ar(qUsed + 1) + ' من ٣)' : '') + '</button>';
     }
     else if(st === 'quoted'){ step = '<span class="badge open">مستني موافقة الزبون على ' + money(d.price || 0) + (qUsed ? ' (محاولة ' + ar(qUsed) + ' من ٣)' : '') + '</span>'; }
-    else if(st === 'approved' && !job.d.advancePaid){ step = '<span class="badge">مستني المقدّم من الزبون</span>'; }
     else if(st === 'approved' && !job.d.onTheWay){ step = '<button class="btn btn-gold btn-sm" type="button" data-way="' + job.id + '">أنا في الطريق</button>'; }
+    else if(st === 'approved' && !job.d.advancePaid){ step = '<span class="badge">مستني المقدّم من الزبون قبل ما يبدأ الشغل</span>'; }
     else if(st === 'approved'){ step = '<button class="btn btn-green btn-sm" type="button" data-start="' + job.id + '">ابدأ الشغل</button>'; }
     else if(st === 'in_progress'){ step = '<button class="btn btn-green btn-sm" type="button" data-finish="' + job.id + '">خلصت — المبلغ النهائي</button>'; }
     else if(st === 'done' && !d.settled && !d.disputed){ step = '<button class="btn btn-red btn-sm" type="button" data-unpaid="' + job.id + '">الزبون مادفعش</button>'; }
