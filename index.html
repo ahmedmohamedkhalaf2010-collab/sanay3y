@@ -2158,7 +2158,7 @@ $('#area').addEventListener('change', function(e){
     reverseGeocode();
   }
 });
-$('#addr').addEventListener('input', function(e){ state.addr = e.target.value; saveDraft(); });
+$('#addr').addEventListener('input', function(e){ state.addr = e.target.value; state.addrAuto = false; saveDraft(); });
 
 /* الوقت */
 var AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -2437,7 +2437,8 @@ function reverseGeocode(){
       if(j && j.display_name){
         var addr = j.display_name.split(',').map(clean).filter(Boolean).slice(0, 4).join('، ');
         var el = $('#addr');
-        if(el && !el.value.trim()){ el.value = addr; state.addr = addr; saveDraft(); }
+        /* العنوان اللي جه من الدبوس بيتحدّث لوحده مع كل دبوس جديد — العنوان اللي كتبه الزبون بإيده مش بنلمسه */
+        if(el && (!el.value.trim() || state.addrAuto)){ el.value = addr; state.addr = addr; state.addrAuto = true; saveDraft(); }
         var hint = $('#addrHint');
         if(hint){ hint.textContent = 'أقرب عنوان من الخريطة: ' + addr + ' — عدّله لو ناقص.'; show(hint, true); }
       }
