@@ -721,8 +721,7 @@ service cloud.firestore {
       allow read: if isAdmin()
         || (signedIn() && resource.data.customerUid == me())
         || (isTech() && resource.data.status == 'open'
-            && resource.data.poolKeys is list
-            && resource.data.poolKeys.hasAny(myTechData().poolKeys));
+            && resource.data.zone in get(/databases/$(database)/documents/techs/$(me())).data.zoneKeys);
       allow create: if isCustomer()
         && request.resource.data.customerUid == me()
         && request.resource.data.status == 'open'
@@ -734,7 +733,7 @@ service cloud.firestore {
         && request.resource.data.problem is string && request.resource.data.problem.size() < 2000
         && request.resource.data.zone is string && request.resource.data.zone.size() < 60
         && request.resource.data.expiresAt is timestamp
-        && request.resource.data.keys().hasOnly(['customerUid','trade','problem','zone','poolKeys','area','lat','lng','status','pickedTechUid','createdAt','expiresAt'])
+        && request.resource.data.keys().hasOnly(['customerUid','trade','problem','zone','zoneKey','poolKeys','area','lat','lng','status','pickedTechUid','createdAt','expiresAt'])
         && request.resource.data.createdAt == request.time;
       allow update: if isAdmin() || (signedIn() && resource.data.customerUid == me());
       allow delete: if isAdmin();
@@ -748,7 +747,7 @@ service cloud.firestore {
           && request.resource.data.techUid == me()
           && reqData().status == 'open'
           && reqData().expiresAt > request.time
-          && reqData().poolKeys.hasAny(myTechData().poolKeys)
+          && reqData().zone in get(/databases/$(database)/documents/techs/$(me())).data.zoneKeys
           && request.resource.data.price is number
           && request.resource.data.price >= minPrice()
           && request.resource.data.keys().hasOnly(['techUid','techName','price','at'])

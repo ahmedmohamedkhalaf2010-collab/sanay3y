@@ -924,7 +924,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
     <span class="brand" id="brand">صنايعي</span>
     <nav class="site-nav" aria-label="أقسام الصفحة">
       <a href="#book">احجز</a>
-      <a href="app.html">حسابي</a>
+      <a href="app.html?v=38">حسابي</a>
       <a href="#tech">الفني</a>
       <a href="#services">الخدمات</a>
     </nav>
@@ -1180,7 +1180,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
                 <span class="okic"><svg width="34" height="34" aria-hidden="true"><use href="#i-check"/></svg></span>
                 <h3>وصلنا طلبك</h3>
                 <p>رقم الطلب <b id="okRef">—</b>. الطلب راح لـ <b id="okTech">الصنايعي</b> واسمه ورقمه في «طلباتي». السعر بيتفق عليه قبل الزيارة.</p>
-                <p class="okhint">تابع الحالة من <a href="app.html">حسابي ← طلباتي</a>. ولو محتاج تعدّل حاجة أو تستعجل، كلّمنا واذكر رقم الطلب.</p>
+                <p class="okhint">تابع الحالة من <a href="app.html?v=38">حسابي ← طلباتي</a>. ولو محتاج تعدّل حاجة أو تستعجل، كلّمنا واذكر رقم الطلب.</p>
                 <div class="oknav">
                   <a class="btn btn-green" id="okWa" href="#" target="_blank" rel="noopener">كلّمنا على واتساب</a>
                   <a class="btn btn-ghost" id="okCall" href="#">اتصل بينا</a>
@@ -1460,7 +1460,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
     </div>
     <div class="footer-side">
       <button class="btn btn-ghost btn-sm" type="button" data-open-complaint>شكوى على زيارة</button>
-      <a class="footer-link" href="app.html">حسابي وطلباتي</a>
+      <a class="footer-link" href="app.html?v=38">حسابي وطلباتي</a>
       <a class="footer-link admin-link" href="#" id="adminLink">لوحة الطلبات</a>
     </div>
   </div>
@@ -2468,6 +2468,7 @@ function askOffers(){
       lat: state.lat, lng: state.lng,
       status: 'open',
       pickedTechUid: '',
+      zoneKey: near.zone.name,
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       expiresAt: new Date(Date.now() + 30 * 60 * 1000)
     }).then(function(){
@@ -2493,12 +2494,26 @@ function watchOffers(reqId){
         panel.innerHTML = '<p class="note">طلبك وصل للصنايعية اللي في تخصصك ومنطقتك. أول ما حد يبعت سعر هيظهر هنا — الطلب فاضل ' + ar(left) + ' دقيقة.</p>';
         return;
       }
-      panel.innerHTML = '<p class="note ok">وصلك ' + ar(rows.length) + ' عرض. الطلب فاضل ' + ar(left) + ' دقيقة.</p>' +
-        rows.map(function(o){
-          return '<article class="job"><header><b>' + esc(o.techName || 'صنايعي') + '</b>' +
-            '<span class="badge open">' + money(o.price || 0) + '</span></header></article>';
-        }).join('') +
-        '<p class="fhint">لما تختار عرض، بنكمّل على خطوة الميعاد. (الاختيار نفسه لسه بيتوصل.)</p>';
+      /* بنجيب تقييم كل فني ومسافته التقريبية — الزبون بيختار شخص مش رقم */
+      Promise.all(rows.map(function(o){
+        return fb.db.collection('techs').doc(o.techUid).get().catch(function(){ return null; });
+      })).then(function(tsnaps){
+        var pin = { lat: state.lat, lng: state.lng };
+        panel.innerHTML = '<p class="note ok">وصلك ' + ar(rows.length) + ' عرض. الطلب فاضل ' + ar(left) + ' دقيقة.</p>' +
+          rows.map(function(o, i){
+            var t = (tsnaps[i] && tsnaps[i].exists) ? tsnaps[i].data() : {};
+            var rate = t.ratingCount ? ('★ ' + ar((t.ratingSum / t.ratingCount).toFixed(1)) + ' · ' + ar(t.ratingCount) + ' تقييم') : 'جديد';
+            var band = '';
+            if(typeof t.lat === 'number' && typeof t.lng === 'number'){
+              var d = distanceKm(pin, { lat:t.lat, lng:t.lng });
+              band = d < 5 ? 'قريب منك' : ('على بعد حوالي ' + ar(Math.round(d / 5) * 5) + ' كم');
+            }
+            return '<article class="job"><header><b>' + esc(o.techName || 'صنايعي') + '</b>' +
+              '<span class="badge open">' + money(o.price || 0) + '</span></header>' +
+              '<p class="fhint">' + esc(rate) + (band ? ' · ' + esc(band) : '') + (t.zone ? ' · من ' + esc(t.zone) : '') + '</p></article>';
+          }).join('') +
+          '<p class="fhint">لما تختار عرض، بنكمّل على خطوة الميعاد. (الاختيار نفسه لسه بيتوصل.)</p>';
+      });
     }, function(){
       panel.innerHTML = '<p class="note err">مش قادرين نتابع العروض دلوقتي.</p>';
     });

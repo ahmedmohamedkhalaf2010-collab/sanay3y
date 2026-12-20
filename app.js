@@ -1454,44 +1454,54 @@ function loadRequests(){
   var box = $('#reqBox'), host = $('#reqList');
   if(!box || !host || !S.user) return;
   var now = Date.now();
-  fb.db.collection('requests').where('status','==','open').limit(30).get().then(function(snap){
-    var rows = [];
-    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() }); });
-    /* القواعد على السيرفر هي اللي بتحدد مين يشوف الطلب (تخصصه ومنطقته)،
-       فمش بنفلتر تاني في الواجهة — كان الفلتر بيمنع طلبات المفروض توصله */
-    var mine = (S.profile && S.profile.trades) || [];
-    rows = rows.filter(function(r){
-      var exp = r.d.expiresAt && r.d.expiresAt.seconds ? r.d.expiresAt.seconds * 1000 : 0;
-      if(exp && exp < now) return false;
-      if(mine.length && r.d.trade && mine.indexOf(r.d.trade) < 0 && mine.indexOf(TRADE_LABEL[r.d.trade]) < 0) return false;
-      return true;
-    });
-    if(!rows.length){ box.hidden = true; return; }
-    box.hidden = false;
-    host.innerHTML = rows.map(function(r){
-      var left = r.d.expiresAt && r.d.expiresAt.seconds ? Math.max(0, Math.round((r.d.expiresAt.seconds * 1000 - now) / 60000)) : null;
-      return '<article class="job" data-req="' + esc(r.id) + '">' +
-        '<header><b>' + esc(TRADE_LABEL[r.d.trade] || r.d.trade || 'شغل') + '</b>' +
-        '<span class="badge open">طلب عروض</span>' +
-        (left != null ? '<span class="meta">فاضل ' + ar(left) + ' دقيقة</span>' : '') + '</header>' +
-        '<dl><div><dt>المشكلة</dt><dd>' + esc(r.d.problem || '—') + '</dd></div>' +
-        '<div><dt>المنطقة</dt><dd>' + esc(r.d.zone || '') + '</dd></div></dl>' +
-        '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-offer="' + esc(r.id) + '">ابعت عرض</button></div>' +
-        '</article>';
-    }).join('');
-    $$('[data-offer]', host).forEach(function(b){
-      b.addEventListener('click', async function(){
-        var id = b.getAttribute('data-offer');
-        var v = await askAmount('عرضك المبدئي', 'السعر اللي تقدر تعمله. الزبون بيقارن العروض ويختار، والسعر النهائي بيتفق عليه بعد كده.');
-        if(v === null) return;
-        busy(b, true, 'بنبعت…');
-        fb.db.collection('requests').doc(id).collection('offers').doc(S.user.uid).set({
-          techUid: S.user.uid,
-          techName: (S.profile && S.profile.name) || '',
-          price: v,
-          at: firebase.firestore.FieldValue.serverTimestamp()
-        }).then(function(){ toast('عرضك وصل للزبون'); loadRequests(); })
-          .catch(function(e){ busy(b, false); toast('العرض ما اتبعتش' + (e && e.code === 'permission-denied' ? ' — الطلب اتقفل' : '') + '.'); });
+  fb.db.collection('techs').doc(S.user.uid).get().then(function(ts){
+    var zones = (ts.exists && ts.data().zoneKeys) || [];
+    if(!zones.length){ zones = (S.profile && S.profile.zoneKeys) || []; }
+    if(!zones.length){ box.hidden = true; return null; }
+    /* استعلام لكل منطقة بيشتغل فيها الفني — القواعد على السيرفر بترفض أي طلب بره مناطق */
+    return Promise.all(zones.slice(0, 12).map(function(z){
+      return fb.db.collection('requests').where('status','==','open').where('zone','==',z).limit(20).get()
+        .catch(function(){ return null; });
+    })).then(function(snaps){
+      var seen = {}, rows = [];
+      (snaps || []).forEach(function(s){
+        if(!s) return;
+        s.forEach(function(d){ if(!seen[d.id]){ seen[d.id] = 1; rows.push({ id:d.id, d:d.data() }); } });
+      });
+      var mine = (S.profile && S.profile.trades) || [];
+      rows = rows.filter(function(r){
+        var exp = r.d.expiresAt && r.d.expiresAt.seconds ? r.d.expiresAt.seconds * 1000 : 0;
+        if(exp && exp < now) return false;
+        if(mine.length && r.d.trade && mine.indexOf(r.d.trade) < 0 && mine.indexOf(TRADE_LABEL[r.d.trade]) < 0) return false;
+        return true;
+      });
+      if(!rows.length){ box.hidden = true; return; }
+      box.hidden = false;
+      host.innerHTML = rows.map(function(r){
+        var left = r.d.expiresAt && r.d.expiresAt.seconds ? Math.max(0, Math.round((r.d.expiresAt.seconds * 1000 - now) / 60000)) : null;
+        return '<article class="job" data-req="' + esc(r.id) + '">' +
+          '<header><b>' + esc(TRADE_LABEL[r.d.trade] || r.d.trade || 'شغل') + '</b>' +
+          '<span class="badge open">طلب عروض</span>' +
+          (left != null ? '<span class="meta">فاضل ' + ar(left) + ' دقيقة</span>' : '') + '</header>' +
+          '<dl><div><dt>المشكلة</dt><dd>' + esc(r.d.problem || '—') + '</dd></div>' +
+          '<div><dt>المنطقة</dt><dd>' + esc(r.d.zone || '') + '</dd></div></dl>' +
+          '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-offer="' + esc(r.id) + '">ابعت عرض</button></div>' +
+          '</article>';
+      }).join('');
+      $$('[data-offer]', host).forEach(function(b){
+        b.addEventListener('click', async function(){
+          var id = b.getAttribute('data-offer');
+          var v = await askAmount('عرضك المبدئي', 'السعر اللي تقدر تعمله. الزبون بيقارن العروض ويختار، والسعر النهائي بيتفق عليه بعد كده.');
+          if(v === null) return;
+          busy(b, true, 'بنبعت…');
+          fb.db.collection('requests').doc(id).collection('offers').doc(S.user.uid).set({
+            techUid: S.user.uid,
+            techName: (S.profile && S.profile.name) || '',
+            price: v,
+            at: firebase.firestore.FieldValue.serverTimestamp()
+          }).then(function(){ toast('عرضك وصل للزبون'); loadRequests(); })
+            .catch(function(e){ busy(b, false); toast('العرض ما اتبعتش' + (e && e.code === 'permission-denied' ? ' — الطلب مش في منطقتك' : '') + '.'); });
+        });
       });
     });
   }).catch(function(){ box.hidden = true; });
