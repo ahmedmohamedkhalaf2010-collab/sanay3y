@@ -2045,6 +2045,11 @@ function validateStep(n){
   if(n === 1 && state.trade === 'appliances' && !state.appliance){ return 'اختار الجهاز الأول.'; }
   if(n === 2 && clean(state.problem).length < 4){ return 'اكتب سطر بسيط عن المشكلة، عشان الفني يبقى فاهم.'; }
   if(n === 3 && !state.area){ return 'اختار المنطقة.'; }
+  if(n === 3 && state.area === 'منطقة تانية في مصر'){
+    var cb = document.getElementById('coverBox');
+    if(cb){ cb.hidden = true; cb.innerHTML = ''; }
+    return 'الخدمة مش متاحة بره المناطق اللي بنشتغل فيها لسه. اختار منطقتك من القائمة، أو كلّمنا على واتساب.';
+  }
   if(n === 3 && (state.lat === null || state.lng === null) && clean(state.addr).length < 8){
     return mapFailed
       ? 'الخريطة مش بتحمّل عندك. اكتب العنوان بالتفصيل (الكومباوند ورقم العمارة والدور).'
@@ -2437,6 +2442,7 @@ function setPin(lat, lng, quiet){
 function updateCoverage(){
   var box = $('#coverBox');
   if(!box) return;
+  if(state.area === 'منطقة تانية في مصر'){ box.hidden = true; box.innerHTML = ''; return; }
   if(state.lat === null && !state.area){ show(box, false); return; }
   var pin = { lat: state.lat, lng: state.lng };
   var chosen = zoneByName(state.area);
@@ -2711,7 +2717,7 @@ function renderOffers(rows, started){
               '<span class="tp-side"><span class="tp-rate">' + money(o.price || 0) + '</span></span>' +
             '</button>';
           }).join('') +
-          '<p class="fhint">اختار عرض، والطلب هيروح لنفس الصنايعي وتكمّل خطوة الميعاد عادي.</p>';
+          '<p class="fhint">اختار عرض، والطلب هيروح للصنايعي اللي اخترته. الميعاد اللي اخترته في الخطوة اللي فاتت هو اللي هيتحجز، ومش هتختار ميعاد تاني.</p>';
         $$('#reqPanel .offerpick').forEach(function(b){ b.addEventListener('click', function(){ pickOfferTech(b); }); });
       }).catch(function(){});
 }

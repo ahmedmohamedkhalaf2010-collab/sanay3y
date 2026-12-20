@@ -1514,7 +1514,7 @@ function loadRequests(){
           (left != null ? '<span class="meta">فاضل ' + ar(left) + ' دقيقة</span>' : '') + '</header>' +
           '<dl><div><dt>المشكلة</dt><dd>' + esc(r.d.problem || '—') + '</dd></div>' +
           '<div><dt>المنطقة</dt><dd>' + esc(r.d.zone || '') + '</dd></div></dl>' +
-          '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-offer="' + esc(r.id) + '">ابعت عرض</button></div>' +
+          '<div class="actions">' + ((window.__sentOffers||{})[r.id] ? '<button class="btn btn-ghost btn-sm" type="button" disabled>اتبعت العرض ✓ مستني رد الزبون</button>' : '<button class="btn btn-gold btn-sm" type="button" data-offer="' + esc(r.id) + '">ابعت عرض</button>') + '</div>' +
           '</article>';
       }).join('');
       $$('[data-offer]', host).forEach(function(b){
@@ -1531,8 +1531,8 @@ function loadRequests(){
             techName: (S.profile && S.profile.name) || '',
             price: v,
             at: firebase.firestore.FieldValue.serverTimestamp()
-          }).then(function(){ toast('عرضك وصل للزبون'); loadRequests(); })
-            .catch(function(e){ busy(b, false); var c = (e && e.code) || ''; var why = c === 'permission-denied' ? ' — السيرفر رفض العرض. اتأكد إن حسابك مفعّل وإن رقمك مسجّل عندنا.' : (c === 'unavailable' ? ' — النت فصل. جرّب تاني.' : ''); toast('العرض ما اتبعتش' + why + '.'); });
+          }).then(function(){ window.__sentOffers = window.__sentOffers || {}; window.__sentOffers[id] = 1; toast('عرضك وصل للزبون'); loadRequests(); })
+            .catch(function(e){ busy(b, false); var c = (e && e.code) || ''; var why = c === 'permission-denied' ? ' — الطلب اتقفل أو مش متاح لك دلوقتي (عدّت مدته أو اتغيرت حالته).' : (c === 'unavailable' ? ' — النت فصل. جرّب تاني.' : ''); toast('العرض ما اتبعتش' + why + '.'); });
         });
       });
     });
@@ -1852,7 +1852,7 @@ function bindJobActions(scope){
       var job = null;
       for(var i = 0; i < (S.custRows || []).length; i++){ if(S.custRows[i].id === id){ job = S.custRows[i]; } }
       var fin = job && job.d.finalAmount ? job.d.finalAmount : 0;
-      var v = await askAmount('انت دفعت كام؟', 'الفني سجل ' + fin + ' جنيه. لو المبلغ مختلف، اكتب اللي دفعته فعلاً والطلب هيفضل مفتوح لحد ما يتظبط.', fin);
+      var v = await askAmount('انت دفعت كام؟', 'الفني سجل ' + ar(fin) + ' جنيه. لو المبلغ مختلف، اكتب اللي دفعته فعلاً والطلب هيفضل مفتوح لحد ما يتظبط.', fin);
       if(v === null) return;
       var agreedNow = job ? ((Number(job.d.price) || 0) + (Number(job.d.extrasApproved) || 0)) : fin;
       if(v > agreedNow + priceTolerance(agreedNow)){ showPriceStrip(id, v, agreedNow); }
