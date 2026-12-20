@@ -1475,7 +1475,7 @@ function custTabs(){
   show($('#paneOwner'), t === 'owner');
   if(t === 'jobs'){ loadCustJobs(); }
   if(t === 'profile'){ fillCustForm(); }
-  if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); loadOwnerJobs(); loadOwnerBalances(); loadOwnerCash(); }
+  if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); loadOwnerJobs(); loadOwnerUnconfirmed(); loadOwnerBalances(); loadOwnerCash(); bindOwnerGateReset(); }
 }
 
 /* لوحة المالك: طلبات الإلغاء اللي محتاجة قرار */
@@ -1665,6 +1665,94 @@ function loadOwnerJobs(){
         '</dl></article>';
     }).join('');
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الطلبات دلوقتي.</p>'; });
+}
+
+/* لوحة المالك: طلبات خلصت والزبون مأكدش التسوية بعد ٢٤ ساعة */
+function loadOwnerUnconfirmed(){
+  var host = $('#ownerUnconfirmed');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('jobs').where('status', '==', 'done').limit(100).get().then(function(snap){
+    var now = Date.now();
+    var rows = [];
+    snap.forEach(function(d){
+      var x = d.data();
+      if(x.settled === true) return;
+      var done = x.doneAt && x.doneAt.seconds ? x.doneAt.seconds * 1000 : 0;
+      if(!done || (now - done) < 24 * 3600 * 1000) return;
+      rows.push({ id: d.id, d: x });
+    });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش طلبات مستنية تأكيد الزبون.</p>'; return; }
+    host.innerHTML = rows.map(function(r){
+      var d = r.d;
+      var amt = typeof d.finalAmount === 'number' ? d.finalAmount : (typeof d.price === 'number' ? d.price : 0);
+      return '<article class="job"><header><b>' + esc(d.service || 'صيانة') + '</b>' +
+        '<span class="badge done">خلصت</span><span class="meta">' + esc(d.when || '') + '</span></header>' +
+        '<dl>' +
+          '<div><dt>الفني</dt><dd>' + esc(d.technicianName || '—') + '</dd></div>' +
+          '<div><dt>المبلغ النهائي</dt><dd>' + ar(amt) + ' جنيه</dd></div>' +
+          '<div><dt>الزبون</dt><dd>' + esc(d.customerName || '—') + '</dd></div>' +
+        '</dl>' +
+        '<footer><button class="btn btn-gold btn-sm" type="button" data-ownerclose="' + r.id + '">اقفلها — الزبون مأكدش بعد ٢٤ ساعة</button></footer></article>';
+    }).join('');
+    $$('[data-ownerclose]', host).forEach(function(b){
+      b.addEventListener('click', function(){ ownerCloseJob(b.getAttribute('data-ownerclose'), b); });
+    });
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الطلبات دلوقتي.</p>'; });
+}
+
+/* المالك بيقفل طلب الزبون مأكدش تسويته. القفل والعمولة بيتكتبوا باسمه هو. */
+function ownerCloseJob(id, btn){
+  if(!S.user) return;
+  busy(btn, true, 'بنقفل…');
+  var ref = fb.db.collection('jobs').doc(id);
+  ref.get().then(function(snap){
+    if(!snap.exists) throw new Error('gone');
+    var d = snap.data();
+    if(d.settled === true) throw new Error('already');
+    var amt = typeof d.finalAmount === 'number' ? d.finalAmount : (typeof d.price === 'number' ? d.price : 0);
+    var comm = typeof d.commission === 'number' ? d.commission : 0;
+    var batch = fb.db.batch();
+    batch.update(ref, {
+      settled: true, paidAmount: amt, paidBy: S.user.uid,
+      ownerClosedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    if(comm > 0 && d.technicianUid){
+      batch.set(fb.db.collection('ledger').doc(), {
+        type: 'commission', technicianUid: d.technicianUid, jobId: id,
+        amount: comm, by: S.user.uid, at: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    return batch.commit();
+  }).then(function(){
+    busy(btn, false);
+    toast('اتقفلت — التسوية اتسجلت باسمك.');
+    loadOwnerUnconfirmed();
+  }).catch(function(e){
+    busy(btn, false);
+    toast(e && e.message === 'already' ? 'الطلب متقفل خلاص.' : 'ما اتحفظتش.');
+  });
+}
+
+/* بوابة المالك: مسحها وإعادة كتابتها من حساب المالك نفسه بس */
+function bindOwnerGateReset(){
+  var b = $('#ownerGateReset');
+  if(!b || b.getAttribute('data-bound')) return;
+  b.setAttribute('data-bound', '1');
+  var armed = false;
+  b.addEventListener('click', function(){
+    if(!armed){
+      armed = true;
+      b.textContent = 'متأكد؟ اضغط تاني خلال ٥ ثواني';
+      setTimeout(function(){ armed = false; b.textContent = 'امسح بوابة المالك'; }, 5000);
+      return;
+    }
+    b.disabled = true;
+    fb.db.collection('config').doc('owner').delete().then(function(){
+      toast('بوابة المالك اتقفلت — اكتب رقمك الجديد من شاشة المالك.');
+      setTimeout(function(){ location.reload(); }, 1600);
+    }).catch(function(){ b.disabled = false; toast('ما اتمسحتش.'); });
+  });
 }
 
 /* لوحة المالك: أرصدة الفنيين (من سجل الأرقام) */
