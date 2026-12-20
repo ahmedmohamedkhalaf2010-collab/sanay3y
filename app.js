@@ -1574,6 +1574,9 @@ function bindJobActions(scope){
   $$('[data-loc-stop]', scope).forEach(function(b){
     b.addEventListener('click', function(){ stopLiveWatch(false); });
   });
+  $$('[data-price-complaint]', scope).forEach(function(b){
+    b.addEventListener('click', function(){ priceComplaint(b.getAttribute('data-price-complaint'), null, null); });
+  });
   $$('[data-start]', scope).forEach(function(b){
     b.addEventListener('click', function(){
       busy(b, true, '…');
@@ -1694,6 +1697,8 @@ function bindJobActions(scope){
       var fin = job && job.d.finalAmount ? job.d.finalAmount : 0;
       var v = await askAmount('انت دفعت كام؟', 'الفني سجل ' + fin + ' جنيه. لو المبلغ مختلف، اكتب اللي دفعته فعلاً والطلب هيفضل مفتوح لحد ما يتظبط.', fin);
       if(v === null) return;
+      var agreedNow = job ? ((Number(job.d.price) || 0) + (Number(job.d.extrasApproved) || 0)) : fin;
+      if(v > agreedNow + priceTolerance(agreedNow)){ showPriceStrip(id, v, agreedNow); }
       busy(b, true, 'بنحفظ…');
       confirmPaid(id, v, fin).then(function(){
         toast(v === fin ? 'تم التأكيد — الطلب اتقفل' : 'المبلغ مش مطابق، الطلب فاضل مفتوح لحد ما يتظبط');
@@ -1701,6 +1706,52 @@ function bindJobActions(scope){
       }).catch(function(){ busy(b, false); toast('ما كملش.'); });
     });
   });
+}
+
+/* ======================= ١٠ب) تحذير السعر ======================= */
+/* التحذير مش بيمنع: الزبون بيكمّل عادي، بس بيعرف إن اللي هيرجعله هو المسجل. */
+function priceTolerance(agreed){ return Math.max(50, Math.round(agreed * 0.10)); }
+
+function showPriceStrip(jobId, paid, agreed){
+  var old = document.getElementById('priceStrip');
+  if(old) old.remove();
+  var bar = document.createElement('div');
+  bar.id = 'priceStrip';
+  bar.className = 'pstrip';
+  bar.innerHTML = '<span class="pico" aria-hidden="true">⚠</span>' +
+    '<span class="ptxt">انت دفعت ' + money(paid) + ' والسعر المسجل ' + money(agreed) + '. لو حصلت مشكلة، اللي هيرجعلك هو المسجل بس.</span>' +
+    '<button type="button" class="plink" id="pstripGo">اضغط هنا</button>' +
+    '<button type="button" class="pclose" id="pstripX" aria-label="اقفل">×</button>';
+  document.body.appendChild(bar);
+  document.getElementById('pstripX').addEventListener('click', function(){ bar.remove(); });
+  document.getElementById('pstripGo').addEventListener('click', function(){
+    priceComplaint(jobId, paid, agreed);
+  });
+}
+
+async function priceComplaint(jobId, paid, agreed){
+  var job = null;
+  for(var i = 0; i < (S.custRows || []).length; i++){ if(S.custRows[i].id === jobId){ job = S.custRows[i]; } }
+  var agreedNow = agreed != null ? agreed : (job ? ((Number(job.d.price) || 0) + (Number(job.d.extrasApproved) || 0)) : 0);
+  var hint = 'اكتب اللي حصل بالظبط. الشكوى بتروح للمالك على طول، والفني مش بيشوفها.';
+  if(paid != null) hint = 'انت قلت إنك دفعت ' + money(paid) + ' والسعر المسجل ' + money(agreedNow) + '. ' + hint;
+  var why = await askText('شكوى عن السعر', hint, 'اللي حصل');
+  if(why === null) return;
+  var who = (S.profile && S.profile.name) || '';
+  var ph = (S.contact && S.contact.phone) || '';
+  fb.db.collection('complaints').add({
+    order: jobId || '',
+    what: ('شكوى عن السعر — ' + clean(why)).slice(0, 1500),
+    name: who.slice(0, 60),
+    phone: ph,
+    photos: [], videos: [],
+    status: 'new',
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){
+    toast('وصلتنا الشكوى — المالك هيراجعها');
+    var bar = document.getElementById('priceStrip');
+    if(bar) bar.remove();
+  }).catch(function(){ toast('الشكوى ما اتبعتتش. جرّب تاني.'); });
 }
 
 /* ======================= ١١) واجهة الزبون ======================= */
@@ -2244,9 +2295,11 @@ function jobCardCust(job){
   if(st === 'open'){
     actions = '<div class="actions"><button class="btn btn-red btn-sm" type="button" data-cancel="' + job.id + '">الغي الطلب</button></div>';
   } else if(st === 'quoted'){
-    actions = '<div class="actions">' +
+    actions = '<p class="note warn pricewarn">السعر اللي بتوافق عليه هو كل اللي ترجعلك لو حصلت مشكلة. لو الفني قالك اكتب أقل من اللي هتدفعه، اللي هيتسجل هو الأقل.</p>' +
+      '<div class="actions">' +
       '<button class="btn btn-green btn-sm" type="button" data-approve="' + job.id + '">موافق على ' + money(d.price || 0) + '</button>' +
-      '<button class="btn btn-ghost btn-sm" type="button" data-reject="' + job.id + '">مش موافق</button></div>';
+      '<button class="btn btn-ghost btn-sm" type="button" data-reject="' + job.id + '">مش موافق</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-price-complaint="' + job.id + '">شكوى عن السعر</button></div>';
   } else if((st === 'approved' || st === 'in_progress') && d.onTheWay && !d.cancelRequest){
     actions = '<div class="actions"><button class="btn btn-red btn-sm" type="button" data-cancelreq="' + job.id + '">اطلب إلغاء</button></div>';
   } else if((st === 'approved' || st === 'in_progress') && d.cancelRequest){
@@ -2258,7 +2311,9 @@ function jobCardCust(job){
   } else if(st === 'done' && d.disputed){
     actions = '<div class="actions"><span class="badge err">الطلب في نزاع — المالك هيكلمك</span></div>';
   } else if(st === 'done' && !d.settled){
-    actions = '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-paid="' + job.id + '">أكد المبلغ اللي دفعته</button></div>';
+    actions = '<p class="note warn pricewarn">اكتب اللي دفعته فعلاً. اللي هيتسجل هو اللي بيرجعلك لو حصلت مشكلة — مش اللي دفعته في إيدك.</p>' +
+      '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-paid="' + job.id + '">أكد المبلغ اللي دفعته</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-price-complaint="' + job.id + '">شكوى عن السعر</button></div>';
   } else if(st === 'done'){
     actions = hasRated(job.id)
       ? '<div class="actions"><span class="badge done">اتقيّم — شكراً</span></div>'
