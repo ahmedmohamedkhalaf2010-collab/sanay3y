@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="preconnect" href="https://unpkg.com">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=42">
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -374,9 +374,25 @@
   </div>
 </dialog>
 
+<dialog class="modal" id="chatModal" aria-labelledby="chatTitle" style="border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:0;max-width:420px;width:calc(100% - 24px)">
+  <div class="chatbox">
+    <header class="chathead">
+      <b id="chatTitle">الرسايل</b>
+      <button class="modal-x" type="button" id="chatClose" aria-label="اقفل">×</button>
+    </header>
+    <div class="chatwarn" id="chatWarn"></div>
+    <div class="chatlist" id="chatList"></div>
+    <p class="note err" id="chatErr" hidden style="margin:0 16px 10px"></p>
+    <form class="chatform" id="chatForm">
+      <input type="text" id="chatInput" maxlength="600" autocomplete="off" placeholder="اكتب رسالتك…">
+      <button class="btn btn-gold" type="submit" id="chatSend">ابعت</button>
+    </form>
+  </div>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=41"></script>
+<script src="app.js?v=42"></script>
 <script src="install.js" defer></script>
 </body>
 </html>

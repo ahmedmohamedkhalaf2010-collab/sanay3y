@@ -246,3 +246,19 @@ input,textarea,select{min-height:46px;border-radius:var(--radius-sm);font-size:1
 .pstrip .ptxt{flex:1 1 auto;min-width:0}
 .pstrip .plink{flex:0 0 auto;background:none;border:0;color:#e0b654;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0}
 .pstrip .pclose{flex:0 0 auto;background:none;border:0;color:var(--muted);font-size:1.2rem;cursor:pointer;padding:0 2px}
+
+/* ===== الرسايل بين الزبون والفني ===== */
+.chatbox{display:flex;flex-direction:column;max-height:82vh}
+.chathead{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.chathead b{font-size:1rem}
+.chatwarn{padding:10px 16px;background:rgba(201,168,106,.10);border-bottom:1px solid var(--gold-line);font-size:.84rem;line-height:1.75;color:var(--ink)}
+.chatpriv{display:block;margin-top:6px;color:var(--muted);font-size:.78rem}
+.chatlist{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-height:170px;max-height:46vh}
+.bubble{max-width:84%;padding:8px 12px;border-radius:14px;font-size:.92rem;line-height:1.65}
+.bubble.me{align-self:flex-start;background:linear-gradient(180deg,rgba(224,196,141,.20),rgba(201,168,106,.13));border:1px solid var(--gold-line)}
+.bubble.them{align-self:flex-end;background:var(--surface-2);border:1px solid var(--line)}
+.bubble .btxt{white-space:pre-wrap;word-break:break-word}
+.bubble .bmeta{margin-top:4px;font-size:.7rem;color:var(--muted)}
+.chatform{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.chatform input{flex:1;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:10px 12px;font-family:inherit;font-size:.95rem}
+.chatform input:focus{outline:none;border-color:var(--gold-line)}

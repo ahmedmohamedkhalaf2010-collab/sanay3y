@@ -1127,7 +1127,8 @@ function jobCardTech(job, opts){
     else if(st === 'done'){ step = d.settled ? '<span class="badge done">اتقفل واتحسب</span>' : '<span class="badge open">مستني الزبون يأكد المبلغ</span>'; }
     var advBtn = (Number(d.advancePaid) > 0 && !d.advanceReceivedByTech && (st === 'approved' || st === 'in_progress'))
       ? '<button class="btn btn-ghost btn-sm" type="button" data-advance-ok="' + job.id + '">استلمت المقدّم</button>' : '';
-    actions = '<div class="actions">' +
+    var chatBtnT = chatAllowed(d) ? '<button class="btn btn-ghost btn-sm" type="button" data-chat="' + esc(job.id) + '">الرسايل</button>' : '';
+    actions = '<div class="actions">' + chatBtnT +
       '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + d.lat + ',' + d.lng + '">الموقع</a>' +
       step + advBtn + (extraBtn || '') +
       ((d.onTheWay && (st === 'approved' || st === 'in_progress'))
@@ -1642,6 +1643,9 @@ function markDone(btn, id){
 }
 
 function bindJobActions(scope){
+  $$('[data-chat]', scope).forEach(function(b){
+    b.addEventListener('click', function(){ openChat(b.getAttribute('data-chat')); });
+  });
   $$('[data-accept]', scope).forEach(function(b){
     b.addEventListener('click', function(){ onAcceptClick(b, b.getAttribute('data-accept')); });
   });
@@ -2166,6 +2170,9 @@ function loadOwnerSettings(){
         '<input type="number" inputmode="numeric" min="0" step="1" data-cfg="' + f[0] + '" value="' + v + '">' +
         '<small style="color:var(--muted);font-size:.78rem">' + esc(f[3]) + '</small></label>';
     }).join('') +
+      '<label class="field" style="margin-bottom:10px"><span>الكلمات الممنوعة في «الرسايل» <small style="color:var(--muted)">(كلمة في كل سطر)</small></span>' +
+        '<textarea id="cfgBanned" rows="8" style="width:100%">' + esc((Array.isArray(c.bannedWords) && c.bannedWords.length ? c.bannedWords : DEFAULT_BANNED).join('\n')) + '</textarea>' +
+        '<small style="color:var(--muted);font-size:.78rem">أي رسالة فيها كلمة من دي بتترفض قبل ما تتبعت. الفلتر بيمسك الحروف المبدّلة (أ/ا، ى/ي، ة/ه) والحروف المكررة والمسافات بين الحروف. غيّرها زي ما تحب — دي بتتحفظ في نفس الإعدادات.</small></label>' +
       '<button class="btn btn-gold" type="button" id="cfgSave">احفظ الإعدادات</button>' +
       '<p class="fhint" style="margin-top:8px">الأرقام دي هي اللي بيقراها الموقع والقواعد مع بعض، فالتغيير بيسري على طول.</p>';
     $('#cfgSave').addEventListener('click', saveOwnerSettings);
@@ -2181,6 +2188,10 @@ function saveOwnerSettings(){
     out[k] = Number(v);
   });
   if(missing){ toast('اكتب رقم في كل خانة قبل الحفظ.'); return; }
+  var ta = $('#cfgBanned');
+  if(ta){
+    out.bannedWords = String(ta.value || '').split(/[\n,،]+/).map(function(w){ return w.trim(); }).filter(Boolean).slice(0, 300);
+  }
   busy(btn, true, 'بنحفظ…');
   fb.db.collection('config').doc('app').set(out, { merge: true }).then(function(){
     S.cfg = Object.assign({}, S.cfg || {}, out);
@@ -2440,6 +2451,11 @@ function jobCardCust(job){
     actions = hasRated(job.id)
       ? '<div class="actions"><span class="badge done">اتقيّم — شكراً</span></div>'
       : '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-rate="' + job.id + '">قيّم الفني</button></div>';
+  }
+  var chatBtn = chatAllowed(d) ? '<button class="btn btn-ghost btn-sm" type="button" data-chat="' + esc(job.id) + '">الرسايل</button>' : '';
+  if(chatBtn){
+    if(actions.indexOf('<div class="actions">') === 0){ actions = actions.replace('<div class="actions">', '<div class="actions">' + chatBtn); }
+    else { actions = '<div class="actions">' + chatBtn + '</div>' + actions; }
   }
   var liveBox = '';
   if(d.onTheWay && (st === 'approved' || st === 'in_progress')){
@@ -2946,6 +2962,7 @@ function sendRate(){
 
 /* ======================= ١٢) الربط والبداية ======================= */
 function bindStatic(){
+  bindChatUi();
   $('#btnGoogle').addEventListener('click', signInGoogle);
   $('#formAuth').addEventListener('submit', submitEmailAuth);
   $('#authToggle').addEventListener('click', function(){ setAuthMode(!authModeIsSignup()); });
@@ -3023,6 +3040,164 @@ function onAuthState(user){
     showOnly('vAuth');
     errBox($('#authErr'), 'مش قادرين نقرا بيانات حسابك. اتأكد من النت وجرّب تاني.');
   });
+}
+
+
+/* ======================= الرسايل بين الزبون والفني =======================
+   رسايل على الطلب نفسه: الزبون والفني اللي اختاره بس، وبس والشغل جاري.
+   الكلمات الممنوعة بتيجي من إعدادات المالك (config/app.bannedWords) ولو مفيش
+   بنستخدم القايمة الافتراضية. الفلتر بيمسك الحروف المبدّلة والتكرار والمسافات. */
+var DEFAULT_BANNED = [
+  'كلب','كلبة','ابن الكلب','بنت الكلب','حمار','جحش','خول','عرص','شرموط','شرموطة',
+  'قحب','قحبة','عاهر','زاني','خنزير','حقير','تافه','غبي','اهبل','مجنون','معفن',
+  'زبالة','وسخ','متناك','لبوة','عبيط','تيس','حيوان','خره','خراء','طز','كس','زب',
+  'نيك','دلدول','بغل','قرد','فاسق','كاذب','حرامي','نصاب','خاين','بليد'
+];
+var chat = { jobId: null, unsub: null, d: null, sending: false };
+
+function cfgWords(){
+  var list = (S.cfg && Array.isArray(S.cfg.bannedWords)) ? S.cfg.bannedWords.filter(function(w){ return typeof w === 'string' && w.trim(); }) : [];
+  return list.length ? list : DEFAULT_BANNED;
+}
+/* تطبيع: توحيد الحروف اللي بتتبدل (أ/إ/آ/ا، ى/ي، ة/ه، ؤ/ئ/ء، ک/ك)،
+   شيل التشكيل والتطويل، ضغط الحروف المكررة، وتحويل أي علامة لمسافة. */
+function normAr(v){
+  var t = String(v == null ? '' : v).toLowerCase();
+  t = t.replace(/[\u064B-\u0652\u0670\u0640]/g, '');
+  t = t.replace(/[أإآٱ]/g, 'ا').replace(/[ىیي]/g, 'ي').replace(/ة/g, 'ه')
+       .replace(/[ؤئ]/g, 'ء').replace(/ک/g, 'ك').replace(/ڤ/g, 'ف')
+       .replace(/چ/g, 'ج').replace(/پ/g, 'ب').replace(/گ/g, 'ج');
+  t = t.replace(/(.)\1+/g, '$1');
+  t = t.replace(/[^ء-يa-z0-9]+/g, ' ');
+  return t.replace(/\s+/g, ' ').trim();
+}
+function chatBlockedWord(text){
+  var words = cfgWords(), t = normAr(text);
+  if(!t) return null;
+  var tokens = t.split(' '), compact = t.replace(/ /g, '');
+  for(var i = 0; i < words.length; i++){
+    var w = normAr(words[i]);
+    if(!w) continue;
+    if(w.indexOf(' ') >= 0){
+      if(t.indexOf(w) >= 0) return words[i];
+      var wc0 = w.replace(/ /g, '');
+      if(wc0.length >= 4 && compact.indexOf(wc0) >= 0) return words[i];
+      continue;
+    }
+    if(tokens.indexOf(w) >= 0) return words[i];
+    /* كلمة طويلة متقسمة بحروف متباعدة: ك ل ب */
+    if(w.length >= 4 && compact.indexOf(w) >= 0) return words[i];
+  }
+  return null;
+}
+
+/* الشات شغال بس على طلب فيه فني متعيّن والشغل لسه مااتقفلش */
+function chatAllowed(d){
+  if(!d || !d.technicianUid) return false;
+  if(d.cancelledAt || d.status === 'cancelled' || d.status === 'open') return false;
+  if(d.status === 'done' && d.settled) return false;
+  return d.status === 'accepted' || d.status === 'quoted' || d.status === 'approved'
+      || d.status === 'in_progress' || d.status === 'done';
+}
+function chatPriceWarn(d){
+  var agreed = Number(d.price) || 0;
+  var fin = Number(d.finalAmount) || 0;
+  var out = '<b>السعر المتفق عليه: ' + (agreed ? money(agreed) : 'لسه مااتفقناش') + '.</b>';
+  if(fin && fin !== agreed){ out += ' المبلغ النهائي اللي الفني كتبه: ' + money(fin) + '.'; }
+  out += ' أي زيادة بتتفق من الموقع قبل الشغل — متدفعش أي مبلغ زيادة في الرسايل. لو حد طلب منك كده، دوس «شكوى عن السعر».';
+  return out;
+}
+function openChat(jobId){
+  var dlg = $('#chatModal');
+  if(!dlg || !S.user || !jobId) return;
+  chat.jobId = jobId;
+  chat.d = null;
+  $('#chatTitle').textContent = 'الرسايل';
+  $('#chatWarn').innerHTML = '<span class="chatpriv">بنحمّل الرسايل…</span>';
+  $('#chatList').innerHTML = '';
+  $('#chatErr').hidden = true;
+  $('#chatInput').value = '';
+  if(typeof dlg.showModal === 'function'){ dlg.showModal(); } else { dlg.setAttribute('open', ''); }
+  fb.db.collection('jobs').doc(jobId).get().then(function(sn){
+    if(!sn.exists) throw new Error('gone');
+    chat.d = sn.data();
+    var other = (chat.d.customerUid === S.user.uid) ? 'الفني' : 'الزبون';
+    $('#chatWarn').innerHTML = chatPriceWarn(chat.d) +
+      '<span class="chatpriv">الرسايل دي بينك وبين ' + other + ' على الطلب ده، والمشرف بيشوفها لو حصلت شكوى.</span>';
+  }).catch(function(){ $('#chatWarn').textContent = 'مش قادرين نجيب الطلب دلوقتي.'; });
+  if(chat.unsub){ try{ chat.unsub(); }catch(e){} chat.unsub = null; }
+  chat.unsub = fb.db.collection('messages').where('jobId', '==', jobId).onSnapshot(function(snap){
+    var rows = [];
+    snap.forEach(function(doc){ rows.push(doc.data()); });
+    rows.sort(function(a, b){ return ((a.at && a.at.seconds) || 0) - ((b.at && b.at.seconds) || 0); });
+    renderChat(rows);
+  }, function(){
+    var host = $('#chatList');
+    if(host) host.innerHTML = '<p class="note err" style="margin:0">مش قادرين نتابع الرسايل دلوقتي.</p>';
+  });
+  setTimeout(function(){ try{ $('#chatInput').focus(); }catch(e){} }, 250);
+}
+function renderChat(rows){
+  var host = $('#chatList');
+  if(!host) return;
+  if(!rows.length){
+    host.innerHTML = '<p class="empty" style="padding:16px;margin:0">مفيش رسايل لسه. اكتب الأول — السعر بيتفق عليه هنا قبل الشغل.</p>';
+    return;
+  }
+  host.innerHTML = rows.map(function(m){
+    var mine = S.user && m.fromUid === S.user.uid;
+    var t = (m.at && m.at.seconds) ? new Date(m.at.seconds * 1000) : null;
+    var hh = t ? (ar(('0' + t.getHours()).slice(-2)) + ':' + ar(('0' + t.getMinutes()).slice(-2))) : '';
+    var who = mine ? 'انت' : (m.fromRole === 'technician' ? 'الفني' : 'الزبون');
+    return '<div class="bubble ' + (mine ? 'me' : 'them') + '">' +
+      '<div class="btxt">' + esc(m.text) + '</div>' +
+      '<div class="bmeta">' + esc(who) + (hh ? ' · ' + hh : '') + '</div>' +
+    '</div>';
+  }).join('');
+  host.scrollTop = host.scrollHeight;
+}
+function closeChat(){
+  if(chat.unsub){ try{ chat.unsub(); }catch(e){} chat.unsub = null; }
+  var dlg = $('#chatModal');
+  if(dlg){ if(typeof dlg.close === 'function'){ try{ dlg.close(); }catch(e){} } else { dlg.removeAttribute('open'); } }
+  chat.jobId = null;
+  chat.d = null;
+}
+function sendChat(){
+  if(!chat.jobId || !S.user || chat.sending) return;
+  var inp = $('#chatInput');
+  var text = String(inp.value || '').replace(/\s+/g, ' ').trim();
+  if(!text) return;
+  if(text.length > 600){ toast('الرسالة طويلة — اختصرها في ٦٠٠ حرف.'); return; }
+  var bad = chatBlockedWord(text);
+  if(bad){
+    errBox($('#chatErr'), 'الرسالة فيها كلمة مش مسموحة في صنايعي. اكتبها بطريقة محترمة.');
+    return;
+  }
+  errBox($('#chatErr'), '');
+  var role = (chat.d && chat.d.customerUid === S.user.uid) ? 'customer' : 'technician';
+  chat.sending = true;
+  busy($('#chatSend'), true, '…');
+  fb.db.collection('messages').add({
+    jobId: chat.jobId,
+    fromUid: S.user.uid,
+    fromRole: role,
+    text: text,
+    at: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){ inp.value = ''; })
+    .catch(function(e){
+      errBox($('#chatErr'), (e && e.code === 'permission-denied')
+        ? 'الرسالة ما اتبعتتش — الرسايل شغالة بس على الطلب اللي فيه فني والشغل لسه مفتوح.'
+        : 'الرسالة ما اتبعتتش. جرّب تاني.');
+    })
+    .then(function(){ chat.sending = false; busy($('#chatSend'), false); });
+}
+function bindChatUi(){
+  var dlg = $('#chatModal');
+  if(!dlg) return;
+  $('#chatClose').addEventListener('click', closeChat);
+  $('#chatForm').addEventListener('submit', function(e){ e.preventDefault(); sendChat(); });
+  dlg.addEventListener('click', function(e){ if(e.target === dlg){ closeChat(); } });
 }
 
 function boot(){
