@@ -2512,7 +2512,8 @@ function techRow(r){
     : 'جديد';
   var phone = normPhone(t.phone || '');
   var lbl = TECH_TRADE_LABEL[(t.trades || [])[0]] || 'صنايعي';
-  var dist = r.dist ? (km(r.dist) + ' كم منك') : '';
+  /* المسافة تقريبية بالخمسة كيلومترات — مش رقم دقيق يتقاس منه مكان بيته */
+  var dist = r.dist ? (r.dist < 5 ? 'قريب منك' : ('على بعد حوالي ' + ar(Math.round(r.dist / 5) * 5) + ' كم')) : '';
   /* منطقة الفني بس — مكانه التقريبي، من غير دبوس ولا عنوان */
   var area = t.zone ? ('من ' + t.zone) : '';
   return '<button type="button" class="techpick" data-uid="' + esc(r.id) + '" data-name="' + esc(t.name || '') + '" data-phone="' + esc(phone) + '" data-photo="' + esc(t.photo || '') + '">' +
