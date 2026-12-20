@@ -1697,7 +1697,7 @@ function esc(s){
   });
 }
 function wa(text){ return 'https://wa.me/' + CONFIG.PHONE_INTL + '?text=' + encodeURIComponent(text); }
-function km(n){ return (Math.round(n * 10) / 10).toFixed(1).replace('.', '٫'); }
+function km(n){ return ar((Math.round(n * 10) / 10).toFixed(1).replace('.', '٫')); }
 /* السعر بالجنيه — نفس شكل app.js بالظبط، عشان العروض تتعرض في صفحة الحجز */
 function money(n){ return ar(Math.round(n)) + ' جنيه'; }
 
@@ -2383,7 +2383,18 @@ function setPin(lat, lng, quiet){
     if(!quiet){ map.panTo([state.lat, state.lng]); }
   }
   updateCoverage();
-  if(!quiet){ reverseGeocode(); }
+  if(!quiet){
+    /* الدبوس اتحرك: العنوان اللي جه منه قبل كده مبقاش صح — بنمسحه لحد ما العنوان الجديد يوصل،
+       عشان ميقفش عنوان قديم تحت منطقة جديدة */
+    if(state.addrAuto){
+      var ae = $('#addr');
+      if(ae){ ae.value = ''; }
+      state.addr = '';
+      var ah = $('#addrHint');
+      if(ah){ ah.textContent = 'بنجيب عنوان الدبوس…'; show(ah, true); }
+    }
+    reverseGeocode();
+  }
   err(flowErr, '');
   saveDraft();
 }
@@ -2438,7 +2449,7 @@ function reverseGeocode(){
         var addr = j.display_name.split(',').map(clean).filter(Boolean).slice(0, 4).join('، ');
         var el = $('#addr');
         /* العنوان اللي جه من الدبوس بيتحدّث لوحده مع كل دبوس جديد — العنوان اللي كتبه الزبون بإيده مش بنلمسه */
-        if(el && (!el.value.trim() || state.addrAuto)){ el.value = addr; state.addr = addr; state.addrAuto = true; saveDraft(); }
+        if(el && (!el.value.trim() || state.addrAuto)){ el.value = addr; state.addr = addr; state.addrAuto = true; state.addrPin = state.lat + ',' + state.lng; saveDraft(); }
         var hint = $('#addrHint');
         if(hint){ hint.textContent = 'أقرب عنوان من الخريطة: ' + addr + ' — عدّله لو ناقص.'; show(hint, true); }
       }
