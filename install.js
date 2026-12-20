@@ -41,7 +41,11 @@
               '<li>هيفتح في نافذة لوحده زي أي تطبيق.</li>';
     }
     var apkLine = (APK_URL && isAndroid())
-      ? '<a class="dl-apk" href="' + APK_URL + '" style="display:block;text-align:center;margin:0 0 14px;padding:13px 16px;border-radius:14px;background:#c9a86a;color:#151517;font-weight:800;text-decoration:none">نزّل ملف APK (أندرويد)</a>'
+      ? '<div style="display:flex;gap:8px;margin:0 0 14px">' +
+          '<a class="dl-apk" id="dlApk" href="' + APK_URL + '" style="flex:1;text-align:center;padding:13px 16px;border-radius:14px;background:#c9a86a;color:#151517;font-weight:800;text-decoration:none">نزّل ملف APK (أندرويد)</a>' +
+          '<button type="button" id="dlUpdate" style="padding:13px 14px;border-radius:14px;border:1px solid rgba(201,168,106,.55);background:transparent;color:#f4f1ea;font-family:inherit;font-weight:800;cursor:pointer">تحديث</button>' +
+        '</div>' +
+        '<p id="dlUpdOut" style="margin:0 0 12px;font-size:.82rem;color:#a9a49a;min-height:1em"></p>'
       : '';
     wrap.innerHTML =
       '<div style="max-width:430px;width:100%;background:#151517;color:#f4f1ea;border:1px solid rgba(201,168,106,.4);border-radius:20px;padding:20px 18px;font-family:inherit;direction:rtl">' +
@@ -57,6 +61,11 @@
     document.body.appendChild(wrap);
     wrap.addEventListener('click', function(e){ if(e.target === wrap){ wrap.parentNode.removeChild(wrap); } });
     document.getElementById('dlClose').addEventListener('click', function(){ wrap.parentNode.removeChild(wrap); });
+    var apkA = document.getElementById('dlApk');
+    if(apkA){ apkA.addEventListener('click', function(){ checkVersion().then(function(v){ if(v) localStorage.setItem('sanay3y_apk_v', v); }); }); }
+    var upd = document.getElementById('dlUpdate');
+    if(upd){ upd.addEventListener('click', function(){ runUpdate(upd); }); }
+
     var inst = document.getElementById('dlInstall');
     if(inst){
       inst.addEventListener('click', function(){
@@ -70,6 +79,57 @@
       });
     }
     return wrap;
+  }
+
+  /* ---------- التحديث: بنسأل ملف إصدار حقيقي، مش بنقول «آخر نسخة» من غير ما نتأكد ---------- */
+  function checkVersion(){
+    return fetch('./version.json?cb=' + Date.now(), { cache: 'no-store' })
+      .then(function(r){ if(!r.ok) throw new Error('no'); return r.json(); })
+      .then(function(v){ return v; })
+      .catch(function(){ return null; });
+  }
+
+  function forceFreshReload(){
+    var done = function(){ location.replace(location.pathname + '?v=' + Date.now()); };
+    if('caches' in window){
+      caches.keys().then(function(keys){
+        return Promise.all(keys.map(function(k){ return caches.delete(k); }));
+      }).then(function(){
+        if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations){
+          return navigator.serviceWorker.getRegistrations().then(function(rs){
+            return Promise.all(rs.map(function(r){ return r.unregister(); }));
+          });
+        }
+      }).then(done).catch(done);
+    } else { done(); }
+  }
+
+  function runUpdate(btnEl){
+    var out = document.getElementById('dlUpdOut');
+    btnEl.disabled = true;
+    var oldTxt = btnEl.textContent;
+    btnEl.textContent = 'بنشوف…';
+    if(out){ out.textContent = 'بنسأل على آخر إصدار…'; }
+    checkVersion().then(function(v){
+      btnEl.disabled = false;
+      btnEl.textContent = oldTxt;
+      if(!v){
+        if(out){ out.textContent = 'مش قادرين نتأكد من التحديث دلوقتي. جرّب تاني بعد شوية.'; }
+        return;
+      }
+      var mine = localStorage.getItem('sanay3y_apk_v') || '';
+      var newer = !mine || (String(v.apk) !== String(mine));
+      if(newer){
+        if(out){
+          out.innerHTML = 'في نسخة أحدث من التطبيق' + (mine ? '' : '') + ' — نزّلها من الزرار اللي تحت.';
+        }
+        var a = document.getElementById('dlApk');
+        if(a){ a.style.boxShadow = '0 0 0 2px rgba(201,168,106,.8)'; }
+      } else if(out){
+        out.textContent = 'أنت على آخر نسخة من التطبيق. بنحدّث الصفحة بأحدث نسخة.';
+      }
+      forceFreshReload();
+    });
   }
 
   function mount(){
