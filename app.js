@@ -1508,9 +1508,14 @@ function loadRequests(){
       box.hidden = false;
       host.innerHTML = rows.map(function(r){
         var left = r.d.expiresAt && r.d.expiresAt.seconds ? Math.max(0, Math.round((r.d.expiresAt.seconds * 1000 - now) / 60000)) : null;
+        /* علامة تفرّق الطلبات المتشابهة: رقم قصير ووقت ما اتحط */
+        var placedAt = r.d.createdAt && r.d.createdAt.seconds ? new Date(r.d.createdAt.seconds * 1000) : null;
+        var placed = placedAt ? (String(placedAt.getHours()).padStart(2,'0') + ':' + String(placedAt.getMinutes()).padStart(2,'0')) : '';
         return '<article class="job" data-req="' + esc(r.id) + '">' +
           '<header><b>' + esc(TRADE_LABEL[r.d.trade] || r.d.trade || 'شغل') + '</b>' +
           '<span class="badge open">طلب عروض</span>' +
+          '<span class="meta">SN-' + esc(String(r.id).slice(-6).toUpperCase()) + '</span>' +
+          (placed ? '<span class="meta">اتحط ' + ar(placed) + '</span>' : '') +
           (left != null ? '<span class="meta">فاضل ' + ar(left) + ' دقيقة</span>' : '') + '</header>' +
           '<dl><div><dt>المشكلة</dt><dd>' + esc(r.d.problem || '—') + '</dd></div>' +
           '<div><dt>المنطقة</dt><dd>' + esc(r.d.zone || '') + '</dd></div></dl>' +
