@@ -1863,12 +1863,14 @@ function ensureFirebase(){
       fb.auth = firebase.auth ? firebase.auth() : null;
       fb.ready = true;
       if(fb.auth){ try{ fb.auth.getRedirectResult().catch(function(){}); }catch(e){} }
-      if(fb.auth){ fb.auth.onAuthStateChanged(function(u){ fb.user = u || null; }); }
       return fb;
     })
     .catch(function(e){ fbPromise = null; throw e; });
   return fbPromise;
 }
+
+/* املأ حالة المستخدم من الجلسة المحفوظة أول ما الصفحة تفتح */
+try{ ensureFirebase().then(function(){ if(fb.auth){ fb.auth.onAuthStateChanged(function(u){ fb.user = u || null; }); } }).catch(function(){}); }catch(e){}
 
 var leafletPromise = null;
 function ensureLeaflet(){
@@ -2551,7 +2553,7 @@ var offerUnsub = null;
 function askOffers(){
   var panel = document.getElementById('reqPanel');
   if(!panel) return;
-  if(!fb.user){ panel.hidden = false; panel.innerHTML = '<p class="note err">سجّل دخول الأول عشان نبعت طلبك للصنايعية.</p>'; renderTechGate(); return; }
+  if(!fb.user){ techNote('سجّل دخول الأول عشان نبعت طلبك للصنايعية.'); renderTechGate(); return; }
   var pin = { lat: state.lat, lng: state.lng };
   var near = nearestZone(pin);
   var trade = state.trade || '';
