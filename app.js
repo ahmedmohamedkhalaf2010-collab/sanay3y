@@ -1108,9 +1108,14 @@ function jobCardTech(job, opts){
     return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="" loading="lazy"></a>';
   }).join('');
   var contact = '';
-  if(opts.accepted && (d.customerPhone || d.address)){
-    contact = '<div><dt>الموبايل</dt><dd><a href="tel:' + esc(d.customerPhone || '') + '">' + esc(d.customerPhone || '—') + '</a></dd></div>' +
-              '<div><dt>العنوان</dt><dd>' + esc(d.address || '—') + '</dd></div>';
+  if(opts.accepted){
+    var agreed = chatPriceAgreed(d);
+    if(agreed && d.customerPhone){
+      contact += '<div><dt>اتصل بالزبون</dt><dd><a class="btn btn-gold btn-sm" href="tel:' + esc(d.customerPhone) + '">اتصل بالزبون · ' + esc(d.customerPhone) + '</a></dd></div>';
+    } else {
+      contact += '<div><dt>رقم الزبون</dt><dd>بيتفتح بعد ما يتفق السعر. كلّم الزبون من «الرسايل».</dd></div>';
+    }
+    if(d.address){ contact += '<div><dt>العنوان</dt><dd>' + esc(d.address) + '</dd></div>'; }
   }
   var actions = '';
   if(opts.accepted){
