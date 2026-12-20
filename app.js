@@ -1586,7 +1586,7 @@ function custTabs(){
   show($('#paneOwner'), t === 'owner');
   if(t === 'jobs'){ loadCustJobs(); }
   if(t === 'profile'){ fillCustForm(); }
-  if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); loadOwnerJobs(); loadOwnerUnconfirmed(); loadOwnerAdvanceMismatch(); loadOwnerBalances(); loadOwnerCash(); bindOwnerGateReset(); }
+  if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); loadOwnerJobs(); loadOwnerUnconfirmed(); loadOwnerAdvanceMismatch(); loadOwnerSettings(); loadOwnerBalances(); loadOwnerCash(); bindOwnerGateReset(); }
 }
 
 /* لوحة المالك: طلبات الإلغاء اللي محتاجة قرار */
@@ -1836,6 +1836,56 @@ function loadOwnerAdvanceMismatch(){
         '</dl></article>';
     }).join('');
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الطلبات دلوقتي.</p>'; });
+}
+
+/* إعدادات المنصة: الأرقام اللي الموقع كله بيشتغل بيها، المالك بس اللي بيغيّرها */
+var CFG_FIELDS = [
+  ['minJobPrice','أقل سعر للشغل','جنيه','أقل سعر الفني يقدر يسعّر بيه، وأقل مبلغ نهائي مسموح'],
+  ['commissionRate','نسبة العمولة','%','عمولة المنصة من سعر الشغل بس — الإضافات من غير عمولة'],
+  ['minCommission','أقل عمولة','جنيه','أقل عمولة تتاخد مهما كان سعر الشغل صغير'],
+  ['freeJobs','شغل مجاني','شغلانة','أول كام شغلانة للفني من غير عمولة'],
+  ['debtCap','سقف المديونية','جنيه','أقصى عمولة تتراكم قبل ما الشغل الجديد يتوقف'],
+  ['fine','الغرامة','جنيه','غرامة السداد بعد المهلة، مرة واحدة لكل واقعة'],
+  ['graceHours','مهلة التحذير','ساعة','قد إيه بعد تحذير الرصيد قبل الغرامة والإيقاف'],
+  ['advancePct','نسبة المقدّم','%','المقدّم اللي الزبون بيدفعه كاش قبل بداية الشغل'],
+  ['lockDays','مدة الإيقاف','يوم','مدة إيقاف الحساب بعد الغرامة أو المخالفة'],
+  ['unlockLimit','مرات فتح الحساب','مرة','أقصى عدد مرات فتح الحساب الموقوف'],
+  ['cancelFee','غرامة الإلغاء','جنيه','غرامة على الزبون لو ألغى بعد ما الفني يتحرك']
+];
+function loadOwnerSettings(){
+  var host = $('#ownerSettings');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('config').doc('app').get().then(function(sn){
+    var c = (sn && sn.exists) ? sn.data() : {};
+    host.innerHTML = CFG_FIELDS.map(function(f){
+      var v = (typeof c[f[0]] === 'number') ? c[f[0]] : '';
+      return '<label class="field" style="margin-bottom:10px"><span>' + esc(f[1]) +
+        ' <small style="color:var(--muted)">(' + esc(f[2]) + ')</small></span>' +
+        '<input type="number" inputmode="numeric" min="0" step="1" data-cfg="' + f[0] + '" value="' + v + '">' +
+        '<small style="color:var(--muted);font-size:.78rem">' + esc(f[3]) + '</small></label>';
+    }).join('') +
+      '<button class="btn btn-gold" type="button" id="cfgSave">احفظ الإعدادات</button>' +
+      '<p class="fhint" style="margin-top:8px">الأرقام دي هي اللي بيقراها الموقع والقواعد مع بعض، فالتغيير بيسري على طول.</p>';
+    $('#cfgSave').addEventListener('click', saveOwnerSettings);
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الإعدادات دلوقتي.</p>'; });
+}
+function saveOwnerSettings(){
+  var btn = $('#cfgSave');
+  var out = {}, missing = null;
+  $$('#ownerSettings [data-cfg]').forEach(function(inp){
+    var k = inp.getAttribute('data-cfg');
+    var v = String(inp.value || '').replace(/[^0-9]/g, '');
+    if(v === ''){ missing = k; return; }
+    out[k] = Number(v);
+  });
+  if(missing){ toast('اكتب رقم في كل خانة قبل الحفظ.'); return; }
+  busy(btn, true, 'بنحفظ…');
+  fb.db.collection('config').doc('app').set(out, { merge: true }).then(function(){
+    S.cfg = Object.assign({}, S.cfg || {}, out);
+    busy(btn, false);
+    toast('الإعدادات اتحفظت وسريت على طول.');
+  }).catch(function(){ busy(btn, false); toast('ما اتحفظتش — الحفظ للمالك بس.'); });
 }
 
 /* المالك بيقفل طلب الزبون مأكدش تسويته. القفل والعمولة بيتكتبوا باسمه هو. */
