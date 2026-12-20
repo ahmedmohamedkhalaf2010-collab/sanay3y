@@ -2989,29 +2989,34 @@ function authErrMsg(code){
 function setAuthMode(signup){
   authMode = signup ? 'signup' : 'signin';
   $('#authSubmit').textContent = signup ? 'اعمل الحساب وكمّل' : 'دخول وكمّل';
-  $('#authTitle2').textContent = signup ? 'اعمل حساب جديد' : 'ادخل الأول عشان تبعت الطلب';
+  $('#authTitle2').textContent = signup ? 'اعمل حساب جديد' : (AUTH_COPY[authReason] || AUTH_COPY.booking)[0];
   $('#authSwitchLabel').textContent = signup ? 'عندك حساب؟' : 'معندكش حساب؟';
   $('#authSwitch').textContent = signup ? 'ادخل' : 'اعمل حساب جديد';
   $('#authPass').setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
   err($('#authErr'), '');
 }
 
+var authReason = 'booking';
+var AUTH_COPY = {
+  booking: ['ادخل الأول عشان تبعت الطلب','الحساب بيربط الطلب بيك، وبيخلي الفني يعرف يوصل لك. دقيقة واحدة.'],
+  complaint: ['ادخل الأول عشان تبعت الشكوى','الشكوى بتتربط بحسابك، عشان نقدر نرجع لك ونقولك إيه اللي حصل. دقيقة واحدة.'],
+  dog: ['ادخل الأول عشان تبعت البلاغ','البلاغ بيتربط بحسابك، عشان نرجع لك لو محتاجين تفاصيل عن المكان. دقيقة واحدة.'],
+  rate: ['ادخل الأول عشان تقيّم الزيارة','التقييم بيتربط بحسابك، عشان يبان للفني وللناس بجد. دقيقة واحدة.']
+};
+function authSetCopy(){
+  var c = AUTH_COPY[authReason] || AUTH_COPY.booking;
+  var t = document.getElementById('authTitle2');
+  var sub = document.querySelector('#authModal .auth-sub');
+  if(t) t.textContent = c[0];
+  if(sub) sub.textContent = c[1];
+}
 function openAuthGate(reason){
   var d = $('#authModal');
   if(!d) return;
   /* كل فورم بيقول السبب بتاعه: الطلب غير الشكوى غير البلاغ غير التقييم. */
-  var copies = {
-    booking: ['ادخل الأول عشان تبعت الطلب','الحساب بيربط الطلب بيك، وبيخلي الفني يعرف يوصل لك. دقيقة واحدة.'],
-    complaint: ['ادخل الأول عشان تبعت الشكوى','الشكوى بتتربط بحسابك، عشان نقدر نرجع لك ونقولك إيه اللي حصل. دقيقة واحدة.'],
-    dog: ['ادخل الأول عشان تبعت البلاغ','البلاغ بيتربط بحسابك، عشان نرجع لك لو محتاجين تفاصيل عن المكان. دقيقة واحدة.'],
-    rate: ['ادخل الأول عشان تقيّم الزيارة','التقييم بيتربط بحسابك، عشان يبان للفني وللناس بجد. دقيقة واحدة.']
-  };
-  var c = copies[reason] || copies.booking;
-  var ttl = $('#authTitle2');
-  var sub = d.querySelector('.auth-sub');
-  if(ttl) ttl.textContent = c[0];
-  if(sub) sub.textContent = c[1];
+  authReason = AUTH_COPY[reason] ? reason : 'booking';
   setAuthMode(false);
+  authSetCopy();
   if(typeof d.showModal === 'function'){ d.showModal(); } else { d.setAttribute('open', ''); }
   ensureAuthOnce().catch(function(){ err($('#authErr'), 'السيرفر مش راضي يحمّل. اتأكد من النت.'); });
 }
