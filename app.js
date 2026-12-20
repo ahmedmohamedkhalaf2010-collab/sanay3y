@@ -2428,7 +2428,14 @@ function jobCardCust(job){
   if(st === 'open'){
     actions = '<div class="actions"><button class="btn btn-red btn-sm" type="button" data-cancel="' + job.id + '">الغي الطلب</button></div>';
   } else if(st === 'quoted'){
-    actions = '<p class="note warn pricewarn">السعر اللي بتوافق عليه هو كل اللي ترجعلك لو حصلت مشكلة. لو الفني قالك اكتب أقل من اللي هتدفعه، اللي هيتسجل هو الأقل.</p>' +
+    var firstQ = Number(d.firstQuote) || 0;
+    var nowQ = Number(d.price) || 0;
+    var dropWarn = '';
+    if(firstQ > 0 && nowQ > 0 && (firstQ - nowQ) > priceTolerance(firstQ)){
+      dropWarn = '<p class="note warn pricewarn">⚠ أول سعر قاله الفني كان ' + money(firstQ) + '، واللي بتوافق عليه دلوقتي ' + money(nowQ) +
+        ' — أقل بـ ' + money(firstQ - nowQ) + '. اللي هيتسجل ويرجعلك لو حصلت مشكلة هو ' + money(nowQ) + ' بس.</p>';
+    }
+    actions = (dropWarn || '<p class="note warn pricewarn">السعر اللي بتوافق عليه هو كل اللي ترجعلك لو حصلت مشكلة. لو الفني قالك اكتب أقل من اللي هتدفعه، اللي هيتسجل هو الأقل.</p>') +
       '<div class="actions">' +
       '<button class="btn btn-green btn-sm" type="button" data-approve="' + job.id + '">موافق على ' + money(d.price || 0) + '</button>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-reject="' + job.id + '">مش موافق</button>' +
@@ -2639,13 +2646,16 @@ function quoteJob(id, price){
       });
     }
     return lockStep.then(function(){
-      return jobRef(id).update({
+      var patch = {
         status: 'quoted',
         price: price,
         quoteCount: used + 1,
         priceAt: ts,
         updatedAt: ts
-      });
+      };
+      /* أول سعر قاله الفني بيتحفظ مرة واحدة ومش بيتغيّر — عشان نقدر نقارن بيه بعدين */
+      if(used === 0 && !(Number(d.firstQuote) > 0)){ patch.firstQuote = price; }
+      return jobRef(id).update(patch);
     });
   });
 }
@@ -3152,6 +3162,16 @@ function openChat(jobId){
   });
   setTimeout(function(){ try{ $('#chatInput').focus(); }catch(e){} }, 250);
 }
+/* رقم موبايل مصري أو كلام عن واتساب: بنحذّر ومش بنمنع —
+   الزبون ممكن يحتاج يقول كود العمارة، والفني ممكن يقول إنه واقف بره. */
+function looksLikeContact(text){
+  var t = String(text == null ? '' : text);
+  var latin = t.replace(/[٠-٩]/g, function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
+               .replace(/[۰-۹]/g, function(d){ return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); });
+  var phone = /(?:\+?20|0020|0)?1[0125][\s\-.()]{0,3}\d{3,4}[\s\-.()]{0,3}\d{4}/.test(latin);
+  var wa = /(واتس|وتساب|whats\s?app|whatsapp|wa\.me|تليجرام|telegram)/i.test(latin);
+  return phone || wa;
+}
 function renderChat(rows){
   var host = $('#chatList');
   if(!host) return;
@@ -3164,7 +3184,9 @@ function renderChat(rows){
     var t = (m.at && m.at.seconds) ? new Date(m.at.seconds * 1000) : null;
     var hh = t ? (ar(('0' + t.getHours()).slice(-2)) + ':' + ar(('0' + t.getMinutes()).slice(-2))) : '';
     var who = mine ? 'انت' : (m.fromRole === 'technician' ? 'الفني' : 'الزبون');
-    return '<div class="bubble ' + (mine ? 'me' : 'them') + '">' +
+    var hint = looksLikeContact(m.text)
+      ? '<div class="cnhint">⚠ الاتفاق والضمان على صنايعي. أي حاجة تتفق عليها بره الموقع مش مغطاة.</div>' : '';
+    return '<div class="bubble ' + (mine ? 'me' : 'them') + '">' + hint +
       '<div class="btxt">' + esc(m.text) + '</div>' +
       '<div class="bmeta">' + esc(who) + (hh ? ' · ' + hh : '') + '</div>' +
     '</div>';
