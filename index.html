@@ -2484,12 +2484,32 @@ function watchOffers(reqId){
   var panel = document.getElementById('reqPanel');
   if(offerUnsub){ try{ offerUnsub(); }catch(e){} }
   var started = Date.now();
+  /* في التابات اللي في الخلفية التحديث الحيّ بيتأخر، فبنقرا العروض كل ١٠ ثواني كمان */
+  if(window.__offerPoll){ clearInterval(window.__offerPoll); }
+  window.__offerPoll = setInterval(function(){
+    if(!document.getElementById('reqPanel')){ clearInterval(window.__offerPoll); return; }
+    fb.db.collection('requests').doc(reqId).collection('offers').get().then(function(snap){
+      var rows = [];
+      snap.forEach(function(d){ rows.push(d.data()); });
+      renderOffers(rows, started);
+    }).catch(function(){});
+  }, 10000);
   offerUnsub = fb.db.collection('requests').doc(reqId).collection('offers')
     .onSnapshot(function(snap){
       var rows = [];
       snap.forEach(function(d){ rows.push(d.data()); });
       rows.sort(function(a, b){ return (a.price || 0) - (b.price || 0); });
-      var left = Math.max(0, 30 - Math.round((Date.now() - started) / 60000));
+      renderOffers(rows, started);
+    }, function(){
+      panel.innerHTML = '<p class="note err">مش قادرين نتابع العروض دلوقتي.</p>';
+    });
+}
+
+function renderOffers(rows, started){
+  var panel = document.getElementById('reqPanel');
+  if(!panel) return;
+  rows.sort(function(a, b){ return (a.price || 0) - (b.price || 0); });
+  var left = Math.max(0, 30 - Math.round((Date.now() - started) / 60000));
       if(!rows.length){
         panel.innerHTML = '<p class="note">طلبك وصل للصنايعية اللي في تخصصك ومنطقتك. أول ما حد يبعت سعر هيظهر هنا — الطلب فاضل ' + ar(left) + ' دقيقة.</p>';
         return;
@@ -2514,9 +2534,6 @@ function watchOffers(reqId){
           }).join('') +
           '<p class="fhint">لما تختار عرض، بنكمّل على خطوة الميعاد. (الاختيار نفسه لسه بيتوصل.)</p>';
       });
-    }, function(){
-      panel.innerHTML = '<p class="note err">مش قادرين نتابع العروض دلوقتي.</p>';
-    });
 }
 
 function loadTechs(){
