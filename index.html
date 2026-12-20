@@ -2688,7 +2688,12 @@ function loadTechs(){
   /* لو الزبون عمل ريفريش: الطلب اللي بعته لسه شغال، بنرجّع لوحة العروض */
   if(state.requestId && !window.__offerPoll){
     var rp = document.getElementById('reqPanel');
-    if(rp){ rp.hidden = false; show(document.getElementById('selfBox'), false); watchOffers(state.requestId); }
+    if(rp){
+      fb.db.collection('requests').doc(state.requestId).get().then(function(sn){
+        if(sn.exists && sn.data().status === 'open'){ rp.hidden = false; show(document.getElementById('selfBox'), false); watchOffers(state.requestId); }
+        else { try{ localStorage.removeItem('sanay3yReq'); }catch(e){} state.requestId = ''; }
+      }).catch(function(){});
+    }
   }
   var bAsk = document.getElementById('btnAskOffers');
   var bSelf = document.getElementById('btnPickSelf');
@@ -2946,6 +2951,8 @@ function submitBooking(){
     submitting = false;
     setBusy(btn, false);
     clearDraft();
+    try{ localStorage.removeItem('sanay3yReq'); }catch(e){}
+    state.requestId = '';
     showSuccess(ref.id);
   }).catch(function(e){
     submitting = false;
