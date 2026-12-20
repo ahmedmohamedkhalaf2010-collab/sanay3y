@@ -597,6 +597,7 @@ select:invalid{color:#7d7770}
 .ex-card p{margin:0;font-size:.88rem;color:#cfc9c0;line-height:1.75}
 
 /* ---------- توفر الأنواع ---------- */
+.btn.is-off{opacity:.55;cursor:default}
 .card-na,.tile-na{display:inline-block;margin-top:8px;font-size:.78rem;font-weight:700;color:#e0c48d;background:rgba(224,196,141,.12);border:1px solid rgba(224,196,141,.35);border-radius:999px;padding:3px 10px}
 .card.is-na{opacity:.62}
 .trade-note{margin:18px 0 0;padding:14px 16px;border:1px solid rgba(201,168,106,.22);border-radius:14px;background:rgba(201,168,106,.06);color:var(--muted);font-size:.9rem;line-height:1.8}
@@ -1096,9 +1097,10 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
                     <div class="mapctl">
                       <button class="btn btn-ghost btn-sm" id="mapGeoBtn" type="button">
                         <svg width="16" height="16" aria-hidden="true"><use href="#i-pin"/></svg>
-                        استخدم موقعي
+                        اسمح بالموقع
                       </button>
                       <p class="geo-out" id="mapGeoOut" aria-live="polite"></p>
+                      <p class="fhint" id="geoHint">بناخد مكانك من موبايلك بدل ما تكتب العنوان بإيدك. لو مش عايز، اكتب العنوان عادي وهنكمل بيه.</p>
                     </div>
                     <p class="map-fb" id="mapFallback" hidden>الخريطة مش بتحمّل عندك. دوس «استخدم موقعي» أو اكتب عنوانك بالتفصيل، وهنحدد المكان من العنوان.</p>
                   </div>
@@ -2363,9 +2365,18 @@ function reverseGeocode(){
     }).catch(function(){});
   }, 500);
 }
+/* لو رفض الموقع مرة، منسألهوش تاني في نفس الجلسة — والفورم بيكمل بالعنوان المكتوب */
+function geoOffState(){
+  var b = $('#mapGeoBtn');
+  if(b){ b.textContent = 'الموقع مش متاح'; b.classList.add('is-off'); }
+  var hint = $('#geoHint');
+  if(hint){ hint.textContent = 'مفيش مشكلة — اكتب عنوانك بإيدك وهنكمل بيه. مش هنسألك تاني في الجلسة دي.'; }
+}
+try{ if(sessionStorage.getItem('geoDenied') === '1'){ geoOffState(); } }catch(e){}
 $('#mapGeoBtn').addEventListener('click', function(){
   var out = $('#mapGeoOut');
   if(!navigator.geolocation){ out.textContent = 'المتصفح مش بيدعم تحديد الموقع. اكتب عنوانك بالتفصيل.'; return; }
+  try{ if(sessionStorage.getItem('geoDenied') === '1'){ out.textContent = 'الموقع مش متاح — اكتب عنوانك وهنكمل بيه.'; return; } }catch(e){}
   out.textContent = 'بحدد موقعك...';
   navigator.geolocation.getCurrentPosition(function(pos){
     out.textContent = 'تم. اسحب الدبوس لو المكان مش مضبوط.';
@@ -2377,9 +2388,11 @@ $('#mapGeoBtn').addEventListener('click', function(){
       if(el && !el.value.trim()){ el.value = 'موقعي على الخريطة'; state.addr = el.value; }
     }
   }, function(){
+    try{ sessionStorage.setItem('geoDenied', '1'); }catch(e){}
+    geoOffState();
     out.textContent = mapFailed
-      ? 'مش قادر أحدد موقعك. اكتب عنوانك بالتفصيل.'
-      : 'مش قادر أحدد موقعك من المتصفح. حرّك الدبوس على الخريطة بنفسك.';
+      ? 'مفيش مشكلة — اكتب عنوانك بإيدك وهنكمل بيه.'
+      : 'مفيش مشكلة — اكتب عنوانك، أو حرّك الدبوس على الخريطة بنفسك.';
   }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
 });
 
@@ -2500,10 +2513,12 @@ function techRow(r){
   var phone = normPhone(t.phone || '');
   var lbl = TECH_TRADE_LABEL[(t.trades || [])[0]] || 'صنايعي';
   var dist = r.dist ? (km(r.dist) + ' كم منك') : '';
+  /* منطقة الفني بس — مكانه التقريبي، من غير دبوس ولا عنوان */
+  var area = t.zone ? ('من ' + t.zone) : '';
   return '<button type="button" class="techpick" data-uid="' + esc(r.id) + '" data-name="' + esc(t.name || '') + '" data-phone="' + esc(phone) + '" data-photo="' + esc(t.photo || '') + '">' +
       '<span class="tp-wrap">' + (t.photo ? '<img class="tp-face" src="' + esc(t.photo) + '" alt="" loading="lazy">' : '') +
       '<span class="tp-main"><b>' + esc(t.name || 'صنايعي') + '</b>' +
-      '<span class="tp-meta">' + esc(lbl) + (dist ? ' · ' + dist : '') + '</span></span></span>' +
+      '<span class="tp-meta">' + esc(lbl) + (area ? ' · ' + esc(area) : '') + (dist ? ' · ' + dist : '') + '</span></span></span>' +
       '<span class="tp-side"><span class="tp-rate">' + rate + '</span>' +
       (phone ? '<bdi class="tp-phone" dir="ltr">' + esc(phone) + '</bdi>' : '') + '</span>' +
     '</button>';
