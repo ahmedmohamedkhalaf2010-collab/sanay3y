@@ -690,5 +690,29 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow read, update, delete: if isAdmin();
     }
+    /* ---------------- الموقع الحيّ للفني ---------------- */
+    match /liveLocations/{jobId} {
+      function jd() { return jobDoc(jobId); }
+      allow read: if isAdmin()
+        || (signedIn()
+            && resource.data.onTheWay == true
+            && resource.data.customerUid == me()
+            && jd().customerUid == me()
+            && jd().onTheWay == true
+            && (jd().status == 'approved' || jd().status == 'in_progress'));
+      allow create, update: if isTech()
+        && request.resource.data.techUid == me()
+        && request.resource.data.jobId == jobId
+        && request.resource.data.onTheWay == true
+        && request.resource.data.customerUid == jd().customerUid
+        && jd().technicianUid == me()
+        && jd().onTheWay == true
+        && (jd().status == 'approved' || jd().status == 'in_progress')
+        && request.resource.data.keys().hasOnly(['jobId','techUid','customerUid','lat','lng','accuracy','onTheWay','at'])
+        && request.resource.data.lat is number && request.resource.data.lng is number
+        && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+        && request.resource.data.lng >= -180 && request.resource.data.lng <= 180;
+      allow delete: if isAdmin() || (isTech() && resource.data.techUid == me());
+    }
   }
 }

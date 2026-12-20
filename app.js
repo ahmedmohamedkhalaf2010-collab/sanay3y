@@ -611,6 +611,125 @@ function useGeo(btn, onPos, outEl){
   }, { enableHighAccuracy:true, timeout:12000, maximumAge:60000 });
 }
 
+
+/* ======================= ٧ب) الموقع الحيّ للفني ======================= */
+/* الإرسال بيبدأ لما الفني يدوس «أنا في الطريق» وبيفضل شغال لحد ما الشغل يتقفل،
+   أو الفني يدوس «وقّف إرسال الموقع»، أو الصفحة تتقفل. مفيش تتبع دائم. */
+var LIVE = { watchId:null, jobId:null, lastAt:0, lastLat:null, lastLng:null, maps:{} };
+
+function liveJobRef(id){ return fb.db.collection('liveLocations').doc(id); }
+
+function stopLiveWatch(silent){
+  if(LIVE.watchId != null){ try{ navigator.geolocation.clearWatch(LIVE.watchId); }catch(e){} LIVE.watchId = null; }
+  var id = LIVE.jobId;
+  LIVE.jobId = null; LIVE.lastAt = 0; LIVE.lastLat = null; LIVE.lastLng = null;
+  if(id){ liveJobRef(id).delete().catch(function(){}); }
+  if(!silent){ toast('وقفنا إرسال موقعك'); loadMine(); }
+}
+
+function startLiveWatch(jobId, techUid, customerUid){
+  if(!navigator.geolocation) return false;
+  if(LIVE.watchId != null && LIVE.jobId === jobId) return true;
+  if(LIVE.watchId != null){ try{ navigator.geolocation.clearWatch(LIVE.watchId); }catch(e){} }
+  LIVE.jobId = jobId; LIVE.lastAt = 0; LIVE.lastLat = null; LIVE.lastLng = null;
+  LIVE.watchId = navigator.geolocation.watchPosition(function(pos){
+    var now = Date.now();
+    var p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    if(now - LIVE.lastAt < 8000) return;
+    if(LIVE.lastLat != null && distanceKm({ lat:LIVE.lastLat, lng:LIVE.lastLng }, p) < 0.03) return;
+    LIVE.lastAt = now; LIVE.lastLat = p.lat; LIVE.lastLng = p.lng;
+    liveJobRef(jobId).set({
+      jobId: jobId, techUid: techUid, customerUid: customerUid || '',
+      lat: p.lat, lng: p.lng, accuracy: Math.round(pos.coords.accuracy || 0),
+      onTheWay: true, at: firebase.firestore.FieldValue.serverTimestamp()
+    }).catch(function(){});
+  }, function(){}, { enableHighAccuracy:true, maximumAge:10000, timeout:20000 });
+  return true;
+}
+
+/* الفني: بنشغّل الإرسال لو عنده شغل هو في الطريقه، وبوقف لو مفيش */
+function syncTechLive(rows){
+  var live = (rows || []).filter(function(r){
+    return r.d && r.d.onTheWay && (r.d.status === 'approved' || r.d.status === 'in_progress');
+  });
+  if(!live.length){ if(LIVE.watchId != null) stopLiveWatch(true); return; }
+  var j = live[0];
+  if(LIVE.jobId !== j.id){ startLiveWatch(j.id, S.user.uid, j.d.customerUid || ''); }
+}
+try{
+  window.addEventListener('pagehide', function(){ if(LIVE.watchId != null){ try{ navigator.geolocation.clearWatch(LIVE.watchId); }catch(e){} } });
+}catch(e){}
+
+/* رسم موقع الفني على خريطة صغيرة + المسافة على طول الخط */
+function plotLive(mapHostId, outId, key, v, target){
+  var host = document.getElementById(mapHostId);
+  if(!host) return;
+  ensureLeaflet().then(function(L){
+    var map = LIVE.maps[key];
+    if(!map){
+      map = L.map(host, { scrollWheelZoom:false, zoomControl:false }).setView([v.lat, v.lng], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
+      map.marker = L.marker([v.lat, v.lng]).addTo(map);
+      if(target && typeof target.lat === 'number'){
+        L.circleMarker([target.lat, target.lng], { radius:7, color:'#c9a86a', weight:2 }).addTo(map);
+      }
+      LIVE.maps[key] = map;
+    } else {
+      map.marker.setLatLng([v.lat, v.lng]);
+      map.panTo([v.lat, v.lng]);
+    }
+    var out = document.getElementById(outId);
+    if(!out) return;
+    var dist = (target && typeof target.lat === 'number')
+      ? distanceKm({ lat:v.lat, lng:v.lng }, { lat:target.lat, lng:target.lng }) : null;
+    var ago = (v.at && v.at.seconds) ? Math.max(0, Math.round((Date.now() / 1000) - v.at.seconds)) : null;
+    out.textContent = (dist != null ? ('الفني على بعد ' + km(dist) + ' كم على طول الخط') : 'موقع الفني اتحدّث')
+      + (ago != null ? (' — آخر تحديث قبل ' + ar(ago) + ' ثانية') : '');
+  }).catch(function(){});
+}
+
+/* الزبون: خريطة الفني على طلبه هو بس، وبعد «أنا في الطريق» بس */
+function hydrateLive(host, rows){
+  (rows || []).forEach(function(r){
+    var el = document.getElementById('liveMap-' + r.id);
+    if(!el) return;
+    var key = 'live-' + r.id;
+    if(S.live[key]){ try{ S.live[key](); }catch(e){} }
+    S.live[key] = liveJobRef(r.id).onSnapshot(function(snap){
+      var out = document.getElementById('liveOut-' + r.id);
+      if(!snap.exists){ if(out) out.textContent = 'مستنيين أول إشارة من الفني.'; return; }
+      plotLive('liveMap-' + r.id, 'liveOut-' + r.id, key, snap.data(), { lat:r.d.lat, lng:r.d.lng });
+    }, function(){});
+  });
+}
+
+/* المالك: كل الفنيين اللي في الطريق دلوقت */
+function loadOwnerLive(){
+  var host = $('#ownerLiveList');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  if(S.live.ownerLive){ try{ S.live.ownerLive(); }catch(e){} }
+  S.live.ownerLive = fb.db.collection('liveLocations').onSnapshot(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id:d.id, d:d.data() }); });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش فنيين في الطريق دلوقت.</p>'; return; }
+    host.innerHTML = rows.map(function(r){
+      return '<article class="job"><header><b>طلب ' + esc(r.id.slice(-6)) + '</b>' +
+        '<span class="badge open">في الطريق</span></header>' +
+        '<div class="livemap" id="ownerLiveMap-' + esc(r.id) + '"></div>' +
+        '<p class="note" id="ownerLiveOut-' + esc(r.id) + '">بنقرا الموقع…</p></article>';
+    }).join('');
+    rows.forEach(function(r){
+      fb.db.collection('jobs').doc(r.id).get().then(function(j){
+        var jd = j.exists ? j.data() : {};
+        plotLive('ownerLiveMap-' + r.id, 'ownerLiveOut-' + r.id, 'owner-' + r.id, r.d, { lat:jd.lat, lng:jd.lng });
+        var out = document.getElementById('ownerLiveOut-' + r.id);
+        if(out && jd.name){ out.textContent = jd.name + ' — ' + out.textContent; }
+      }).catch(function(){});
+    });
+  }, function(){});
+}
+
 /* ======================= ٨) التوجيه بين الشاشات ======================= */
 function showOnly(id){
   ['vLoading','vAuth','vRole','vTech','vCust'].forEach(function(v){
@@ -944,7 +1063,10 @@ function jobCardTech(job, opts){
       ? '<button class="btn btn-ghost btn-sm" type="button" data-advance-ok="' + job.id + '">استلمت المقدّم</button>' : '';
     actions = '<div class="actions">' +
       '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + d.lat + ',' + d.lng + '">الموقع</a>' +
-      step + advBtn + (extraBtn || '') + '</div>';
+      step + advBtn + (extraBtn || '') +
+      ((d.onTheWay && (st === 'approved' || st === 'in_progress'))
+        ? '<button class="btn btn-ghost btn-sm" type="button" data-loc-stop="' + job.id + '">وقّف إرسال الموقع</button>' : '') +
+      '</div>';
   } else if(opts.actions){
     actions = '<div class="actions">' +
       '<button class="btn btn-green" type="button" data-accept="' + job.id + '">اقبل الطلب</button>' +
@@ -1292,6 +1414,7 @@ function loadMine(){
       })).then(function(full){
         host.innerHTML = full.map(function(r){ return jobCardTech(r, { accepted:true }); }).join('');
         bindJobActions(host);
+        syncTechLive(full);
       });
     })
     .catch(function(e){
@@ -1446,6 +1569,9 @@ function bindJobActions(scope){
         .catch(function(){ busy(b, false); toast('ما اتحفظش.'); });
     });
   });
+  $$('[data-loc-stop]', scope).forEach(function(b){
+    b.addEventListener('click', function(){ stopLiveWatch(false); });
+  });
   $$('[data-start]', scope).forEach(function(b){
     b.addEventListener('click', function(){
       busy(b, true, '…');
@@ -1586,7 +1712,7 @@ function custTabs(){
   show($('#paneOwner'), t === 'owner');
   if(t === 'jobs'){ loadCustJobs(); }
   if(t === 'profile'){ fillCustForm(); }
-  if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); loadOwnerJobs(); loadOwnerUnconfirmed(); loadOwnerAdvanceMismatch(); loadOwnerSettings(); loadOwnerBalances(); loadOwnerCash(); bindOwnerGateReset(); }
+  if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); loadOwnerJobs(); loadOwnerUnconfirmed(); loadOwnerAdvanceMismatch(); loadOwnerSettings(); loadOwnerBalances(); loadOwnerCash(); loadOwnerLive(); bindOwnerGateReset(); }
 }
 
 /* لوحة المالك: طلبات الإلغاء اللي محتاجة قرار */
@@ -2136,6 +2262,11 @@ function jobCardCust(job){
       ? '<div class="actions"><span class="badge done">اتقيّم — شكراً</span></div>'
       : '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-rate="' + job.id + '">قيّم الفني</button></div>';
   }
+  var liveBox = '';
+  if(d.onTheWay && (st === 'approved' || st === 'in_progress')){
+    liveBox = '<div class="livewrap"><div class="livemap" id="liveMap-' + esc(job.id) + '"></div>' +
+      '<p class="note liveout" id="liveOut-' + esc(job.id) + '">الفني في الطريق. بنستنى أول إشارة منه.</p></div>';
+  }
   var photos = (d.photos || []).slice(0, 3).map(function(u){
     return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="" loading="lazy"></a>';
   }).join('');
@@ -2150,7 +2281,7 @@ function jobCardCust(job){
       tech +
     '</dl>' +
     (photos ? '<div class="photos">' + photos + '</div>' : '') +
-    hint + actions +
+    liveBox + hint + actions +
   '</article>';
 }
 
@@ -2178,6 +2309,7 @@ function loadCustJobs(){
       host.innerHTML = rows.map(jobCardCust).join('');
       rows.forEach(function(r){ if(r.d.status !== 'cancelled' && r.d.status !== 'open'){ hydrateExtras(host, r.id, r.d.price); } });
       hydrateTechFace(host, rows);
+      hydrateLive(host, rows);
       bindJobActions(host);
       $$('[data-rate]', host).forEach(function(b){
         b.addEventListener('click', function(){
