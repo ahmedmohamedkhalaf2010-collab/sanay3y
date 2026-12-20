@@ -165,6 +165,9 @@ h1 .accent{color:var(--gold-bright)}
 }
 .btn-wa:hover{background:#2ee878;transform:translateY(-1px)}
 .btn-wa:active{transform:translateY(0)}
+/* كل زرار بيدّي إحساس إنه مضغوط */
+button:active,.btn:active,.header-install:active,.tile-in:active,.chip:active{transform:translateY(1px)}
+button:disabled,.btn[disabled]{opacity:.6;cursor:not-allowed;transform:none}
 .btn-wa svg{flex:none}
 .btn-note{font-size:.86rem;color:var(--muted);margin:0}
 
@@ -179,10 +182,10 @@ h1 .accent{color:var(--gold-bright)}
   display:grid;grid-template-columns:1fr;
 }
 .promise-list li{
-  display:flex;align-items:center;gap:14px;
-  padding-block:22px;
+  display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px 12px;
+  padding-block:20px;
   border-top:1px solid var(--line);
-  font-weight:600;font-size:1rem;
+  font-weight:600;font-size:.98rem;line-height:1.75;
 }
 .promise-list li:first-child{border-top:0}
 .promise-list .mark{color:var(--gold);flex:none;display:inline-flex}
