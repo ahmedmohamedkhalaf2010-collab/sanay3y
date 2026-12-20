@@ -65,6 +65,11 @@
   --ink:#f4f1ea;
   --muted:#a9a39b;
   --gold:#c9a86a;
+  /* مقياس واحد للنصوص والمسافات في كل الصفحة */
+  --fs-xs:.78rem; --fs-sm:.9rem; --fs-base:1rem; --fs-lg:1.15rem;
+  --fs-h2:clamp(1.5rem,4.6vw,2.4rem); --fs-h3:1.1rem;
+  --sp-1:8px; --sp-2:14px; --sp-3:20px; --sp-4:28px; --sp-5:clamp(56px,9vw,104px);
+  --radius-sm:12px; --radius:18px; --radius-pill:999px;
   --gold-bright:#e0c48d;
   --gold-line:rgba(201,168,106,.28);
   --wa:#25d366;
@@ -594,6 +599,8 @@ select:invalid{color:#7d7770}
 /* ---------- توفر الأنواع ---------- */
 .card-na,.tile-na{display:inline-block;margin-top:8px;font-size:.78rem;font-weight:700;color:#e0c48d;background:rgba(224,196,141,.12);border:1px solid rgba(224,196,141,.35);border-radius:999px;padding:3px 10px}
 .card.is-na{opacity:.62}
+.trade-note{margin:18px 0 0;padding:14px 16px;border:1px solid rgba(201,168,106,.22);border-radius:14px;background:rgba(201,168,106,.06);color:var(--muted);font-size:.9rem;line-height:1.8}
+.trade-note a{color:var(--gold-bright);font-weight:700}
 .tile.is-na{opacity:.55;cursor:not-allowed}
 .tile.is-na .tile-in{cursor:not-allowed}
 
@@ -1321,6 +1328,7 @@ input,textarea,select{scroll-margin-block:150px}
         <article class="card" data-trade="appliances"><svg width="32" height="32" aria-hidden="true"><use href="#i-ac"/></svg><h3>فني جميع الأجهزة الكهربائية بالمنزل</h3><p>تكييف، تلاجة، غسالة، شاشة، سخان، فرن، ميكروويف، ديب فريزر، غسالة أطباق.</p><span class="card-na" hidden>غير متاح الآن</span></article>
         <article class="card" data-trade="metal"><svg width="32" height="32" aria-hidden="true"><use href="#i-metal"/></svg><h3>المويتال</h3><p>مطبخ وشبابيك.</p><span class="card-na" hidden>غير متاح الآن</span></article>
       </div>
+      <p class="trade-note" id="tradeNote" hidden>إحنا بنضيف الصنايعية دلوقتي. لو نوع شغلك لسه مش متاح، <a id="tradeNoteWa" href="https://wa.me/201026765998" target="_blank" rel="noopener">كلّمنا على واتساب</a> ونقولك أول ما يبقى فيه فني للشغل ده.</p>
     </div>
   </section>
 
@@ -2024,6 +2032,11 @@ function markTradeAvailability(){
       if(inp && inp.type === 'radio'){ inp.disabled = n === 0; }
     };
     $$('.card[data-trade]').forEach(function(el){ mark(el, el.getAttribute('data-trade')); });
+    var note = document.getElementById('tradeNote');
+    if(note){
+      var anyNa = $$('.card[data-trade]').some(function(el){ return el.classList.contains('is-na'); });
+      note.hidden = !anyNa;
+    }
     $$('.tile[data-trade]').forEach(function(el){ mark(el, el.getAttribute('data-trade')); });
   };
   if(tradeCounts){ apply(tradeCounts); return Promise.resolve(); }
