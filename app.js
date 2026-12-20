@@ -3173,6 +3173,13 @@ function openChat(jobId){
    الزبون ممكن يحتاج يقول كود العمارة، والفني ممكن يقول إنه واقف بره. */
 /* فلتر الرسايل: الأرقام العادية مسموحة (سعر، ميعاد، «الشغل ٤٠٠ جنيه»).
    الممنوع حاجتين: رقم تليفون، والطلب اللي بيقول للطرف التاني يكتب سعر أقل. */
+function chatPriceAgreed(d){
+  if(!d){ return false; }
+  var st = String(d.status || '');
+  if(['approved','in_progress','done','settled','disputed','closed'].indexOf(st) >= 0){ return true; }
+  if(d.approvedAt){ return true; }
+  return false;
+}
 function digitsLatin(text){
   return String(text == null ? '' : text)
     .replace(/[٠-٩]/g, function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
@@ -3181,8 +3188,6 @@ function digitsLatin(text){
 function chatPhoneIn(text){
   var t = digitsLatin(text);
   if(/(?:\+?20|0020|0)?1[0125](?:[\s\-.()]{0,3}\d){8}/.test(t)){ return true; }
-  var runs = t.match(/\d(?:[\s\-.()]{0,2}\d){7,}/g);
-  if(runs && runs.length){ return true; }
   if(/(واتس|وتساب|whats\s?app|whatsapp|wa\.me|تليجرام|telegram)/i.test(t)){ return true; }
   return false;
 }
@@ -3242,7 +3247,7 @@ function sendChat(){
   var text = String(inp.value || '').replace(/\s+/g, ' ').trim();
   if(!text) return;
   if(text.length > 600){ toast('الرسالة طويلة — اختصرها في ٦٠٠ حرف.'); return; }
-  if(chatPhoneIn(text)){
+  if(!chatPriceAgreed(chat.d) && chatPhoneIn(text)){
     errBox($('#chatErr'), 'مفيش أرقام تليفون في الرسايل. رقمك ورقم الطرف التاني مش بيتنقلوا من هنا — الاتفاق والضمان على صنايعي.');
     return;
   }
