@@ -2441,7 +2441,8 @@ function jobCardCust(job){
     hint = '<p class="note ok" style="margin:10px 0 0">الشغل خلص. لو حصلت مشكلة، عندك فورم الشكوى تحت في الصفحة الرئيسية.</p>';
   }
   var actions = '';
-  if(st === 'open'){
+  if(st === 'open' || st === 'accepted'){
+    /* قبل أي سعر: الزبون بيلغي لوحده، من غير رسوم ومن غير موافقة حد */
     actions = '<div class="actions"><button class="btn btn-red btn-sm" type="button" data-cancel="' + job.id + '">الغي الطلب</button></div>';
   } else if(st === 'quoted'){
     var firstQ = Number(d.firstQuote) || 0;

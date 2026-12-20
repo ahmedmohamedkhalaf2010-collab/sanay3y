@@ -2187,11 +2187,21 @@ function buildTimes(){
     var v = prefix + ' ' + dLabel(d) + '، ' + pLabel;
     return { v: v, label: prefix + '، ' + dLabel(d) + '، ' + pLabel, date: isoOf(d), period: period };
   }
-  if(h < 19){ opts.push(mk('النهاردة', today, 'pm', 'بعد العصر')); }
-  if(h < 22){ opts.push(mk('النهاردة', today, 'eve', 'بالليل')); }
-  opts.push(mk('بكرة', tom, 'am', 'الصبح'));
-  opts.push(mk('بكرة', tom, 'pm', 'بعد العصر'));
-  opts.push(mk('بكرة', tom, 'eve', 'بالليل'));
+  /* الميعاد: النهاردة + ٧ أيام قدام، تلات فترات في اليوم.
+     النهاردة بس بنشيل الفترات اللي عدّت. */
+  var DAYS_AHEAD = 7;
+  for(var di = 0; di <= DAYS_AHEAD; di++){
+    var dd = new Date(today.getTime() + di * 86400000);
+    var pre = di === 0 ? 'النهاردة' : (di === 1 ? 'بكرة' : AR_DAYS[dd.getDay()]);
+    if(di === 0){
+      if(h < 19){ opts.push(mk(pre, dd, 'pm', 'بعد العصر')); }
+      if(h < 22){ opts.push(mk(pre, dd, 'eve', 'بالليل')); }
+      continue;
+    }
+    opts.push(mk(pre, dd, 'am', 'الصبح'));
+    opts.push(mk(pre, dd, 'pm', 'بعد العصر'));
+    opts.push(mk(pre, dd, 'eve', 'بالليل'));
+  }
 
   var host = $('#timeOpts');
   var had = state.when;
