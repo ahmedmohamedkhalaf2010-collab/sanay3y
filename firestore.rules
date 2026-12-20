@@ -233,7 +233,7 @@ service cloud.firestore {
         && request.resource.data.videos.size() <= 2
         && request.resource.data.keys().hasOnly(['customerUid','customerName','name','service','problem',
              'area','when','payment','trade','zone','poolKeys','availKey','slotId','date','period','lat','lng','accuracy','distanceKm','photos',
-             'videos','status','technicianUid','technicianName','technicianPhone','createdAt',
+             'videos','appliance','status','technicianUid','technicianName','technicianPhone','createdAt',
              'updatedAt','acceptedAt','doneAt','cancelledAt','cancelReason',
              'price','priceAt','priceApprovedAt','priceApprovedBy','extras',
              'startedAt','finalAmount','finalAt','paidAmount','paidAt','paidBy','settled',
@@ -262,7 +262,7 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/slotLocks/$(request.resource.data.technicianUid + '_' + request.resource.data.slotId)).data.techUid == request.resource.data.technicianUid
         && request.resource.data.keys().hasOnly(['customerUid','customerName','name','service','problem',
              'area','when','payment','trade','zone','poolKeys','availKey','slotId','date','period','lat','lng','accuracy','distanceKm','photos',
-             'videos','status','technicianUid','technicianName','technicianPhone','createdAt',
+             'videos','appliance','status','technicianUid','technicianName','technicianPhone','createdAt',
              'updatedAt','acceptedAt','doneAt','cancelledAt','cancelReason',
              'price','priceAt','priceApprovedAt','priceApprovedBy','extras',
              'startedAt','finalAmount','finalAt','paidAmount','paidAt','paidBy','settled',
@@ -319,6 +319,17 @@ service cloud.firestore {
             && request.resource.data.status == 'approved'
             && request.resource.data.price == resource.data.price
             && request.resource.data.priceApprovedBy == me())
+        /* الزبون بيرفض السعر — الطلب بيرجع للفني يسعّر تاني (محاولة من التلاتة) */
+        || (signedIn() && resource.data.customerUid == me()
+            && resource.data.status == 'quoted'
+            && request.resource.data.status == 'accepted'
+            && request.resource.data.price == 0
+            && request.resource.data.technicianUid == resource.data.technicianUid)
+        /* الزبون بيوافق على قطعة/خامة: سقف الطلب بيزيد بمقدارها ومش بينقص */
+        || (signedIn() && resource.data.customerUid == me()
+            && request.resource.data.extrasApproved is number
+            && request.resource.data.extrasApproved > resource.data.get('extrasApproved', 0)
+            && request.resource.data.status == resource.data.status)
         /* الزبون بيسجل اللي دفعه فعلاً — ومحدش يقدر يكتبه غير الزبون نفسه */
         || (signedIn() && resource.data.customerUid == me()
             && resource.data.status == 'done'
