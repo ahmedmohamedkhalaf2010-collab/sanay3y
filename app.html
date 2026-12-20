@@ -193,7 +193,12 @@
         <div class="field">
           <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">شغلك إيه؟</span>
           <div class="chips" id="tradeChips"></div>
-          <p class="hint">الطلب بيوصلك لو نوعه من الأنواع اللي مختارها. «حاجة تانية» بتوصل لكل الصنايعية القريبين.</p>
+          <p class="hint">الطلب بيوصلك لو نوعه من الأنواع اللي مختارها.</p>
+          <div id="applianceBox2" hidden style="margin-top:10px">
+            <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">الأجهزة اللي بتصلّحها</span>
+            <div class="chips" id="appChips"></div>
+            <p class="hint">الزبون بيختار الجهاز الأول، والطلب بيوصلك لو الجهاز من اللي مختارها.</p>
+          </div>
         </div>
 
         <div class="field">
@@ -357,7 +362,7 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=26"></script>
+<script src="app.js?v=27"></script>
 <script src="install.js" defer></script>
 </body>
 </html>

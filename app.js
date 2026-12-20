@@ -59,12 +59,28 @@ var ZONES = [
 
 /* التخصصات — دي اللي الفني بيختار منها */
 var TRADES = [
-  { id: 'ac',     label: 'تكييف' },
-  { id: 'washer', label: 'غسالات' },
-  { id: 'fridge', label: 'ثلاجات' },
-  { id: 'heater', label: 'سخانات' }
+  { id: 'electrician', label: 'كهربائي' },
+  { id: 'carpenter',   label: 'نجار' },
+  { id: 'plumber',     label: 'سباك' },
+  { id: 'painter',     label: 'نقاش' },
+  { id: 'appliances',  label: 'فني جميع الأجهزة الكهربائية بالمنزل' },
+  { id: 'metal',       label: 'المويتال' }
 ];
-var TRADE_LABEL = { ac:'تكييف', washer:'غسالات', fridge:'ثلاجات', heater:'سخانات', general:'حاجة تانية' };
+var APPLIANCES = [
+  { id: 'ac',         label: 'تكييف' },
+  { id: 'fridge',     label: 'تلاجة' },
+  { id: 'washer',     label: 'غسالة' },
+  { id: 'screen',     label: 'شاشة' },
+  { id: 'heater',     label: 'سخان' },
+  { id: 'oven',       label: 'فرن' },
+  { id: 'microwave',  label: 'ميكروويف' },
+  { id: 'freezer',    label: 'ديب فريزر' },
+  { id: 'dishwasher', label: 'غسالة أطباق' }
+];
+var APPLIANCE_LABEL = {};
+APPLIANCES.forEach(function(a){ APPLIANCE_LABEL[a.id] = a.label; });
+var TRADE_LABEL = {};
+TRADES.forEach(function(t){ TRADE_LABEL[t.id] = t.label; });
 /* الخدمة اللي الزبون بيختارها في الحجز ← التخصص اللي بيتوزّع عليه */
 var SERVICE_TRADE = {
   'تكييف': 'ac',
@@ -410,10 +426,7 @@ function saveTech(){
 
   var covered = zonesNear(pin, radius + CONFIG.ZONE_PAD_KM, CONFIG.MAX_ZONES_PER_TECH);
   if(covered.indexOf(zone.zone.name) < 0){ covered.unshift(zone.zone.name); }
-  var tradesAll = trades.slice();
-  /* طلبات «حاجة تانية» بتوصل لكل الصنايعية القريبين */
-  if(tradesAll.indexOf('general') < 0){ tradesAll.push('general'); }
-  var poolKeys = poolKeysFor(tradesAll, covered);
+  var poolKeys = poolKeysFor(trades, covered);
 
   var uid = S.user.uid;
   var btn = $('#tSave');
@@ -429,6 +442,9 @@ function saveTech(){
     role: 'technician',
     name: name.slice(0, 60),
     trades: trades,
+    appliances: (trades.indexOf('appliances') >= 0)
+      ? $$('#appChips input:checked').map(function(i){ return i.value; })
+      : [],
     lat: pin.lat,
     lng: pin.lng,
     radiusKm: radius,
@@ -837,8 +853,20 @@ function fillTechForm(){
     }).join('');
     chips.setAttribute('data-built', '1');
     $$('#tradeChips input').forEach(function(i){
-      i.addEventListener('change', function(){ errBox($('#tErr'), ''); });
+      i.addEventListener('change', function(){
+        errBox($('#tErr'), '');
+        var box2 = $('#applianceBox2');
+        var on = $$('#tradeChips input:checked').some(function(x){ return x.value === 'appliances'; });
+        if(box2){ box2.hidden = !on; }
+      });
     });
+  }
+  var appChips = $('#appChips');
+  if(appChips && !appChips.getAttribute('data-built')){
+    appChips.innerHTML = APPLIANCES.map(function(a){
+      return '<label><input type="checkbox" value="' + a.id + '"> ' + esc(a.label) + '</label>';
+    }).join('');
+    appChips.setAttribute('data-built', '1');
   }
   var grid = $('#availGrid');
   if(grid && !grid.getAttribute('data-built')){
@@ -859,6 +887,10 @@ function fillTechForm(){
 
   var have = p.trades || [];
   $$('#tradeChips input').forEach(function(i){ i.checked = have.indexOf(i.value) >= 0; });
+  var haveApp = p.appliances || [];
+  $$('#appChips input').forEach(function(i){ i.checked = haveApp.indexOf(i.value) >= 0; });
+  var ab2 = $('#applianceBox2');
+  if(ab2){ ab2.hidden = have.indexOf('appliances') < 0; }
 
   var start = (typeof p.lat === 'number' && typeof p.lng === 'number') ? { lat:p.lat, lng:p.lng } : null;
   S.maps.techPin = start;

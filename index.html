@@ -304,7 +304,7 @@ details .answer{padding-bottom:24px;margin:0;color:var(--muted);max-width:60ch;f
 
 
 /* ==========================================================
-   الطبقة التطبيقية: كارت الفني، الحجز، التقييم، الشكوى، الكلاب الضالة
+   الطبقة التطبيقية: كارت الفني، الحجز، التقييم، الشكوى
    ========================================================== */
 html{scroll-behavior:smooth}
 section[id]{scroll-margin-top:14px}
@@ -572,6 +572,12 @@ select:invalid{color:#7d7770}
 .ex-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
 .ex-who{font-size:.78rem;color:var(--muted)}
 .ex-card p{margin:0;font-size:.88rem;color:#cfc9c0;line-height:1.75}
+
+/* ---------- توفر الأنواع ---------- */
+.card-na,.tile-na{display:inline-block;margin-top:8px;font-size:.78rem;font-weight:700;color:#e0c48d;background:rgba(224,196,141,.12);border:1px solid rgba(224,196,141,.35);border-radius:999px;padding:3px 10px}
+.card.is-na{opacity:.62}
+.tile.is-na{opacity:.55;cursor:not-allowed}
+.tile.is-na .tile-in{cursor:not-allowed}
 
 /* ---------- dogs ---------- */
 .dogs{background:var(--bg-2);border-block:1px solid var(--line)}
@@ -867,7 +873,6 @@ input,textarea,select{scroll-margin-block:150px}
       <a href="app.html">حسابي</a>
       <a href="#tech">الفني</a>
       <a href="#services">الخدمات</a>
-      <a href="#dogs">الكلاب الضالة</a>
     </nav>
     <a class="header-phone" href="https://wa.me/201026765998" target="_blank" rel="noopener">
       <svg width="18" height="18" aria-hidden="true"><use href="#i-wa"/></svg>
@@ -949,13 +954,29 @@ input,textarea,select{scroll-margin-block:150px}
                 <div class="fstep is-active" data-step="1">
                   <fieldset class="fset">
                     <legend class="flabel">إيه اللي محتاج صيانة؟</legend>
-                    <div class="tiles">
-                      <label class="tile"><input class="sr-only" type="radio" name="svc" value="تكييف"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-ac"/></svg><b>تكييف</b><small>تركيب، صيانة، شحن فريون</small></span></label>
-                      <label class="tile"><input class="sr-only" type="radio" name="svc" value="غسالة أوتوماتيك"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-washer"/></svg><b>غسالة</b><small>غسيل، عصر، تصريف</small></span></label>
-                      <label class="tile"><input class="sr-only" type="radio" name="svc" value="ثلاجة"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-fridge"/></svg><b>ثلاجة</b><small>تبريد، تسريب، صوت</small></span></label>
-                      <label class="tile"><input class="sr-only" type="radio" name="svc" value="سخان"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-heater"/></svg><b>سخان</b><small>تسخين، فصل، تسريب</small></span></label>
-                      <label class="tile"><input class="sr-only" type="radio" name="svc" value="جهاز تاني"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-other"/></svg><b>حاجة تانية</b><small>اكتبها في الخطوة الجاية</small></span></label>
+                    <div class="tiles" id="tradeTiles">
+                      <label class="tile" data-trade="electrician"><input class="sr-only" type="radio" name="trade" value="electrician"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-other"/></svg><b>كهربائي</b><small>أعطال الكهرباء والتوصيلات</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="carpenter"><input class="sr-only" type="radio" name="trade" value="carpenter"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-other"/></svg><b>نجار</b><small>أبواب، مطابخ، وأثاث</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="plumber"><input class="sr-only" type="radio" name="trade" value="plumber"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-other"/></svg><b>سباك</b><small>تسريبات، مواسير، وأدوات صحية</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="painter"><input class="sr-only" type="radio" name="trade" value="painter"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-other"/></svg><b>نقاش</b><small>دهانات ومعجون وتشطيبات</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="appliances"><input class="sr-only" type="radio" name="trade" value="appliances"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-ac"/></svg><b>فني جميع الأجهزة الكهربائية بالمنزل</b><small>تكييف، تلاجة، غسالة، وأكتر</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="metal"><input class="sr-only" type="radio" name="trade" value="metal"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-other"/></svg><b>المويتال</b><small>مطبخ وشبابيك</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
                     </div>
+                    <div id="applianceBox" hidden style="margin-top:14px">
+                      <p class="flabel">الجهاز إيه؟</p>
+                      <div class="tiles" id="applianceTiles">
+                        <label class="tile"><input class="sr-only" type="radio" name="appliance" value="ac"><span class="tile-in"><b>تكييف</b></span></label>
+                        <label class="tile"><input class="sr-only" type="radio" name="appliance" value="fridge"><span class="tile-in"><b>تلاجة</b></span></label>
+                        <label class="tile"><input class="sr-only" type="radio" name="appliance" value="washer"><span class="tile-in"><b>غسالة</b></span></label>
+                        <label class="tile"><input class="sr-only" type="radio" name="appliance" value="screen"><span class="tile-in"><b>شاشة</b></span></label>
+                        <label class="tile"><input class="sr-only" type="radio" name="appliance" value="heater"><span class="tile-in"><b>سخان</b></span></label>
+                        <label class="tile"><input class="sr-only" type="radio" name="appliance" value="oven"><span class="tile-in"><b>فرن</b></span></label>
+                        <label class="tile"><input class="sr-only" type="radio" name="appliance" value="microwave"><span class="tile-in"><b>ميكروويف</b></span></label>
+                        <label class="tile"><input class="sr-only" type="radio" name="appliance" value="freezer"><span class="tile-in"><b>ديب فريزر</b></span></label>
+                        <label class="tile"><input class="sr-only" type="radio" name="appliance" value="dishwasher"><span class="tile-in"><b>غسالة أطباق</b></span></label>
+                      </div>
+                    </div>
+                  </div>
                   </fieldset>
                 </div>
 
@@ -1269,113 +1290,16 @@ input,textarea,select{scroll-margin-block:150px}
         <p class="section-sub">أجهزة البيت اللي بتقف عن الشغل.</p>
       </div>
       <div class="cards">
-        <article class="card">
-          <svg width="32" height="32" aria-hidden="true"><use href="#i-ac"/></svg>
-          <h3>تكييف</h3>
-          <p>تركيب، صيانة، وشحن فريون.</p>
-        </article>
-        <article class="card">
-          <svg width="32" height="32" aria-hidden="true"><use href="#i-washer"/></svg>
-          <h3>غسالات أوتوماتيك</h3>
-          <p>أعطال الغسيل والعصر والتصريف.</p>
-        </article>
-        <article class="card">
-          <svg width="32" height="32" aria-hidden="true"><use href="#i-fridge"/></svg>
-          <h3>ثلاجات</h3>
-          <p>مش بتبرد أو بتسرّب مياه.</p>
-        </article>
-        <article class="card">
-          <svg width="32" height="32" aria-hidden="true"><use href="#i-heater"/></svg>
-          <h3>سخانات</h3>
-          <p>مش بتسخّن أو بتفصل.</p>
-        </article>
-        <article class="card card-dog">
-          <span class="card-tag">مش خدمة صيانة</span>
-          <svg width="32" height="32" aria-hidden="true"><use href="#i-dog"/></svg>
-          <h3>الكلاب الضالة</h3>
-          <p>بلّغ عن كلب في الشارع، أو اطلب مساعدة في تجميعه. تبليغ وتنسيق.</p>
-          <a class="card-link" href="#dogs">افتح قسم البلاغات</a>
-        </article>
+        <article class="card" data-trade="electrician"><svg width="32" height="32" aria-hidden="true"><use href="#i-other"/></svg><h3>كهربائي</h3><p>أعطال الكهرباء والتوصيلات.</p><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="carpenter"><svg width="32" height="32" aria-hidden="true"><use href="#i-other"/></svg><h3>نجار</h3><p>أبواب، مطابخ، وأثاث.</p><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="plumber"><svg width="32" height="32" aria-hidden="true"><use href="#i-other"/></svg><h3>سباك</h3><p>تسريبات، مواسير، وأدوات صحية.</p><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="painter"><svg width="32" height="32" aria-hidden="true"><use href="#i-other"/></svg><h3>نقاش</h3><p>دهانات ومعجون وتشطيبات.</p><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="appliances"><svg width="32" height="32" aria-hidden="true"><use href="#i-ac"/></svg><h3>فني جميع الأجهزة الكهربائية بالمنزل</h3><p>تكييف، تلاجة، غسالة، شاشة، سخان، فرن، ميكروويف، ديب فريزر، غسالة أطباق.</p><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="metal"><svg width="32" height="32" aria-hidden="true"><use href="#i-other"/></svg><h3>المويتال</h3><p>مطبخ وشبابيك.</p><span class="card-na" hidden>غير متاح الآن</span></article>
       </div>
     </div>
   </section>
 
-  <section id="dogs" class="dogs">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="kicker">بلاغات الحي</p>
-        <h2>الكلاب <span class="accent">الضالة</span> في الشارع</h2>
-        <p class="section-sub">لو شوفت كلب ضال في المنطقة، أو محتاج مساعدة في تجميعه للعلاج أو التعقيم، ابعتلنا البلاغ. إحنا بنجمع البلاغات وننسّق مع الناس اللي بتساعد في الحي.</p>
-      </div>
-
-      <div class="dogs-grid">
-        <div class="dogs-form">
-          <fieldset class="fset">
-            <legend class="flabel">البلاغ عن إيه؟</legend>
-            <div class="opts">
-              <label class="opt-row"><input class="sr-only" type="radio" name="dogtype" value="بلاغ عن كلب ضال في الشارع" checked><span class="dot"></span><span>بلاغ عن كلب ضال في الشارع</span></label>
-              <label class="opt-row"><input class="sr-only" type="radio" name="dogtype" value="محتاج مساعدة في تجميع كلب"><span class="dot"></span><span>محتاج مساعدة في تجميع كلب</span></label>
-            </div>
-          </fieldset>
-
-          <div class="frow">
-            <label class="flabel" for="dogLoc">المكان</label>
-            <input id="dogLoc" type="text" maxlength="160" placeholder="اسم الشارع، الكومباوند، أو أقرب علامة">
-            <div class="geo-row">
-              <button class="btn btn-ghost btn-sm" id="geoBtn" type="button">استخدم موقعي</button>
-              <p class="geo-out" id="geoOut" aria-live="polite"></p>
-            </div>
-          </div>
-
-          <div class="frow">
-            <label class="flabel" for="dogNotes">تفاصيل تساعد <span class="opt">(اختياري)</span></label>
-            <textarea id="dogNotes" rows="3" maxlength="400" placeholder="شكل الكلب، عددهم، فيه جرو معاهم، الكلب متعوّد على الناس ولا خايف، الوقت اللي شوفته فيه."></textarea>
-          </div>
-
-          <div class="photo">
-            <input class="photo-input" type="file" id="dogPhoto" accept="image/*">
-            <label class="photo-label" for="dogPhoto">
-              <svg width="20" height="20" aria-hidden="true"><use href="#i-camera"/></svg>
-              <span class="photo-txt">ضيف صورة للكلب (اختياري)</span>
-            </label>
-            <div class="photo-prev" hidden><img alt="معاينة الصورة" width="64" height="64"><span class="fn"></span><button class="photo-x" type="button" aria-label="شيل الصورة">×</button></div>
-          </div>
-
-          <p class="flow-err" id="dogErr" role="alert" hidden></p>
-
-          <button class="btn btn-green" id="dogSend" type="button">ابعت البلاغ</button>
-          <p class="proto">البلاغ بيتسجل عند صنايعي على طول، والصورة بتترفع معاه. مفيش جهة رسمية بترد من الصفحة، ومش بنوعد إن الكلب هيتشال من الشارع.</p>
-        </div>
-
-        <div id="dogOk" hidden class="okbox okbox-sm">
-          <span class="okic"><svg width="30" height="30" aria-hidden="true"><use href="#i-check"/></svg></span>
-          <h3>وصلنا البلاغ</h3>
-          <p>البلاغ اتسجل بمكانه، وهننسّق مع الناس اللي بتساعد في الحي. مفيش جهة رسمية بترد من الصفحة.</p>
-          <button class="btn btn-ghost btn-sm" id="dogAgain" type="button">بلّغ عن كلب تاني</button>
-        </div>
-
-        <aside class="dogs-side">
-          <div class="side-card">
-            <h3>البلاغ ده بيعمل إيه بالظبط</h3>
-            <ul>
-              <li>بنستقبل البلاغ ونعرف مكانه، وبنجمّع بلاغات نفس المنطقة مع بعض.</li>
-              <li>بننسّق مع الناس اللي بتطعم أو بتساعد في الحي، وبنقولك لو حد قريب يقدر يساعد.</li>
-              <li>مفيش جهة رسمية بترد من الصفحة دي، ومش بنوعد إن الكلب هيتشال من الشارع.</li>
-              <li>البلاغ مجاني، ومفيش أي رسوم عليه.</li>
-            </ul>
-          </div>
-          <div class="side-card warn">
-            <h3><svg width="15" height="15" aria-hidden="true" style="vertical-align:-2px;margin-inline-end:4px"><use href="#i-alert"/></svg>قبل ما تبعت</h3>
-            <ul>
-              <li>لو الكلب عدواني أو خايف، متقربش منه. بلّغ من بعيد.</li>
-              <li>متجمعش كلب بنفسك من غير حد عارف. التجميع محتاج شخص متعوّد على التعامل معاهم.</li>
-              <li>لو الكلب مصاب، اكتب ده في التفاصيل، وده بيغيّر ترتيب الأولويات.</li>
-            </ul>
-          </div>
-        </aside>
-      </div>
-    </div>
-  </section>
 
   <section class="why" id="why">
     <div class="wrap">
@@ -1480,13 +1404,12 @@ input,textarea,select{scroll-margin-block:150px}
     </div>
     <div class="footer-side">
       <button class="btn btn-ghost btn-sm" type="button" data-open-complaint>شكوى على زيارة</button>
-      <a class="footer-link" href="#dogs">بلاغ عن كلب ضال</a>
       <a class="footer-link" href="app.html">حسابي وطلباتي</a>
       <a class="footer-link admin-link" href="#" id="adminLink">لوحة الطلبات</a>
     </div>
   </div>
   <div class="wrap">
-    <p class="proto" style="margin-top:26px;max-width:70ch"><b>الطلبات والتقييمات وبلاغات الكلاب بتتسجل على السيرفر</b> وبتوصل لصنايعي، وصورها محفوظة. مش بنستخدم واتساب في التسجيل، بس تقدر تكلمنا عليه في أي وقت.</p>
+    <p class="proto" style="margin-top:26px;max-width:70ch"><b>الطلبات والتقييمات بتتسجل على السيرفر</b> وبتوصل لصنايعي، وصورها محفوظة. مش بنستخدم واتساب في التسجيل، بس تقدر تكلمنا عليه في أي وقت.</p>
   </div>
 </footer>
 
@@ -1652,12 +1575,18 @@ var CONFIG = {
 
 /* الخدمة اللي الزبون بيختارها ← التخصص اللي الطلب بيتوزّع عليه.
    لازم تفضل مطابقة لـ SERVICE_TRADE في app.js */
-var TRADE_OF = {
-  'تكييف': 'ac',
-  'غسالة أوتوماتيك': 'washer',
-  'ثلاجة': 'fridge',
-  'سخان': 'heater',
-  'جهاز تاني': 'general'
+var TRADE_LABEL = {
+  electrician: 'كهربائي',
+  carpenter: 'نجار',
+  plumber: 'سباك',
+  painter: 'نقاش',
+  appliances: 'فني جميع الأجهزة الكهربائية بالمنزل',
+  metal: 'المويتال'
+};
+var APPLIANCE_LABEL = {
+  ac: 'تكييف', fridge: 'تلاجة', washer: 'غسالة', screen: 'شاشة',
+  heater: 'سخان', oven: 'فرن', microwave: 'ميكروويف',
+  freezer: 'ديب فريزر', dishwasher: 'غسالة أطباق'
 };
 var ZONE_PAD_KM = 8;
 /* أيام الأسبوع بالترتيب اللي JavaScript بيستخدمه (الأحد = 0) */
@@ -2012,7 +1941,8 @@ window.addEventListener('popstate', function(e){
 });
 
 function validateStep(n){
-  if(n === 1 && !state.svc){ return 'اختار نوع الخدمة الأول.'; }
+  if(n === 1 && !state.trade){ return 'اختار نوع الشغل الأول.'; }
+  if(n === 1 && state.trade === 'appliances' && !state.appliance){ return 'اختار الجهاز الأول.'; }
   if(n === 2 && clean(state.problem).length < 4){ return 'اكتب سطر بسيط عن المشكلة، عشان الفني يبقى فاهم.'; }
   if(n === 3 && !state.area){ return 'اختار المنطقة.'; }
   if(n === 3 && (state.lat === null || state.lng === null) && clean(state.addr).length < 8){
@@ -2042,9 +1972,68 @@ flowPrev.addEventListener('click', function(){
   setStep(step - 1);
 });
 
-/* الخدمة */
-$$('input[name="svc"]').forEach(function(input){
-  input.addEventListener('change', function(){ state.svc = input.value; err(flowErr, ''); saveDraft(); });
+/* توفر كل نوع شغل: لو مفيش فني نشط بيغطيه، الكارت والاختيار بيقولوا «غير متاح الآن» قبل ما الزبون يبدأ */
+var tradeCounts = null;
+/* توافق مع الفنيين القدام اللي تخصصهم متسجل بالنظام القديم (تكييف/غسالة/تلاجة/سخان):
+   بنعتبرهم بيغطوا «فني جميع الأجهزة» وبنحوّل تخصصهم القديم لنوع الجهاز. */
+var LEGACY_TRADE = { ac:'ac', washer:'washer', fridge:'fridge', heater:'heater' };
+function techTradeInfo(t){
+  var trades = [], apps = (t.appliances || []).slice();
+  (t.trades || []).forEach(function(tr){
+    if(LEGACY_TRADE[tr]){
+      if(trades.indexOf('appliances') < 0){ trades.push('appliances'); }
+      if(apps.indexOf(tr) < 0){ apps.push(tr); }
+    } else if(trades.indexOf(tr) < 0){ trades.push(tr); }
+  });
+  return { trades: trades, appliances: apps };
+}
+
+function markTradeAvailability(){
+  var apply = function(counts){
+    tradeCounts = counts;
+    var mark = function(el, id){
+      var n = counts[id] || 0;
+      var na = el.querySelector('.card-na, .tile-na');
+      if(na){ na.hidden = n > 0; }
+      el.classList.toggle('is-na', n === 0);
+      var inp = el.querySelector('input');
+      if(inp && inp.type === 'radio'){ inp.disabled = n === 0; }
+    };
+    $$('.card[data-trade]').forEach(function(el){ mark(el, el.getAttribute('data-trade')); });
+    $$('.tile[data-trade]').forEach(function(el){ mark(el, el.getAttribute('data-trade')); });
+  };
+  if(tradeCounts){ apply(tradeCounts); return Promise.resolve(); }
+  return ensureFirebase().then(function(){
+    return fb.db.collection('techs').limit(500).get();
+  }).then(function(snap){
+    var counts = {};
+    snap.forEach(function(d){
+      var t = d.data();
+      if((t.status || 'active') !== 'active') return;
+      techTradeInfo(t).trades.forEach(function(tr){ counts[tr] = (counts[tr] || 0) + 1; });
+    });
+    apply(counts);
+  }).catch(function(){});
+}
+
+/* نوع الشغل + الجهاز */
+$$('input[name="trade"]').forEach(function(input){
+  input.addEventListener('change', function(){
+    state.trade = input.value;
+    state.svc = TRADE_LABEL[state.trade] || '';
+    if(state.trade !== 'appliances'){ state.appliance = ''; }
+    var box = $('#applianceBox');
+    if(box){ box.hidden = state.trade !== 'appliances'; }
+    err(flowErr, '');
+    saveDraft();
+  });
+});
+$$('input[name="appliance"]').forEach(function(input){
+  input.addEventListener('change', function(){
+    state.appliance = input.value;
+    err(flowErr, '');
+    saveDraft();
+  });
 });
 
 /* المشكلة */
@@ -2348,6 +2337,7 @@ function renderReview(){
     : 'مفيش دبوس — المكان من العنوان';
   var rows = [
     ['الخدمة', state.svc || '—'],
+    ['نوع الشغل', (TRADE_LABEL[state.trade] || '—') + (state.appliance ? (' — ' + (APPLIANCE_LABEL[state.appliance] || '')) : '')],
     ['المشكلة', clean(state.problem) || '—'],
     ['المنطقة', state.area || '—'],
     ['العنوان', clean(state.addr) || 'مش مكتوب'],
@@ -2387,7 +2377,8 @@ function loadTechs(){
   ensureFirebase().then(function(){
     if(!fb.user){ renderTechGate(); return; }
     var slot = techSlotId(), availKey = techAvailKey();
-    var trade = TRADE_OF[state.svc] || 'general';
+    var trade = state.trade || '';
+    var appType = state.appliance || '';
     var pin = { lat: state.lat, lng: state.lng };
     return Promise.all([
       fb.db.collection('techs').limit(300).get(),
@@ -2414,8 +2405,10 @@ function loadTechs(){
         var warnedAtV = ph.warnedAt && ph.warnedAt.seconds ? ph.warnedAt.seconds * 1000 : 0;
         if(lockUntilV > Date.now()) return;
         if(debtV >= capV && warnedAtV && Date.now() > warnedAtV + graceH * 3600000) return;
-        var trades = t.trades || [];
-        if(trade !== 'general' && trades.indexOf(trade) < 0) return;
+        var info = techTradeInfo(t);
+        if(!trade || info.trades.indexOf(trade) < 0) return;
+        /* لو الطلب جهاز، الفني لازم يكون مأكد إنه بيصلّح الجهاز ده */
+        if(appType && info.appliances.indexOf(appType) < 0) return;
         if(!t.avail || !t.avail[availKey]) return;
         if(typeof t.lat !== 'number' || typeof t.lng !== 'number') return;
         var dist = (typeof state.lat === 'number' && typeof state.lng === 'number')
@@ -2528,7 +2521,7 @@ function submitBooking(){
      والموبايل والعنوان بيتخزنوا في subcollection مقفول لحد ما فني يقبل. */
   var pin = { lat: state.lat, lng: state.lng };
   var near = nearestZone(pin);
-  var trade = TRADE_OF[state.svc] || 'general';
+  var trade = state.trade || '';
   var nearZones = ZONES.filter(function(z){ return distanceKm(pin, z) <= ZONE_PAD_KM; })
     .map(function(z){ return z.name; })
     .slice(0, 3);
@@ -2540,7 +2533,8 @@ function submitBooking(){
     customerUid: fb.user.uid,
     customerName: myName,
     name: myName,
-    service: state.svc,
+    service: (TRADE_LABEL[trade] || '') + (state.appliance ? (' — ' + (APPLIANCE_LABEL[state.appliance] || '')) : ''),
+    appliance: state.appliance || '',
     problem: clean(state.problem).slice(0, 1500),
     area: state.area,
     when: state.when,
@@ -2738,6 +2732,9 @@ $('#rateAgain').addEventListener('click', function(){
   err(rateErr, '');
 });
 
+/* توفر الأنواع أول ما الصفحة تفتح، وكمان أول ما يفتح الحجز */
+setTimeout(function(){ markTradeAvailability(); }, 1200);
+
 /* ======================= ١١) بلاغ الكلاب ======================= */
 var dogGeo = null;
 var dogPhotoUrl = '';
@@ -2759,7 +2756,7 @@ if(dogGeoBtn) dogGeoBtn.addEventListener('click', function(){
 });
 
 var dogSending = false;
-$('#dogSend').addEventListener('click', function(){
+if($('#dogSend')) $('#dogSend').addEventListener('click', function(){
   if(dogSending) return;
   var box = $('#dogErr');
   var loc = clean($('#dogLoc').value);
@@ -2809,7 +2806,7 @@ $('#dogSend').addEventListener('click', function(){
     err(box, msg);
   });
 });
-$('#dogAgain').addEventListener('click', function(){
+if($('#dogAgain')) $('#dogAgain').addEventListener('click', function(){
   show($('#dogOk'), false);
   show($('.dogs-form'), true);
   $('#dogLoc').value = ''; $('#dogNotes').value = '';
@@ -3671,6 +3668,8 @@ function applyDraft(d){
   if(!any) return false;
 
   state.svc = d.svc || '';
+  state.trade = d.trade || '';
+  state.appliance = d.appliance || '';
   state.problem = d.problem || '';
   state.area = d.area || '';
   state.addr = d.addr || '';
@@ -3685,7 +3684,14 @@ function applyDraft(d){
   state.lng = (typeof d.lng === 'number') ? d.lng : null;
   state.distanceKm = (typeof d.distanceKm === 'number') ? d.distanceKm : null;
 
-  if(state.svc){
+  if(state.trade){
+    $$('input[name="trade"]').forEach(function(i){ if(i.value === state.trade){ i.checked = true; } });
+    var ab = $('#applianceBox'); if(ab){ ab.hidden = state.trade !== 'appliances'; }
+  }
+  if(state.appliance){
+    $$('input[name="appliance"]').forEach(function(i){ if(i.value === state.appliance){ i.checked = true; } });
+  }
+  if(false){
     $$('input[name="svc"]').forEach(function(i){ if(i.value === state.svc){ i.checked = true; } });
   }
   problemEl.value = state.problem;
