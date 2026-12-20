@@ -2769,7 +2769,7 @@ $('#dogSend').addEventListener('click', function(){
 
   if(!fb.user && !(fb.auth && fb.auth.currentUser)){
     err(box, 'سجّل دخول الأول عشان نبعت البلاغ. الضغط على «سجّل دخول» بيفتح التسجيل.');
-    openAuthGate();
+    openAuthGate('dog');
     return;
   }
   var btn = $('#dogSend');
@@ -2924,7 +2924,7 @@ $('#cmpSend').addEventListener('click', function(e){
   if(cmpMedia.some(function(m){ return m.status === 'uploading' || m.status === 'prep'; })){ err(box, 'استنى الرفع يخلص ثانية.'); return; }
   if(!fb.user && !(fb.auth && fb.auth.currentUser)){
     err(box, 'سجّل دخول الأول عشان نبعت الشكوى. الضغط على «سجّل دخول» بيفتح التسجيل.');
-    openAuthGate();
+    openAuthGate('complaint');
     return;
   }
   var btn = $('#cmpSend');
@@ -2996,9 +2996,21 @@ function setAuthMode(signup){
   err($('#authErr'), '');
 }
 
-function openAuthGate(){
+function openAuthGate(reason){
   var d = $('#authModal');
   if(!d) return;
+  /* كل فورم بيقول السبب بتاعه: الطلب غير الشكوى غير البلاغ غير التقييم. */
+  var copies = {
+    booking: ['ادخل الأول عشان تبعت الطلب','الحساب بيربط الطلب بيك، وبيخلي الفني يعرف يوصل لك. دقيقة واحدة.'],
+    complaint: ['ادخل الأول عشان تبعت الشكوى','الشكوى بتتربط بحسابك، عشان نقدر نرجع لك ونقولك إيه اللي حصل. دقيقة واحدة.'],
+    dog: ['ادخل الأول عشان تبعت البلاغ','البلاغ بيتربط بحسابك، عشان نرجع لك لو محتاجين تفاصيل عن المكان. دقيقة واحدة.'],
+    rate: ['ادخل الأول عشان تقيّم الزيارة','التقييم بيتربط بحسابك، عشان يبان للفني وللناس بجد. دقيقة واحدة.']
+  };
+  var c = copies[reason] || copies.booking;
+  var ttl = $('#authTitle2');
+  var sub = d.querySelector('.auth-sub');
+  if(ttl) ttl.textContent = c[0];
+  if(sub) sub.textContent = c[1];
   setAuthMode(false);
   if(typeof d.showModal === 'function'){ d.showModal(); } else { d.setAttribute('open', ''); }
   ensureAuthOnce().catch(function(){ err($('#authErr'), 'السيرفر مش راضي يحمّل. اتأكد من النت.'); });
