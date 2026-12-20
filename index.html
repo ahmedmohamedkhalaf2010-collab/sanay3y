@@ -1696,6 +1696,8 @@ function esc(s){
 }
 function wa(text){ return 'https://wa.me/' + CONFIG.PHONE_INTL + '?text=' + encodeURIComponent(text); }
 function km(n){ return (Math.round(n * 10) / 10).toFixed(1).replace('.', '٫'); }
+/* السعر بالجنيه — نفس شكل app.js بالظبط، عشان العروض تتعرض في صفحة الحجز */
+function money(n){ return ar(Math.round(n)) + ' جنيه'; }
 
 /* الأرقام العربي والفارسي بتتحوّل لاتيني عشان الرقم يتقبل من أي كيبورد */
 var DIGITS = {
@@ -2518,8 +2520,9 @@ function renderOffers(rows, started){
       Promise.all(rows.map(function(o){
         return fb.db.collection('techs').doc(o.techUid).get().catch(function(){ return null; });
       })).then(function(tsnaps){
+        if(!panel) return;
         var pin = { lat: state.lat, lng: state.lng };
-        panel.innerHTML = '<p class="note ok">وصلك ' + ar(rows.length) + ' عرض. الطلب فاضل ' + ar(left) + ' دقيقة.</p>' +
+        panel.innerHTML = '<p class="note ok">وصلك ' + ar(rows.length) + ' عرض. اختار واحد وهنكمّل على طول. الطلب فاضل ' + ar(left) + ' دقيقة.</p>' +
           rows.map(function(o, i){
             var t = (tsnaps[i] && tsnaps[i].exists) ? tsnaps[i].data() : {};
             var rate = t.ratingCount ? ('★ ' + ar((t.ratingSum / t.ratingCount).toFixed(1)) + ' · ' + ar(t.ratingCount) + ' تقييم') : 'جديد';
@@ -2528,12 +2531,41 @@ function renderOffers(rows, started){
               var d = distanceKm(pin, { lat:t.lat, lng:t.lng });
               band = d < 5 ? 'قريب منك' : ('على بعد حوالي ' + ar(Math.round(d / 5) * 5) + ' كم');
             }
-            return '<article class="job"><header><b>' + esc(o.techName || 'صنايعي') + '</b>' +
-              '<span class="badge open">' + money(o.price || 0) + '</span></header>' +
-              '<p class="fhint">' + esc(rate) + (band ? ' · ' + esc(band) : '') + (t.zone ? ' · من ' + esc(t.zone) : '') + '</p></article>';
+            var tphone = normPhone(t.phone || '');
+            return '<button type="button" class="techpick offerpick" data-uid="' + esc(o.techUid) + '" data-name="' + esc(o.techName || 'صنايعي') + '" data-phone="' + esc(tphone) + '" data-photo="' + esc(t.photo || '') + '" data-price="' + esc(String(o.price || 0)) + '">' +
+              '<span class="tp-wrap"><span class="tp-main"><b>' + esc(o.techName || 'صنايعي') + '</b>' +
+              '<span class="tp-meta">' + esc(rate) + (band ? ' · ' + esc(band) : '') + (t.zone ? ' · من ' + esc(t.zone) : '') + '</span></span></span>' +
+              '<span class="tp-side"><span class="tp-rate">' + money(o.price || 0) + '</span></span>' +
+            '</button>';
           }).join('') +
-          '<p class="fhint">لما تختار عرض، بنكمّل على خطوة الميعاد. (الاختيار نفسه لسه بيتوصل.)</p>';
-      });
+          '<p class="fhint">اختار عرض، والطلب هيروح لنفس الصنايعي وتكمّل خطوة الميعاد عادي.</p>';
+        $$('#reqPanel .offerpick').forEach(function(b){ b.addEventListener('click', function(){ pickOfferTech(b); }); });
+      }).catch(function(){});
+}
+
+/* اختيار عرض = اختيار الفني: بيدخل نفس مسار «دور بنفسك» بالظبط */
+function pickOfferTech(btn){
+  $$('#reqPanel .offerpick').forEach(function(b){ b.classList.remove('is-on'); });
+  btn.classList.add('is-on');
+  state.tech = {
+    uid: btn.getAttribute('data-uid'),
+    name: btn.getAttribute('data-name'),
+    phone: btn.getAttribute('data-phone'),
+    photo: btn.getAttribute('data-photo') || ''
+  };
+  var price = Number(btn.getAttribute('data-price')) || 0;
+  state.offerPrice = price;
+  err(flowErr, '');
+  techNote('اخترت ' + esc(state.tech.name) + (price ? (' — عرضه ' + money(price)) : '') + '. دوس «ابعت الطلب» والطلب هيوصله على طول.');
+  /* خلاص اختار — بنوقف متابعة العروض */
+  if(window.__offerPoll){ clearInterval(window.__offerPoll); window.__offerPoll = null; }
+  if(offerUnsub){ try{ offerUnsub(); }catch(e){} offerUnsub = null; }
+  if(state.requestId && fb.user){
+    fb.db.collection('requests').doc(state.requestId)
+      .update({ pickedTechUid: state.tech.uid, status: 'picked' }).catch(function(){});
+  }
+  var sb = $('#flowSubmit');
+  if(sb && !sb.hidden){ try{ sb.scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(e){} }
 }
 
 function loadTechs(){
