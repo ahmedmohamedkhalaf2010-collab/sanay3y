@@ -885,6 +885,11 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
   section{padding-block:44px}
 }
 </style>
+<style>
+.reqpaths{display:grid;gap:8px;margin:10px 0 12px}
+.reqpaths .btn{min-height:46px}
+.reqpaths .is-on{outline:2px solid var(--gold)}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -2435,13 +2440,96 @@ function techAvailKey(){
 }
 function techNote(msg){ var n = $('#techNote'); if(n) n.innerHTML = msg; }
 
+/* ======================= طلب عروض ======================= */
+var offerUnsub = null;
+function askOffers(){
+  var panel = document.getElementById('reqPanel');
+  if(!panel) return;
+  if(!fb.user){ techNote('سجّل دخول الأول عشان نبعت طلبك للصنايعية.'); renderTechGate(); return; }
+  var pin = { lat: state.lat, lng: state.lng };
+  var near = nearestZone(pin);
+  var trade = state.trade || '';
+  var nearZones = ZONES.filter(function(z){ return distanceKm(pin, z) <= ZONE_PAD_KM; })
+    .map(function(z){ return z.name; }).slice(0, 3);
+  if(!nearZones.length){ nearZones = [near.zone.name]; }
+  var poolKeys = nearZones.map(function(z){ return trade + '|' + z; });
+  panel.hidden = false;
+  show(document.getElementById('selfBox'), false);
+  panel.innerHTML = '<p class="fhint">بنبعت طلبك للصنايعية…</p>';
+  ensureFirebase().then(function(){
+    var ref = fb.db.collection('requests').doc();
+    return ref.set({
+      customerUid: fb.user.uid,
+      trade: trade,
+      problem: clean(state.problem).slice(0, 1500),
+      zone: near.zone.name,
+      poolKeys: poolKeys,
+      area: clean(state.area).slice(0, 120),
+      lat: state.lat, lng: state.lng,
+      status: 'open',
+      pickedTechUid: '',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      expiresAt: new Date(Date.now() + 30 * 60 * 1000)
+    }).then(function(){
+      state.requestId = ref.id;
+      watchOffers(ref.id);
+    });
+  }).catch(function(e){
+    panel.innerHTML = '<p class="note err">الطلب ما اتبعتش' + (e && e.code === 'permission-denied' ? ' — سجّل دخول تاني.' : '.') + '</p>';
+  });
+}
+
+function watchOffers(reqId){
+  var panel = document.getElementById('reqPanel');
+  if(offerUnsub){ try{ offerUnsub(); }catch(e){} }
+  var started = Date.now();
+  offerUnsub = fb.db.collection('requests').doc(reqId).collection('offers')
+    .onSnapshot(function(snap){
+      var rows = [];
+      snap.forEach(function(d){ rows.push(d.data()); });
+      rows.sort(function(a, b){ return (a.price || 0) - (b.price || 0); });
+      var left = Math.max(0, 30 - Math.round((Date.now() - started) / 60000));
+      if(!rows.length){
+        panel.innerHTML = '<p class="note">طلبك وصل للصنايعية اللي في تخصصك ومنطقتك. أول ما حد يبعت سعر هيظهر هنا — الطلب فاضل ' + ar(left) + ' دقيقة.</p>';
+        return;
+      }
+      panel.innerHTML = '<p class="note ok">وصلك ' + ar(rows.length) + ' عرض. الطلب فاضل ' + ar(left) + ' دقيقة.</p>' +
+        rows.map(function(o){
+          return '<article class="job"><header><b>' + esc(o.techName || 'صنايعي') + '</b>' +
+            '<span class="badge open">' + money(o.price || 0) + '</span></header></article>';
+        }).join('') +
+        '<p class="fhint">لما تختار عرض، بنكمّل على خطوة الميعاد. (الاختيار نفسه لسه بيتوصل.)</p>';
+    }, function(){
+      panel.innerHTML = '<p class="note err">مش قادرين نتابع العروض دلوقتي.</p>';
+    });
+}
+
 function loadTechs(){
   var host = $('#flowTech');
   if(!host) return;
   state.tech = null;
   host.innerHTML = '<p class="flabel">اختار الصنايعي</p>' +
-    '<div id="techList"><p class="fhint">بندوّر على اللي فاضي في الميعاد ده…</p></div>' +
+    '<div class="reqpaths">' +
+      '<button type="button" class="btn btn-gold btn-block" id="btnAskOffers">طلب عروض</button>' +
+      '<button type="button" class="btn btn-ghost btn-block" id="btnPickSelf">دور بنفسك</button>' +
+    '</div>' +
+    '<p class="fhint" id="reqHint">«طلب عروض» بيبعت طلبك للصنايعية اللي بيشتغلوا في تخصصك ومنطقتك، وهم بيبعتوا سعر مبدئي وانت تختار. «دور بنفسك» بتختار من اللي فاضيين في الميعاد بنفسك.</p>' +
+    '<div id="reqPanel" hidden></div>' +
+    '<div id="selfBox">' +
+      '<div id="techList"><p class="fhint">بندوّر على اللي فاضي في الميعاد ده…</p></div>' +
+    '</div>' +
     '<p class="fhint" id="techNote"></p>';
+  var bAsk = document.getElementById('btnAskOffers');
+  var bSelf = document.getElementById('btnPickSelf');
+  if(bSelf){ bSelf.addEventListener('click', function(){
+    show(document.getElementById('selfBox'), true);
+    show(document.getElementById('reqPanel'), false);
+    bSelf.classList.add('is-on'); bAsk.classList.remove('is-on');
+  }); }
+  if(bAsk){ bAsk.addEventListener('click', function(){
+    bAsk.classList.add('is-on'); bSelf.classList.remove('is-on');
+    askOffers();
+  }); }
   if(!state.date || !state.period){ techNote('اختار الميعاد الأول.'); return; }
   ensureFirebase().then(function(){
     if(!fb.user){ renderTechGate(); return; }
