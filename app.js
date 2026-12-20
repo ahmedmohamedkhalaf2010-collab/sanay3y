@@ -2475,7 +2475,10 @@ function jobCardCust(job){
       '<button class="btn btn-ghost btn-sm" type="button" data-reject="' + job.id + '">مش موافق</button>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-price-complaint="' + job.id + '">شكوى عن السعر</button></div>';
   } else if((st === 'approved' || st === 'in_progress') && d.onTheWay && !d.cancelRequest){
-    actions = '<div class="actions"><button class="btn btn-red btn-sm" type="button" data-cancelreq="' + job.id + '">اطلب إلغاء</button></div>';
+    /* المقدّم بيفضل متاح وهو في الطريق — الميعاد اللي بيتدفع فيه هو الوصول */
+    actions = '<div class="actions">' +
+      ((st === 'approved' && !d.advancePaid) ? '<button class="btn btn-gold btn-sm" type="button" data-advance="' + job.id + '">دفعت المقدّم ' + money(advanceOf(d)) + '</button>' : '') +
+      '<button class="btn btn-red btn-sm" type="button" data-cancelreq="' + job.id + '">اطلب إلغاء</button></div>';
   } else if((st === 'approved' || st === 'in_progress') && d.cancelRequest){
     actions = '<div class="actions"><span class="badge open">طلب إلغاء مستني المالك</span></div>';
   } else if(st === 'approved' && !d.advancePaid){
