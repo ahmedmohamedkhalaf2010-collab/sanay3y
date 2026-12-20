@@ -2550,8 +2550,7 @@ var offerUnsub = null;
 function askOffers(){
   var panel = document.getElementById('reqPanel');
   if(!panel) return;
-  if(!fb.user){ try{ var cu = (fb.auth && fb.auth.currentUser) || (window.firebase && firebase.auth ? firebase.auth().currentUser : null); if(cu){ fb.user = cu; if(!fb.auth && window.firebase && firebase.auth){ fb.auth = firebase.auth(); } } }catch(e){} }
-  if(!fb.user){ panel.hidden = false; panel.innerHTML = '<p class="note err">سجّل دخول الأول عشان نبعت طلبك للصنايعية.</p>'; renderTechGate(); return; }
+  if(!fb.user){ techNote('سجّل دخول الأول عشان نبعت طلبك للصنايعية.'); renderTechGate(); return; }
   var pin = { lat: state.lat, lng: state.lng };
   var near = nearestZone(pin);
   var trade = state.trade || '';
