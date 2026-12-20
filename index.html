@@ -2545,6 +2545,19 @@ function techAvailKey(){
 }
 function techNote(msg){ var n = $('#techNote'); if(n) n.innerHTML = msg; }
 
+document.addEventListener('click', function(e){
+  var t = e.target;
+  while(t && t !== document){
+    if(t.id === 'btnAskOffers'){
+      t.classList.add('is-on');
+      var sb = document.getElementById('btnPickSelf'); if(sb) sb.classList.remove('is-on');
+      askOffers();
+      return;
+    }
+    t = t.parentNode;
+  }
+});
+
 /* ======================= طلب عروض ======================= */
 var offerUnsub = null;
 function askOffers(){
@@ -2702,10 +2715,7 @@ function loadTechs(){
     show(document.getElementById('reqPanel'), false);
     bSelf.classList.add('is-on'); bAsk.classList.remove('is-on');
   }); }
-  if(bAsk){ bAsk.addEventListener('click', function(){
-    bAsk.classList.add('is-on'); bSelf.classList.remove('is-on');
-    askOffers();
-  }); }
+  /* الزر بيتنادى من مستمع واحد على الصفحة (delegation) عشان يشتغل مهما اتعاد رسم البانل */
   if(!state.date || !state.period){ techNote('اختار الميعاد الأول.'); return; }
   ensureFirebase().then(function(){
     if(!fb.user){ renderTechGate(); return; }
