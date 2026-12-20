@@ -2767,6 +2767,11 @@ $('#dogSend').addEventListener('click', function(){
   if(!loc && !dogGeo){ err(box, 'اكتب المكان، أو دوس «استخدم موقعي».'); $('#dogLoc').focus(); return; }
   if(dogPhotoState === 'uploading'){ err(box, 'استنى الصورة تترفع ثانية.'); return; }
 
+  if(!fb.user && !(fb.auth && fb.auth.currentUser)){
+    err(box, 'سجّل دخول الأول عشان نبعت البلاغ. الضغط على «سجّل دخول» بيفتح التسجيل.');
+    openAuthGate();
+    return;
+  }
   var btn = $('#dogSend');
   dogSending = true;
   setBusy(btn, true, 'بنبعت البلاغ…');
@@ -2917,6 +2922,11 @@ $('#cmpSend').addEventListener('click', function(e){
   var box = $('#cmpErr');
   if(what.length < 5){ err(box, 'اكتب اللي حصل في سطرين على الأقل.'); $('#cmpWhat').focus(); return; }
   if(cmpMedia.some(function(m){ return m.status === 'uploading' || m.status === 'prep'; })){ err(box, 'استنى الرفع يخلص ثانية.'); return; }
+  if(!fb.user && !(fb.auth && fb.auth.currentUser)){
+    err(box, 'سجّل دخول الأول عشان نبعت الشكوى. الضغط على «سجّل دخول» بيفتح التسجيل.');
+    openAuthGate();
+    return;
+  }
   var btn = $('#cmpSend');
   cmpSending = true;
   setBusy(btn, true, 'بنبعت…');
