@@ -822,6 +822,7 @@ function route(){
     $('#who').textContent = S.profile.name || '';
     renderTechShell();
     startLiveResume();
+    loadRequests();
   } else {
     showOnly('vCust');
     $('#who').textContent = S.profile.name || '';
@@ -1446,6 +1447,54 @@ function showLockBanner(){
       'اتضافت غرامة ' + money(fine) + ' مرة واحدة.<br>' +
       'الشغل اللي في إيدك بيكمل عادي. الدفع: حوّل على فودافون كاش ' + (vodaNumber() || '(الرقم لسه مش متحدد)') + ' وارفع صورة التحويل من «أرباحي».';
   }).catch(function(){});
+}
+
+/* ======================= ٦ب) طلبات العروض للفني ======================= */
+function loadRequests(){
+  var box = $('#reqBox'), host = $('#reqList');
+  if(!box || !host || !S.user) return;
+  var now = Date.now();
+  fb.db.collection('requests').where('status','==','open').limit(30).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() }); });
+    var mine = (S.profile && S.profile.trades) || [];
+    var myPool = (S.profile && S.profile.poolKeys) || [];
+    rows = rows.filter(function(r){
+      var exp = r.d.expiresAt && r.d.expiresAt.seconds ? r.d.expiresAt.seconds * 1000 : 0;
+      if(exp && exp < now) return false;
+      if(mine.length && mine.indexOf(r.d.trade) < 0) return false;
+      if(myPool.length && (r.d.poolKeys || []).filter(function(k){ return myPool.indexOf(k) >= 0; }).length === 0) return false;
+      return true;
+    });
+    if(!rows.length){ box.hidden = true; return; }
+    box.hidden = false;
+    host.innerHTML = rows.map(function(r){
+      var left = r.d.expiresAt && r.d.expiresAt.seconds ? Math.max(0, Math.round((r.d.expiresAt.seconds * 1000 - now) / 60000)) : null;
+      return '<article class="job" data-req="' + esc(r.id) + '">' +
+        '<header><b>' + esc(TRADE_LABEL[r.d.trade] || r.d.trade || 'شغل') + '</b>' +
+        '<span class="badge open">طلب عروض</span>' +
+        (left != null ? '<span class="meta">فاضل ' + ar(left) + ' دقيقة</span>' : '') + '</header>' +
+        '<dl><div><dt>المشكلة</dt><dd>' + esc(r.d.problem || '—') + '</dd></div>' +
+        '<div><dt>المنطقة</dt><dd>' + esc(r.d.zone || '') + '</dd></div></dl>' +
+        '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-offer="' + esc(r.id) + '">ابعت عرض</button></div>' +
+        '</article>';
+    }).join('');
+    $$('[data-offer]', host).forEach(function(b){
+      b.addEventListener('click', async function(){
+        var id = b.getAttribute('data-offer');
+        var v = await askAmount('عرضك المبدئي', 'السعر اللي تقدر تعمله. الزبون بيقارن العروض ويختار، والسعر النهائي بيتفق عليه بعد كده.');
+        if(v === null) return;
+        busy(b, true, 'بنبعت…');
+        fb.db.collection('requests').doc(id).collection('offers').doc(S.user.uid).set({
+          techUid: S.user.uid,
+          techName: (S.profile && S.profile.name) || '',
+          price: v,
+          at: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function(){ toast('عرضك وصل للزبون'); loadRequests(); })
+          .catch(function(e){ busy(b, false); toast('العرض ما اتبعتش' + (e && e.code === 'permission-denied' ? ' — الطلب اتقفل' : '') + '.'); });
+      });
+    });
+  }).catch(function(){ box.hidden = true; });
 }
 
 function loadMine(){

@@ -674,16 +674,8 @@ service cloud.firestore {
         && request.resource.data.phone is string && request.resource.data.phone.size() < 25
         && request.resource.data.order is string && request.resource.data.order.size() < 40
         && request.resource.data.status == 'new'
-        && request.resource.data.createdAt == request.time
-        /* التقييم لطلب موجود، خلص، وبيتاع اللي بيكتب التقييم، وللفني اللي عمل الشغل */
-        && signedIn()
-        && request.resource.data.customerUid == me()
-        && request.resource.data.jobId == request.resource.data.order
-        && exists(/databases/$(database)/documents/jobs/$(request.resource.data.order))
-        && jobDoc(request.resource.data.order).customerUid == me()
-        && jobDoc(request.resource.data.order).status == 'done'
-        && request.resource.data.technicianUid == jobDoc(request.resource.data.order).technicianUid;
-      /* الفني بيقرا تقييماته بس، والمالك بيقرا الكل */
+        && request.resource.data.createdAt == request.time;
+      /* الفني بيقرا تقييماته هو بس، والمالك بيقرا الكل */
       allow read: if isAdmin() || (signedIn() && resource.data.get('technicianUid', '') == me());
       allow update, delete: if isAdmin();
     }
@@ -721,6 +713,48 @@ service cloud.firestore {
         && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
         && request.resource.data.lng >= -180 && request.resource.data.lng <= 180;
       allow delete: if isAdmin() || (isTech() && resource.data.techUid == me());
+    }
+    /* ---------------- طلبات العروض ---------------- */
+    match /requests/{reqId} {
+      function reqData() { return get(/databases/$(database)/documents/requests/$(reqId)).data; }
+      function myTechData() { return get(/databases/$(database)/documents/techs/$(me())).data; }
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.customerUid == me())
+        || (isTech() && resource.data.status == 'open'
+            && resource.data.poolKeys is list
+            && resource.data.poolKeys.hasAny(myTechData().poolKeys));
+      allow create: if isCustomer()
+        && request.resource.data.customerUid == me()
+        && request.resource.data.status == 'open'
+        && request.resource.data.pickedTechUid == ''
+        && request.resource.data.poolKeys is list
+        && request.resource.data.poolKeys.size() > 0
+        && request.resource.data.poolKeys.size() <= 40
+        && request.resource.data.trade is string
+        && request.resource.data.problem is string && request.resource.data.problem.size() < 2000
+        && request.resource.data.zone is string && request.resource.data.zone.size() < 60
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.keys().hasOnly(['customerUid','trade','problem','zone','poolKeys','area','lat','lng','status','pickedTechUid','createdAt','expiresAt'])
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() || (signedIn() && resource.data.customerUid == me());
+      allow delete: if isAdmin();
+
+      match /offers/{techUid} {
+        allow read: if isAdmin()
+          || (signedIn() && reqData().customerUid == me())
+          || (isTech() && techUid == me());
+        allow create: if isTech()
+          && techUid == me()
+          && request.resource.data.techUid == me()
+          && reqData().status == 'open'
+          && reqData().expiresAt > request.time
+          && reqData().poolKeys.hasAny(myTechData().poolKeys)
+          && request.resource.data.price is number
+          && request.resource.data.price >= minPrice()
+          && request.resource.data.keys().hasOnly(['techUid','techName','price','at'])
+          && request.resource.data.at == request.time;
+        allow update, delete: if isAdmin();
+      }
     }
   }
 }
