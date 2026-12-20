@@ -2632,7 +2632,7 @@ function watchOffers(reqId){
       snap.forEach(function(d){ rows.push(d.data()); });
       renderOffers(rows, started);
     }).catch(function(){});
-  }, 10000);
+  }, 3000);
   offerUnsub = fb.db.collection('requests').doc(reqId).collection('offers')
     .onSnapshot(function(snap){
       var rows = [];
