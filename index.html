@@ -2716,19 +2716,24 @@ function loadTechs(){
         window.__restoreLog.push(rec);
         if(window.__restoreLog.length > 40){ window.__restoreLog.shift(); }
         if(!rp || !fb.db || !state.requestId || window.__offerPoll){ rec.res = 'skip'; return; }
+        if(window.__restoreBusy){ rec.res = 'busy'; return; }
+        window.__restoreBusy = true;
+        var settled = false;
+        var done = function(v){ if(settled){ return; } settled = true; window.__restoreBusy = false; rec.res = v; };
+        var guard = setTimeout(function(){ done('timeout'); }, 4000);
         fb.db.collection('requests').doc(state.requestId).get().then(function(sn){
-          if(window.__offerPoll){ rec.res = 'already-watching'; return; }
-          if(sn.exists && sn.data().status === 'open'){ rec.res = 'opened'; rp.hidden = false; show(document.getElementById('selfBox'), false); watchOffers(state.requestId); }
-          else { rec.res = sn.exists ? ('closed:' + (sn.data().status || '?')) : 'missing'; try{ localStorage.removeItem('sanay3yReq'); }catch(e){} state.requestId = ''; }
-        }).catch(function(e){ rec.res = 'err:' + String(e && (e.code || e.message) || 'unknown'); window.__bootErr = (window.__bootErr || '') + 'restore:' + rec.res + ' req:' + state.requestId + ' | '; });
+          clearTimeout(guard);
+          if(window.__offerPoll){ done('already-watching'); return; }
+          if(sn.exists && sn.data().status === 'open'){ done('opened'); rp.hidden = false; show(document.getElementById('selfBox'), false); watchOffers(state.requestId); }
+          else { done(sn.exists ? ('closed:' + (sn.data().status || '?')) : 'missing'); try{ localStorage.removeItem('sanay3yReq'); }catch(e){} state.requestId = ''; }
+        }).catch(function(e){ clearTimeout(guard); var t = 'err:' + String(e && (e.code || e.message) || 'unknown'); done(t); window.__bootErr = (window.__bootErr || '') + 'restore:' + t + ' req:' + state.requestId + ' | '; });
       };
       restore();
-      var delays = [600, 900, 1300, 1800, 2500, 3000, 3500, 4000, 4500];
-      var k = 0;
+      var started = Date.now();
       var tick = function(){
-        if(window.__offerPoll || k >= delays.length){ return; }
-        var d = delays[k]; k++;
-        setTimeout(function(){ restore(); tick(); }, d);
+        if(window.__offerPoll){ return; }
+        if(Date.now() - started > 30000){ return; }
+        setTimeout(function(){ restore(); tick(); }, 1200);
       };
       tick();
     }).catch(function(){});
