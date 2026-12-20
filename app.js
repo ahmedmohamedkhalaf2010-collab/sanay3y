@@ -1457,13 +1457,11 @@ function loadRequests(){
   fb.db.collection('requests').where('status','==','open').limit(30).get().then(function(snap){
     var rows = [];
     snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() }); });
-    var mine = (S.profile && S.profile.trades) || [];
-    var myPool = (S.profile && S.profile.poolKeys) || [];
+    /* القواعد على السيرفر هي اللي بتحدد مين يشوف الطلب (تخصصه ومنطقته)،
+       فمش بنفلتر تاني في الواجهة — كان الفلتر بيمنع طلبات المفروض توصله */
     rows = rows.filter(function(r){
       var exp = r.d.expiresAt && r.d.expiresAt.seconds ? r.d.expiresAt.seconds * 1000 : 0;
       if(exp && exp < now) return false;
-      if(mine.length && mine.indexOf(r.d.trade) < 0) return false;
-      if(myPool.length && (r.d.poolKeys || []).filter(function(k){ return myPool.indexOf(k) >= 0; }).length === 0) return false;
       return true;
     });
     if(!rows.length){ box.hidden = true; return; }
