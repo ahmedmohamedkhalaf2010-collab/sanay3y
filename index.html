@@ -3059,6 +3059,12 @@ function onAuthChanged(user){
   return loadAuthProfile().then(function(){
     var d = $('#authModal');
     if(d && d.hasAttribute('open')){ afterGateSignIn(); }
+    /* الحساب بيوصل بعد أول رسم للصفحة، فلازم نعيد تحميل لستة الصنايعية
+       لو كانت ظهرت بوابة «سجّل دخولك الأول» قبل ما الجلسة تتقري. */
+    try{
+      var tl = $('#techList');
+      if(tl && tl.innerHTML.indexOf('سجّل دخولك الأول') >= 0){ loadTechs(); }
+    }catch(e){}
   }).catch(function(){});
 }
 
