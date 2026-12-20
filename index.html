@@ -2684,10 +2684,6 @@ function pickOfferTech(btn){
   if(sb && !sb.hidden){ try{ sb.scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(e){} }
 }
 
-/* مسجّل أخطاء البوت: أي خطأ بيتسجّل بنصّه وبيتعرض للمستخدم بجملة واحدة */
-window.__bootErr = window.__bootErr || '';
-try{ window.addEventListener('error', function(e){ window.__bootErr += (e.message||'') + ' @' + String(e.filename||'').split('/').pop() + ':' + (e.lineno||'') + ' | '; }); }catch(e){}
-
 function loadTechs(){
   var host = $('#flowTech');
   if(!host) return;
@@ -2705,14 +2701,16 @@ function loadTechs(){
     '</div>' +
     '<p class="fhint" id="techNote"></p>';
   /* لو الزبون عمل ريفريش: الطلب اللي بعته لسه شغال، بنرجّع لوحة العروض */
-  if(state.requestId && !window.__offerPoll && fb.db){
-    var rp = document.getElementById('reqPanel');
-    if(rp){
-      fb.db.collection('requests').doc(state.requestId).get().then(function(sn){
+  if(state.requestId && !window.__offerPoll){
+    /* الاستعادة بتشتغل بعد ما Firebase يجهز، مش بتتسكيبّر لو لسه ماجهزش */
+    ensureFirebase().then(function(){
+      var rp = document.getElementById('reqPanel');
+      if(!rp) return;
+      return fb.db.collection('requests').doc(state.requestId).get().then(function(sn){
         if(sn.exists && sn.data().status === 'open'){ rp.hidden = false; show(document.getElementById('selfBox'), false); watchOffers(state.requestId); }
         else { try{ localStorage.removeItem('sanay3yReq'); }catch(e){} state.requestId = ''; }
-      }).catch(function(){});
-    }
+      });
+    }).catch(function(){});
   }
   var bAsk = document.getElementById('btnAskOffers');
   var bSelf = document.getElementById('btnPickSelf');
