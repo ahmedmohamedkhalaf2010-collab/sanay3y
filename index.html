@@ -1607,7 +1607,9 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 var CONFIG = {
   PHONE_INTL: '201026765998',
   PHONE_LOCAL: '01026765998',
-  RADIUS_KM: 40,               /* أقصى مسافة نقبل فيها الطلب من أقرب منطقة تغطية */
+  RADIUS_KM: 40,               /* أقصى مسافة نقبل فيها الطلب من المنطقة اللي اختارها الزبون */
+  ZONE_OFF_KM: 6,              /* الدبوس أبعد من كده عن مركز المنطقة المختارة = تحذير واضح */
+  ZONE_MAX_KM: 15,             /* الدبوس أبعد من كده = بنوقف ونخليه يصلّح بنفسه */
   MAP_CENTER: [30.0300, 31.4700],
   MAP_ZOOM: 9,
   MAX_PHOTOS: 3,
@@ -1719,6 +1721,26 @@ function distanceKm(a, b){
   var s1 = Math.sin(dLat / 2), s2 = Math.sin(dLng / 2);
   var h = s1 * s1 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * s2 * s2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function zoneByName(name){
+  var hit = null;
+  ZONES.forEach(function(z){ if(!hit && z.name === name){ hit = z; } });
+  return hit;
+}
+/* المنطقة اللي الطلب هيتسجل عليها: اللي الزبون اختارها من القائمة هي المصدر الوحيد */
+function reqZone(){
+  return zoneByName(state.area) || nearestZone({ lat: state.lat, lng: state.lng }).zone;
+}
+/* مناطق المطابقة: المنطقة المختارة الأول، وبعدين اللي جنبها في نفس النطاق */
+function poolZoneNames(){
+  var z = reqZone(), out = [z.name];
+  if(state.lat !== null){
+    var pin = { lat: state.lat, lng: state.lng };
+    ZONES.forEach(function(zz){
+      if(out.length < 3 && out.indexOf(zz.name) < 0 && distanceKm(pin, zz) <= ZONE_PAD_KM){ out.push(zz.name); }
+    });
+  }
+  return out;
 }
 function nearestZone(p){
   var best = null;
@@ -2011,7 +2033,10 @@ function validateStep(n){
       : 'حدد مكانك على الخريطة، أو دوس «استخدم موقعي».';
   }
   if(n === 3 && state.distanceKm !== null && state.distanceKm > CONFIG.RADIUS_KM){
-    return 'الخدمة مش متاحة في منطقتك لسه. أقرب منطقة تغطية على بعد ' + km(state.distanceKm) + ' كم.';
+    return 'الخدمة مش متاحة في منطقتك لسه. الدبوس على بعد ' + km(state.distanceKm) + ' كم من مركز المنطقة.';
+  }
+  if(n === 3 && state.area && state.lat !== null && state.distanceKm !== null && state.distanceKm > CONFIG.ZONE_MAX_KM){
+    return 'الدبوس بره منطقة ' + state.area + ' بكتير. حرّك الدبوس جوه المنطقة اللي اخترتها، أو اختار المنطقة اللي فيها الدبوس من القائمة — إحنا مش بنغيّرها عنك.';
   }
   if(n === 4 && !state.when){ return 'اختار الوقت اللي يناسبك.'; }
   if(n === 4 && !state.payment){ return 'اختار طريقة الدفع.'; }
@@ -2116,7 +2141,23 @@ $$('#quickChips .chip').forEach(function(chip){
 });
 
 /* المنطقة والعنوان */
-$('#area').addEventListener('change', function(e){ state.area = e.target.value; err(flowErr, ''); saveDraft(); });
+$('#area').addEventListener('change', function(e){
+  state.area = e.target.value;
+  err(flowErr, '');
+  saveDraft();
+  var z = zoneByName(state.area);
+  if(!z) return;
+  /* المنطقة هي المصدر الوحيد: الخريطة بتروح عليها والدبوس بيبدأ جواها،
+     وبعد كده الدبوس بيظبط العنوان بس — مش بيغيّر المنطقة */
+  if(map){
+    try{ map.setView([z.lat, z.lng], 13); }catch(e2){}
+    setPin(z.lat, z.lng);
+  } else {
+    state.lat = z.lat; state.lng = z.lng;
+    updateCoverage();
+    reverseGeocode();
+  }
+});
 $('#addr').addEventListener('input', function(e){ state.addr = e.target.value; saveDraft(); });
 
 /* الوقت */
@@ -2348,16 +2389,45 @@ function setPin(lat, lng, quiet){
 }
 function updateCoverage(){
   var box = $('#coverBox');
-  if(state.lat === null){ show(box, false); return; }
-  var near = nearestZone({ lat: state.lat, lng: state.lng });
-  state.zone = near.zone.name;
-  state.distanceKm = Math.round(near.d * 10) / 10;
-  var ok = state.distanceKm <= CONFIG.RADIUS_KM;
+  if(!box) return;
+  if(state.lat === null && !state.area){ show(box, false); return; }
+  var pin = { lat: state.lat, lng: state.lng };
+  var chosen = zoneByName(state.area);
+  var near = nearestZone(pin);
+  /* المنطقة اللي بيشوفها الزبون هي اللي هتتسجل على الطلب — مش أقرب منطقة للدبوس */
+  var zone = chosen || near.zone;
+  state.zone = zone.name;
+  state.distanceKm = state.lat === null ? null : (Math.round(distanceKm(pin, zone) * 10) / 10);
+  var inRange = state.distanceKm === null || state.distanceKm <= CONFIG.RADIUS_KM;
+  var off = chosen && state.distanceKm !== null && state.distanceKm > CONFIG.ZONE_OFF_KM;
   box.hidden = false;
-  box.className = 'cover ' + (ok ? 'ok' : 'no');
-  box.innerHTML = ok
-    ? '<b>تمام، الخدمة متاحة عندك.</b> أقرب منطقة تغطية: ' + esc(near.zone.name) + ' — على بعد ' + km(state.distanceKm) + ' كم.'
-    : '<b>الخدمة مش متاحة في منطقتك لسه.</b> أقرب منطقة تغطية: ' + esc(near.zone.name) + ' — على بعد ' + km(state.distanceKm) + ' كم، والحد الحالي ' + ar(CONFIG.RADIUS_KM) + ' كم.';
+  box.className = 'cover ' + ((inRange && !off) ? 'ok' : 'no');
+  if(!inRange){
+    box.innerHTML = '<b>الخدمة مش متاحة في ' + esc(zone.name) + ' لسه.</b> الدبوس على بعد ' + km(state.distanceKm) + ' كم من مركزها، والحد الحالي ' + ar(CONFIG.RADIUS_KM) + ' كم.';
+    return;
+  }
+  var line = 'المنطقة: ' + esc(zone.name) + (state.distanceKm !== null ? (' — الدبوس على بعد ' + km(state.distanceKm) + ' كم من مركزها') : '');
+  if(!chosen && state.area){
+    line = 'المنطقة اللي اخترتها («' + esc(state.area) + '») مش من مناطق التغطية المعروفة، فبنحسبها على أقرب منطقة: ' + esc(zone.name) +
+      (state.distanceKm !== null ? (' — على بعد ' + km(state.distanceKm) + ' كم') : '');
+  }
+  if(off){
+    box.innerHTML = '<b>الدبوس بره منطقة ' + esc(zone.name) + '.</b> ' + line + '.<br>' +
+      'يا إما تحرّك الدبوس جوه المنطقة اللي اخترتها، يا إما تغيّر «المنطقة» من القائمة فوق. إحنا مش بنغيّرها عنك.<br>' +
+      '<button type="button" class="btn btn-ghost btn-sm" id="coverFixZone">خلّي المنطقة: ' + esc(near.zone.name) + ' (اللي فيها الدبوس)</button>';
+    var fx = $('#coverFixZone');
+    if(fx){
+      fx.addEventListener('click', function(){
+        var sel = $('#area');
+        if(sel){ sel.value = near.zone.name; }
+        state.area = near.zone.name;
+        saveDraft();
+        updateCoverage();
+      });
+    }
+    return;
+  }
+  box.innerHTML = '<b>تمام، الخدمة متاحة عندك.</b> ' + line + '.';
 }
 function reverseGeocode(){
   if(geoTimer) clearTimeout(geoTimer);
@@ -2451,10 +2521,8 @@ function askOffers(){
   var pin = { lat: state.lat, lng: state.lng };
   var near = nearestZone(pin);
   var trade = state.trade || '';
-  var nearZones = ZONES.filter(function(z){ return distanceKm(pin, z) <= ZONE_PAD_KM; })
-    .map(function(z){ return z.name; }).slice(0, 3);
-  if(!nearZones.length){ nearZones = [near.zone.name]; }
-  var poolKeys = nearZones.map(function(z){ return trade + '|' + z; });
+  var zoneName = reqZone().name;
+  var poolKeys = poolZoneNames().map(function(z){ return trade + '|' + z; });
   panel.hidden = false;
   show(document.getElementById('selfBox'), false);
   panel.innerHTML = '<p class="fhint">بنبعت طلبك للصنايعية…</p>';
@@ -2464,13 +2532,13 @@ function askOffers(){
       customerUid: fb.user.uid,
       trade: trade,
       problem: clean(state.problem).slice(0, 1500),
-      zone: near.zone.name,
+      zone: zoneName,
       poolKeys: poolKeys,
       area: clean(state.area).slice(0, 120),
       lat: state.lat, lng: state.lng,
       status: 'open',
       pickedTechUid: '',
-      zoneKey: near.zone.name,
+      zoneKey: zoneName,
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       expiresAt: new Date(Date.now() + 30 * 60 * 1000)
     }).then(function(){
@@ -2746,11 +2814,8 @@ function submitBooking(){
   var pin = { lat: state.lat, lng: state.lng };
   var near = nearestZone(pin);
   var trade = state.trade || '';
-  var nearZones = ZONES.filter(function(z){ return distanceKm(pin, z) <= ZONE_PAD_KM; })
-    .map(function(z){ return z.name; })
-    .slice(0, 3);
-  if(!nearZones.length){ nearZones = [near.zone.name]; }
-  var poolKeys = nearZones.map(function(z){ return trade + '|' + z; });
+  var zoneName = reqZone().name;
+  var poolKeys = poolZoneNames().map(function(z){ return trade + '|' + z; });
   var myName = clean(state.name).slice(0, 60);
 
   var doc = {
@@ -2764,7 +2829,7 @@ function submitBooking(){
     when: state.when,
     payment: state.payment,
     trade: trade,
-    zone: near.zone.name,
+    zone: zoneName,
     poolKeys: poolKeys,
     date: state.date || '',
     period: state.period || '',
