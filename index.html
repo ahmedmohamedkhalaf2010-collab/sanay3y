@@ -228,6 +228,21 @@ h2 .accent{color:var(--gold-bright)}
 .card svg{color:var(--gold);margin-bottom:16px}
 .card h3{margin:0 0 8px;font-size:1.1rem;font-weight:800}
 .card p{margin:0;color:var(--muted);font-size:.94rem;line-height:1.7}
+/* على الموبايل: الأيقونة جنب العنوان، وصف قصير، و«غير متاح الآن» تاج صغير في نفس السطر */
+@media (max-width:600px){
+  .cards{grid-template-columns:1fr 1fr;gap:10px}
+  .card{padding:14px 12px;border-radius:14px;display:flex;flex-direction:column;gap:6px}
+  .card svg{width:22px;height:22px;margin:0}
+  .card h3{margin:0;font-size:.95rem;line-height:1.35}
+  .card p{margin:0;font-size:.78rem;line-height:1.5;color:var(--muted)}
+  .card-na{margin:2px 0 0;align-self:flex-start;font-size:.68rem;padding:2px 7px}
+  .card.card-dog{grid-column:1/-1}
+  .tiles{grid-template-columns:1fr 1fr;gap:8px}
+  .tile-in{padding:12px 10px;gap:6px}
+  .tile-in b{font-size:.9rem;line-height:1.3}
+  .tile-in small{font-size:.72rem;line-height:1.4}
+  .tile-na{margin-top:2px;font-size:.66rem;padding:2px 6px}
+}
 
 /* ---------- why ---------- */
 .why{background:var(--bg-2);border-block:1px solid var(--line)}
@@ -859,6 +874,12 @@ input,textarea,select{scroll-margin-block:150px}
   <symbol id="i-fridge" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3.5" width="16" height="25" rx="3"/><path d="M8 14.5h16"/><path d="M12 7v4"/><path d="M12 18v4"/></g></symbol>
   <symbol id="i-heater" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="20" height="19" rx="3"/><path d="M11 9v9"/><path d="M16 9v9"/><path d="M21 9v9"/><path d="M12 27h8"/></g></symbol>
   <symbol id="i-other" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 5.5a5.5 5.5 0 0 0-6.9 6.9L5 21v6h6l8.6-8.6a5.5 5.5 0 0 0 6.9-6.9l-3.2 3.2-3.6-.9-.9-3.6 3.2-3.2Z"/></g></symbol>
+  <symbol id="i-elec" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 3 9 18h6l-1.5 11L23 14h-6l1.5-11Z"/></g></symbol>
+  <symbol id="i-wood" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22 18 8l4 4L8 26H4v-4Z"/><path d="M22 4h6v6l-4 4-6-6 4-4Z"/><path d="m13 13 3 3"/></g></symbol>
+  <symbol id="i-plumb" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 25a4 4 0 0 1 0-6l3-3"/><path d="m10 16 6-6 3 3-6 6-3-3Z"/><path d="M16 10V6h8"/><path d="M22 4.5h4.5V9"/></g></symbol>
+  <symbol id="i-paint" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="7" rx="2"/><path d="M19 8.5h5v6H12v4"/><rect x="9" y="18" width="6" height="10" rx="2"/></g></symbol>
+  <symbol id="i-appl" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3.5" width="16" height="25" rx="3"/><path d="M8 13.5h16"/><path d="M12 7v3.5"/><path d="M12 17.5v3.5"/></g></symbol>
+  <symbol id="i-metal" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="5" width="23" height="22" rx="2"/><path d="M16 5v22"/><path d="M4.5 16h23"/><path d="M9 10.5h3"/><path d="M9 21.5h3"/></g></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M12 12.2a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2Zm7.2 8.3a7.2 7.2 0 0 0-14.4 0"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M12 2.6 4.8 5.4v6c0 4.4 3 8.3 7.2 9.9 4.2-1.6 7.2-5.5 7.2-9.9v-6L12 2.6Z"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m8.6 11.9 2.4 2.4 4.5-4.7"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.5h3l1.6-2.4h7.8L17.5 8.5h3v10h-17v-10Z"/><circle cx="12" cy="13.4" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
@@ -958,12 +979,12 @@ input,textarea,select{scroll-margin-block:150px}
                   <fieldset class="fset">
                     <legend class="flabel">إيه اللي محتاج صيانة؟</legend>
                     <div class="tiles" id="tradeTiles">
-                      <label class="tile" data-trade="electrician"><input class="sr-only" type="radio" name="trade" value="electrician"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-other"/></svg><b>كهربائي</b><small>أعطال الكهرباء والتوصيلات</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
-                      <label class="tile" data-trade="carpenter"><input class="sr-only" type="radio" name="trade" value="carpenter"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-other"/></svg><b>نجار</b><small>أبواب، مطابخ، وأثاث</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
-                      <label class="tile" data-trade="plumber"><input class="sr-only" type="radio" name="trade" value="plumber"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-other"/></svg><b>سباك</b><small>تسريبات، مواسير، وأدوات صحية</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
-                      <label class="tile" data-trade="painter"><input class="sr-only" type="radio" name="trade" value="painter"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-other"/></svg><b>نقاش</b><small>دهانات ومعجون وتشطيبات</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="electrician"><input class="sr-only" type="radio" name="trade" value="electrician"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-elec"/></svg><b>كهربائي</b><small>أعطال الكهرباء والتوصيلات</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="carpenter"><input class="sr-only" type="radio" name="trade" value="carpenter"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-wood"/></svg><b>نجار</b><small>أبواب، مطابخ، وأثاث</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="plumber"><input class="sr-only" type="radio" name="trade" value="plumber"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-plumb"/></svg><b>سباك</b><small>تسريبات، مواسير، وأدوات صحية</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="painter"><input class="sr-only" type="radio" name="trade" value="painter"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-paint"/></svg><b>نقاش</b><small>دهانات ومعجون وتشطيبات</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
                       <label class="tile" data-trade="appliances"><input class="sr-only" type="radio" name="trade" value="appliances"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-ac"/></svg><b>فني جميع الأجهزة الكهربائية بالمنزل</b><small>تكييف، تلاجة، غسالة، وأكتر</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
-                      <label class="tile" data-trade="metal"><input class="sr-only" type="radio" name="trade" value="metal"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-other"/></svg><b>المويتال</b><small>مطبخ وشبابيك</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="metal"><input class="sr-only" type="radio" name="trade" value="metal"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-metal"/></svg><b>المويتال</b><small>مطبخ وشبابيك</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
                     </div>
                     <div id="applianceBox" hidden style="margin-top:14px">
                       <p class="flabel">الجهاز إيه؟</p>
@@ -1293,12 +1314,12 @@ input,textarea,select{scroll-margin-block:150px}
         <p class="section-sub">اختار نوع الشغل، وشوف الصنايعية الفاضيين فيه.</p>
       </div>
       <div class="cards">
-        <article class="card" data-trade="electrician"><svg width="32" height="32" aria-hidden="true"><use href="#i-other"/></svg><h3>كهربائي</h3><p>أعطال الكهرباء والتوصيلات.</p><span class="card-na" hidden>غير متاح الآن</span></article>
-        <article class="card" data-trade="carpenter"><svg width="32" height="32" aria-hidden="true"><use href="#i-other"/></svg><h3>نجار</h3><p>أبواب، مطابخ، وأثاث.</p><span class="card-na" hidden>غير متاح الآن</span></article>
-        <article class="card" data-trade="plumber"><svg width="32" height="32" aria-hidden="true"><use href="#i-other"/></svg><h3>سباك</h3><p>تسريبات، مواسير، وأدوات صحية.</p><span class="card-na" hidden>غير متاح الآن</span></article>
-        <article class="card" data-trade="painter"><svg width="32" height="32" aria-hidden="true"><use href="#i-other"/></svg><h3>نقاش</h3><p>دهانات ومعجون وتشطيبات.</p><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="electrician"><svg width="32" height="32" aria-hidden="true"><use href="#i-elec"/></svg><h3>كهربائي</h3><p>أعطال الكهرباء والتوصيلات.</p><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="carpenter"><svg width="32" height="32" aria-hidden="true"><use href="#i-wood"/></svg><h3>نجار</h3><p>أبواب، مطابخ، وأثاث.</p><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="plumber"><svg width="32" height="32" aria-hidden="true"><use href="#i-plumb"/></svg><h3>سباك</h3><p>تسريبات، مواسير، وأدوات صحية.</p><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="painter"><svg width="32" height="32" aria-hidden="true"><use href="#i-paint"/></svg><h3>نقاش</h3><p>دهانات ومعجون وتشطيبات.</p><span class="card-na" hidden>غير متاح الآن</span></article>
         <article class="card" data-trade="appliances"><svg width="32" height="32" aria-hidden="true"><use href="#i-ac"/></svg><h3>فني جميع الأجهزة الكهربائية بالمنزل</h3><p>تكييف، تلاجة، غسالة، شاشة، سخان، فرن، ميكروويف، ديب فريزر، غسالة أطباق.</p><span class="card-na" hidden>غير متاح الآن</span></article>
-        <article class="card" data-trade="metal"><svg width="32" height="32" aria-hidden="true"><use href="#i-other"/></svg><h3>المويتال</h3><p>مطبخ وشبابيك.</p><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="metal"><svg width="32" height="32" aria-hidden="true"><use href="#i-metal"/></svg><h3>المويتال</h3><p>مطبخ وشبابيك.</p><span class="card-na" hidden>غير متاح الآن</span></article>
       </div>
     </div>
   </section>
