@@ -2701,6 +2701,7 @@ function loadTechs(){
     '</div>' +
     '<p class="fhint" id="techNote"></p>';
   /* لو الزبون عمل ريفريش: الطلب اللي بعته لسه شغال، بنرجّع لوحة العروض */
+  if(!state.requestId){ try{ state.requestId = localStorage.getItem('sanay3yReq') || ''; }catch(e){} }
   if(state.requestId && !window.__offerPoll){
     /* الاستعادة بتشتغل بعد ما Firebase يجهز، مش بتتسكيبّر لو لسه ماجهزش */
     ensureFirebase().then(function(){
