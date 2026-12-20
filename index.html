@@ -1087,6 +1087,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
                       <option value="المعادي">المعادي</option>
                       <option value="المقطم">المقطم</option>
                       <option value="وسط البلد">وسط البلد</option>
+                      <option value="المنيل">المنيل</option>
                       <option value="المهندسين">المهندسين</option>
                       <option value="الهرم">الهرم</option>
                       <option value="الجيزة">الجيزة</option>
@@ -1659,30 +1660,31 @@ var AVAIL_KEYS = ['sun','mon','tue','wed','thu','fri','sat'];
    بيقول للزبون إن الخدمة مش متاحة هناك وبيوريه المسافة.
    =============================================================== */
 var ZONES = [
-  { name: 'التجمع الخامس',        lat: 30.0086, lng: 31.4913 },
-  { name: 'التجمع الأول',         lat: 30.0550, lng: 31.4300 },
-  { name: 'التجمع الثالث',        lat: 29.9950, lng: 31.4300 },
-  { name: 'القاهرة الجديدة',      lat: 30.0200, lng: 31.4700 },
-  { name: 'مدينتي',               lat: 30.0880, lng: 31.6360 },
-  { name: 'الرحاب',               lat: 30.0600, lng: 31.4900 },
-  { name: 'الشروق',               lat: 30.1400, lng: 31.6200 },
-  { name: 'بدر',                  lat: 30.1300, lng: 31.7100 },
-  { name: 'مدينة نصر',            lat: 30.0580, lng: 31.3300 },
-  { name: 'مصر الجديدة',          lat: 30.0900, lng: 31.3400 },
-  { name: 'المعادي',              lat: 29.9600, lng: 31.2500 },
-  { name: 'حلوان',                lat: 29.8500, lng: 31.3300 },
-  { name: 'المقطم',               lat: 30.0100, lng: 31.3000 },
-  { name: 'وسط البلد',            lat: 30.0450, lng: 31.2400 },
-  { name: 'الزمالك',              lat: 30.0600, lng: 31.2200 },
-  { name: 'المهندسين',            lat: 30.0600, lng: 31.2000 },
-  { name: 'الدقي',                lat: 30.0400, lng: 31.2100 },
-  { name: 'الهرم',                lat: 29.9900, lng: 31.1700 },
-  { name: 'فيصل',                 lat: 30.0100, lng: 31.1800 },
-  { name: 'الجيزة',               lat: 30.0131, lng: 31.2089 },
-  { name: '٦ أكتوبر',             lat: 29.9300, lng: 30.9200 },
-  { name: 'الشيخ زايد',           lat: 30.0100, lng: 30.9700 },
-  { name: 'حدائق أكتوبر',         lat: 29.9500, lng: 30.9000 },
-  { name: 'القاهرة الجديدة - بيت الوطن', lat: 30.0300, lng: 31.5600 }
+  { name: 'التجمع الخامس',        lat: 30.0086, lng: 31.4913, r: 7 },
+  { name: 'التجمع الأول',         lat: 30.0550, lng: 31.4300, r: 5 },
+  { name: 'التجمع الثالث',        lat: 29.9950, lng: 31.4300, r: 5 },
+  { name: 'القاهرة الجديدة',      lat: 30.0200, lng: 31.4700, r: 12 },
+  { name: 'مدينتي',               lat: 30.0880, lng: 31.6360, r: 5 },
+  { name: 'الرحاب',               lat: 30.0600, lng: 31.4900, r: 4 },
+  { name: 'الشروق',               lat: 30.1400, lng: 31.6200, r: 6 },
+  { name: 'بدر',                  lat: 30.1300, lng: 31.7100, r: 6 },
+  { name: 'مدينة نصر',            lat: 30.0580, lng: 31.3300, r: 7 },
+  { name: 'مصر الجديدة',          lat: 30.0900, lng: 31.3400, r: 5 },
+  { name: 'المعادي',              lat: 29.9600, lng: 31.2500, r: 5 },
+  { name: 'حلوان',                lat: 29.8500, lng: 31.3300, r: 6 },
+  { name: 'المقطم',               lat: 30.0100, lng: 31.3000, r: 5 },
+  { name: 'وسط البلد',            lat: 30.0450, lng: 31.2400, r: 4 },
+  { name: 'المنيل',               lat: 30.0150, lng: 31.2350, r: 2.5 },
+  { name: 'الزمالك',              lat: 30.0600, lng: 31.2200, r: 3 },
+  { name: 'المهندسين',            lat: 30.0600, lng: 31.2000, r: 4 },
+  { name: 'الدقي',                lat: 30.0400, lng: 31.2100, r: 3 },
+  { name: 'الهرم',                lat: 29.9900, lng: 31.1700, r: 5 },
+  { name: 'فيصل',                 lat: 30.0100, lng: 31.1800, r: 4 },
+  { name: 'الجيزة',               lat: 30.0131, lng: 31.2089, r: 5 },
+  { name: '٦ أكتوبر',             lat: 29.9300, lng: 30.9200, r: 14 },
+  { name: 'الشيخ زايد',           lat: 30.0100, lng: 30.9700, r: 6 },
+  { name: 'حدائق أكتوبر',         lat: 29.9500, lng: 30.9000, r: 6 },
+  { name: 'القاهرة الجديدة - بيت الوطن', lat: 30.0300, lng: 31.5600, r: 3 }
 ];
 
 /* ======================= ٣) أدوات صغيرة ======================= */
@@ -1745,12 +1747,17 @@ function poolZoneNames(){
   return out;
 }
 function nearestZone(p){
-  var best = null;
+  /* الحدود الأول: لو الدبوس جوه أكتر من منطقة، الأقرب مركزًا هو اللي بيفوز.
+     ولو بره حدود كل المناطق، بنرجّع أقرب واحدة بس ونعلّم إنه بره. */
+  var inside = null, best = null;
   ZONES.forEach(function(z){
     var d = distanceKm(p, z);
     if(!best || d < best.d) best = { zone: z, d: d };
+    var r = (typeof z.r === 'number') ? z.r : 0;
+    if(r > 0 && d <= r && (!inside || d < inside.d)) inside = { zone: z, d: d };
   });
-  return best;
+  if(inside){ return { zone: inside.zone, d: inside.d, inside: true }; }
+  return best ? { zone: best.zone, d: best.d, inside: false } : null;
 }
 
 
@@ -2470,10 +2477,23 @@ function reverseGeocode(){
       if(j && j.display_name){
         var addr = j.display_name.split(',').map(clean).filter(Boolean).slice(0, 4).join('، ');
         var el = $('#addr');
-        /* العنوان اللي جه من الدبوس بيتحدّث لوحده مع كل دبوس جديد — العنوان اللي كتبه الزبون بإيده مش بنلمسه */
-        if(el && (!el.value.trim() || state.addrAuto)){ el.value = addr; state.addr = addr; state.addrAuto = true; state.addrPin = state.lat + ',' + state.lng; saveDraft(); }
+        /* مش بنحط عنوان من الخريطة غير لما يبقى متوافق مع المنطقة اللي اختارها الزبون.
+           عنوان غلط مربوط بطلب أسوأ من خانة فاضية. */
+        var zsel = zoneByName(state.area);
+        var okZone = true;
+        if(zsel){
+          var zn = zsel.name.split(' - ')[0];
+          okZone = addr.indexOf(zn) >= 0
+            || (zsel.name.indexOf('القاهرة الجديدة') === 0 && /القاهرة الجديدة|التجمع|الرحاب|مدينتي|بيت الوطن/.test(addr));
+        }
+        if(el && okZone && (!el.value.trim() || state.addrAuto)){ el.value = addr; state.addr = addr; state.addrAuto = true; state.addrPin = state.lat + ',' + state.lng; saveDraft(); }
         var hint = $('#addrHint');
-        if(hint){ hint.textContent = 'أقرب عنوان من الخريطة: ' + addr + ' — عدّله لو ناقص.'; show(hint, true); }
+        if(hint){
+          hint.textContent = okZone
+            ? 'أقرب عنوان من الخريطة: ' + addr + ' — عدّله لو ناقص.'
+            : 'عنوان الخريطة هنا مش واضح. اكتب الكومباوند ورقم العمارة والدور بنفسك.';
+          show(hint, true);
+        }
       }
     }).catch(function(){});
   }, 500);
