@@ -1523,8 +1523,11 @@ function loadRequests(){
           var v = await askAmount('عرضك المبدئي', 'السعر اللي تقدر تعمله. الزبون بيقارن العروض ويختار، والسعر النهائي بيتفق عليه بعد كده.');
           if(v === null) return;
           busy(b, true, 'بنبعت…');
-          fb.db.collection('requests').doc(id).collection('offers').doc(S.user.uid).set({
-            techUid: S.user.uid,
+          var myUid = S.user.uid;
+          var already = await fb.db.collection('requests').doc(id).collection('offers').doc(myUid).get().catch(function(){ return null; });
+          if(already && already.exists){ busy(b, false); toast('انت بعت عرض على الطلب ده قبل كده — مستني رد الزبون.'); return; }
+          fb.db.collection('requests').doc(id).collection('offers').doc(myUid).set({
+            techUid: myUid,
             techName: (S.profile && S.profile.name) || '',
             price: v,
             at: firebase.firestore.FieldValue.serverTimestamp()

@@ -1115,9 +1115,16 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
                   <div class="cover" id="coverBox" hidden></div>
 
                   <div class="frow">
-                    <label class="flabel" for="addr">العنوان أو أقرب علامة <span class="opt">(بيمتلأ لوحده من الدبوس)</span></label>
+                    <label class="flabel" for="addr">العنوان أو أقرب علامة</label>
                     <input id="addr" type="text" maxlength="140" placeholder="اسم الكومباوند، رقم العمارة، الدور">
                     <p class="addr-hint" id="addrHint" hidden></p>
+                  </div>
+
+                  <div class="frow">
+                    <label class="flabel" for="addrSearch">مش لاقي بيتك على الخريطة؟ <span class="opt">(اكتب اسم الكومباوند أو الشارع)</span></label>
+                    <input id="addrSearch" type="text" maxlength="120" placeholder="مثال: الرحاب، أو شارع التسعين">
+                    <button type="button" class="btn btn-ghost btn-sm" id="addrSearchBtn">دوّر على المكان</button>
+                    <p class="addr-hint" id="addrSearchHint" hidden></p>
                   </div>
                 </div>
 
@@ -2469,6 +2476,29 @@ function updateCoverage(){
   }
   box.innerHTML = '<b>تمام، الخدمة متاحة عندك.</b> ' + line + '.';
 }
+/* بحث بالاسم: بندوّر على المكان ونحرّك الدبوس عليه — عشان الزبون يلاقي بيته */
+function addrSearch(){
+  var q = clean($('#addrSearch').value);
+  var hint = $('#addrSearchHint');
+  if(!q || q.length < 3){ if(hint){ hint.textContent = 'اكتب ٣ حروف على الأقل.'; show(hint, true); } return; }
+  var btn = $('#addrSearchBtn');
+  if(btn){ btn.disabled = true; btn.textContent = 'بندوّر…'; }
+  var u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ar&q=' + encodeURIComponent(q + '، مصر');
+  fetch(u, { headers: { 'Accept': 'application/json' } }).then(function(r){ return r.json(); }).then(function(list){
+    if(btn){ btn.disabled = false; btn.textContent = 'دوّر على المكان'; }
+    if(!list || !list.length){
+      if(hint){ hint.textContent = 'مفيش نتيجة للاسم ده. جرّب اسم الكومباوند أو الشارع بشكل تاني، أو حرّك الدبوس بإيدك.'; show(hint, true); }
+      return;
+    }
+    var hit = list[0];
+    if(map){ try{ map.setView([+hit.lat, +hit.lon], 15); }catch(e){} }
+    setPin(+hit.lat, +hit.lon);
+    if(hint){ hint.textContent = 'لقيناه: ' + clean(hit.display_name || '').slice(0, 90) + ' — حرّك الدبوس لو محتاج.'; show(hint, true); }
+  }).catch(function(){
+    if(btn){ btn.disabled = false; btn.textContent = 'دوّر على المكان'; }
+    if(hint){ hint.textContent = 'البحث مش شغال دلوقتي. حرّك الدبوس بإيدك أو اكتب العنوان.'; show(hint, true); }
+  });
+}
 function reverseGeocode(){
   if(geoTimer) clearTimeout(geoTimer);
   geoTimer = setTimeout(function(){
@@ -2499,6 +2529,12 @@ function reverseGeocode(){
   }, 500);
 }
 /* لو رفض الموقع مرة، منسألهوش تاني في نفس الجلسة — والفورم بيكمل بالعنوان المكتوب */
+(function(){
+  var b = document.getElementById('addrSearchBtn');
+  if(b){ b.addEventListener('click', addrSearch); }
+  var i = document.getElementById('addrSearch');
+  if(i){ i.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); addrSearch(); } }); }
+})();
 function geoOffState(){
   var b = $('#mapGeoBtn');
   if(b){ b.textContent = 'الموقع مش متاح'; b.classList.add('is-off'); }
