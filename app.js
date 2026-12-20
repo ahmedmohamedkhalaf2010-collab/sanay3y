@@ -316,6 +316,12 @@ function authMessage(code, signup){
     'auth/invalid-login-credentials': 'الإيميل أو كلمة السر مش صح.',
     'auth/user-not-found': 'مفيش حساب بالإيميل ده. اعمل حساب جديد.',
     'auth/too-many-requests': 'محاولات كتير. استنى دقيقة وجرّب تاني.',
+    'auth/popup-blocked': 'المتصفح منع النافذة. اسمح بالنوافذ المنبثقة للموقع ده وجرّب تاني، أو ادخل بالإيميل وكلمة السر تحت.',
+    'auth/popup-closed-by-user': 'قفلت نافذة جوجل قبل ما تخلص. جرّب تاني.',
+    'auth/cancelled-popup-request': 'فيه محاولة دخول تانية شغالة. استنى لحظة وجرّب تاني.',
+    'auth/web-storage-unsupported': 'المتصفح ده مش مسموح له يحفظ الجلسة. ادخل بالإيميل وكلمة السر تحت — ده بيشتغل على طول.',
+    'auth/redirect-cancelled-by-user': 'الدخول اتلغى في النص. جرّب تاني أو ادخل بالإيميل وكلمة السر تحت.',
+    'auth/argument-error': 'الدخول بجوجل مش مظبوط على المتصفح ده. ادخل بالإيميل وكلمة السر تحت.',
     'auth/network-request-failed': 'النت شكله ضعيف. جرّب تاني.',
     'auth/popup-blocked': 'المتصفح قفل نافذة جوجل. جرّب تاني أو اسمح بالنوافذ.',
     'auth/popup-closed-by-user': 'قفلت نافذة جوجل قبل ما تخلص.',
@@ -332,16 +338,17 @@ function signInGoogle(){
   ensureFirebase().then(function(){
     var provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt:'select_account' });
+    /* النافذة المنبثقة هي الأساس: الحالة بتفضل في نفس الصفحة ومابتتأثرش بتقسيم التخزين */
     var pop = fb.auth.signInWithPopup(provider).catch(function(e){
       var code = (e && e.code) || '';
-      var fallback = ['auth/popup-blocked','auth/popup-closed-by-user','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request','auth/web-storage-unsupported','auth/internal-error','auth/network-request-failed','auth/unauthorized-domain'];
-      if(fallback.indexOf(code) >= 0){ return fb.auth.signInWithRedirect(provider); }
+      /* التحويل بس في البيئات اللي مش بتقدر تفتح نافذة أصلاً (متصفح جوه تطبيق) */
+      if(code === 'auth/operation-not-supported-in-this-environment'){ return fb.auth.signInWithRedirect(provider); }
       throw e;
     });
-    /* لو البوب اتقفل ومارجعش حاجة، بنحوّل للتحويل بدل ما نفضل ساكتين */
-    var slow = new Promise(function(res){ setTimeout(function(){ res('slow'); }, 6000); });
-    return Promise.race([pop, slow]).then(function(v){
-      if(v === 'slow'){ return fb.auth.signInWithRedirect(provider); }
+    /* لو النافذة اتقفلت ومارجعتش حاجة، بنقول للزبون يعمل إيه — من غير تحويل */
+    var hung = new Promise(function(res){ setTimeout(function(){ res('hung'); }, 20000); });
+    return Promise.race([pop, hung]).then(function(v){
+      if(v === 'hung'){ throw { code:'auth/popup-blocked' }; }
       return v;
     });
   }).then(function(){
