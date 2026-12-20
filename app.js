@@ -1449,8 +1449,9 @@ function bindJobActions(scope){
   $$('[data-finish]', scope).forEach(function(b){
     b.addEventListener('click', async function(){
       var id = b.getAttribute('data-finish');
-      var jd = (S.mineRows || []).filter(function(r){ return r.id === id; })[0];
-      var capNow = jd ? ((Number(jd.d.price) || 0) + (Number(jd.d.extrasApproved) || 0)) : 0;
+      var capNow = 0;
+      try{ var sn = await jobRef(id).get(); var dd = sn.data() || {};
+           capNow = (Number(dd.price) || 0) + (Number(dd.extrasApproved) || 0); }catch(e){}
       var hintFin = 'مش أقل من ' + money(minPrice()) + '. الزبون بيسجل اللي دفعه، والاتنين لازم يتطابقوا.'
         + (capNow > 0 ? (' أقصى مبلغ وافق عليه الزبون ' + money(capNow) + '.') : '');
       var v = await askAmount('المبلغ النهائي اللي هتقبضه', hintFin);
@@ -1458,7 +1459,9 @@ function bindJobActions(scope){
       if(v < minPrice()){ toast('أقل مبلغ مسموح ' + money(minPrice())); return; }
       busy(b, true, 'بنحفظ…');
       finishJob(id, v).then(function(){ toast('المبلغ النهائي اتسجل — مستني الزبون يأكد'); loadMine(); })
-        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+        .catch(function(err){ busy(b, false);
+          /* الرسالة الخاصة بالسقف بتفضل ظاهرة، مش رسالة عامة تغطيها */
+          if(!err || (err.message !== 'over' && err.message !== 'low')) toast('ما كملش.'); });
     });
   });
   $$('[data-approve]', scope).forEach(function(b){
