@@ -2716,10 +2716,8 @@ function loadTechs(){
         window.__restoreLog.push(rec);
         if(window.__restoreLog.length > 40){ window.__restoreLog.shift(); }
         if(!rp || !fb.db || !state.requestId || window.__offerPoll){ rec.res = 'skip'; return; }
-        if(window.__restoreBusy){ rec.res = 'busy'; return; }
-        window.__restoreBusy = true;
         var settled = false;
-        var done = function(v){ if(settled){ return; } settled = true; window.__restoreBusy = false; rec.res = v; };
+        var done = function(v){ if(settled){ return; } settled = true; rec.res = v; };
         var guard = setTimeout(function(){ done('timeout'); }, 4000);
         fb.db.collection('requests').doc(state.requestId).get().then(function(sn){
           clearTimeout(guard);
