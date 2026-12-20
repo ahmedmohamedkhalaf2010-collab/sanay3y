@@ -1927,8 +1927,10 @@ function saveDraft(){
     try{
       var d = {
         t: Date.now(), step: step,
-        svc: state.svc, problem: state.problem, area: state.area, addr: state.addr,
-        when: state.when, payment: state.payment, name: state.name, phone: state.phone,
+        svc: state.svc, trade: state.trade, appliance: state.appliance,
+        problem: state.problem, area: state.area, addr: state.addr,
+        when: state.when, date: state.date, period: state.period,
+        payment: state.payment, name: state.name, phone: state.phone,
         lat: state.lat, lng: state.lng, zone: state.zone, distanceKm: state.distanceKm,
         photos: state.photos.filter(function(p){ return p.remote; }).map(function(p){ return p.remote; }),
         videos: state.videos.filter(function(p){ return p.remote; }).map(function(p){ return p.remote; })
