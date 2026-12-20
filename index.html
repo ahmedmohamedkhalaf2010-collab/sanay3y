@@ -2705,12 +2705,18 @@ function loadTechs(){
   if(state.requestId && !window.__offerPoll){
     /* الاستعادة بتشتغل بعد ما Firebase يجهز، مش بتتسكيبّر لو لسه ماجهزش */
     ensureFirebase().then(function(){
-      var rp = document.getElementById('reqPanel');
-      if(!rp) return;
-      return fb.db.collection('requests').doc(state.requestId).get().then(function(sn){
-        if(sn.exists && sn.data().status === 'open'){ rp.hidden = false; show(document.getElementById('selfBox'), false); watchOffers(state.requestId); }
-        else { try{ localStorage.removeItem('sanay3yReq'); }catch(e){} state.requestId = ''; }
-      });
+      var tries = 0;
+      var restore = function(){
+        var rp = document.getElementById('reqPanel');
+        if(!rp || !fb.db || !state.requestId || window.__offerPoll){ return; }
+        fb.db.collection('requests').doc(state.requestId).get().then(function(sn){
+          if(window.__offerPoll) return;
+          if(sn.exists && sn.data().status === 'open'){ rp.hidden = false; show(document.getElementById('selfBox'), false); watchOffers(state.requestId); }
+          else { try{ localStorage.removeItem('sanay3yReq'); }catch(e){} state.requestId = ''; }
+        }).catch(function(){});
+      };
+      restore();
+      var iv = setInterval(function(){ tries++; restore(); if(tries > 8 || window.__offerPoll){ clearInterval(iv); } }, 1000);
     }).catch(function(){});
   }
   var bAsk = document.getElementById('btnAskOffers');
