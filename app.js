@@ -663,6 +663,15 @@ try{
 /* رسم موقع الفني على خريطة صغيرة + المسافة على طول الخط */
 function plotLive(mapHostId, outId, key, v, target){
   var host = document.getElementById(mapHostId);
+  /* المسافة بتتحسب من غير الخريطة، عشان لو الخريطة ما اتحمّلتش الزبون يفضل شايف الرقم */
+  var out = document.getElementById(outId);
+  var dist = (target && typeof target.lat === 'number')
+    ? distanceKm({ lat:v.lat, lng:v.lng }, { lat:target.lat, lng:target.lng }) : null;
+  var ago = (v.at && v.at.seconds) ? Math.max(0, Math.round((Date.now() / 1000) - v.at.seconds)) : null;
+  if(out){
+    out.textContent = (dist != null ? ('الفني على بعد ' + km(dist) + ' كم على طول الخط') : 'موقع الفني اتحدّث')
+      + (ago != null ? (' — آخر تحديث قبل ' + ar(ago) + ' ثانية') : '');
+  }
   if(!host) return;
   ensureLeaflet().then(function(L){
     var map = LIVE.maps[key];
@@ -678,14 +687,7 @@ function plotLive(mapHostId, outId, key, v, target){
       map.marker.setLatLng([v.lat, v.lng]);
       map.panTo([v.lat, v.lng]);
     }
-    var out = document.getElementById(outId);
-    if(!out) return;
-    var dist = (target && typeof target.lat === 'number')
-      ? distanceKm({ lat:v.lat, lng:v.lng }, { lat:target.lat, lng:target.lng }) : null;
-    var ago = (v.at && v.at.seconds) ? Math.max(0, Math.round((Date.now() / 1000) - v.at.seconds)) : null;
-    out.textContent = (dist != null ? ('الفني على بعد ' + km(dist) + ' كم على طول الخط') : 'موقع الفني اتحدّث')
-      + (ago != null ? (' — آخر تحديث قبل ' + ar(ago) + ' ثانية') : '');
-  }).catch(function(){});
+  }).catch(function(){ if(host) host.style.display = 'none'; });
 }
 
 /* الزبون: خريطة الفني على طلبه هو بس، وبعد «أنا في الطريق» بس */
