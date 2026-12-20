@@ -695,8 +695,17 @@ function plotLive(mapHostId, outId, key, v, target){
     ? distanceKm({ lat:v.lat, lng:v.lng }, { lat:target.lat, lng:target.lng }) : null;
   var ago = (v.at && v.at.seconds) ? Math.max(0, Math.round((Date.now() / 1000) - v.at.seconds)) : null;
   if(out){
-    out.textContent = (dist != null ? ('الفني على بعد ' + km(dist) + ' كم على طول الخط') : 'موقع الفني اتحدّث')
-      + (ago != null ? (' — آخر تحديث قبل ' + ar(ago) + ' ثانية') : '');
+    var distTxt = (dist != null) ? ('الفني على بعد ' + ar(km(dist)) + ' كم على طول الخط') : 'موقع الفني اتحدّث';
+    var ageTxt = '';
+    if(ago != null){
+      if(ago > 120){
+        var mins = Math.round(ago / 60);
+        ageTxt = ' — آخر تحديث قبل ' + ar(mins) + ' دقيقة، مش بيبعت موقعه دلوقت';
+      } else {
+        ageTxt = ' — آخر تحديث قبل ' + ar(ago) + ' ثانية';
+      }
+    }
+    out.textContent = distTxt + ageTxt;
   }
   if(!host) return;
   ensureLeaflet().then(function(L){
@@ -723,6 +732,16 @@ function hydrateLive(host, rows){
     if(!el) return;
     var key = 'live-' + r.id;
     if(S.live[key]){ try{ S.live[key](); }catch(e){} }
+    if(S.livePoll && S.livePoll[key]){ clearInterval(S.livePoll[key]); }
+    /* استعلام بسيط كل ١٥ ثانية كضمان: لو التحديث الحيّ ما وصلش، الرقم لسه بيتحدّث */
+    S.livePoll = S.livePoll || {};
+    S.livePoll[key] = setInterval(function(){
+      if(!document.getElementById('liveMap-' + r.id)){ clearInterval(S.livePoll[key]); return; }
+      liveJobRef(r.id).get().then(function(snap){
+        if(!snap.exists) return;
+        plotLive('liveMap-' + r.id, 'liveOut-' + r.id, key, snap.data(), { lat:r.d.lat, lng:r.d.lng });
+      }).catch(function(){});
+    }, 15000);
     S.live[key] = liveJobRef(r.id).onSnapshot(function(snap){
       var out = document.getElementById('liveOut-' + r.id);
       if(!snap.exists){ if(out) out.textContent = 'مستنيين أول إشارة من الفني.'; return; }
@@ -730,6 +749,23 @@ function hydrateLive(host, rows){
     }, function(){});
   });
 }
+
+/* لو الزبون ساب التاب ورجع، بنحدّث كل بلوكات الموقع الحيّ فورًا */
+try{
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden) return;
+    if(!S.livePoll) return;
+    Object.keys(S.livePoll).forEach(function(key){
+      var id = key.replace('live-', '');
+      if(!document.getElementById('liveMap-' + id)) return;
+      liveJobRef(id).get().then(function(snap){
+        if(!snap.exists) return;
+        var r = (S.custRows || []).filter(function(x){ return x.id === id; })[0];
+        plotLive('liveMap-' + id, 'liveOut-' + id, key, snap.data(), r ? { lat:r.d.lat, lng:r.d.lng } : null);
+      }).catch(function(){});
+    });
+  });
+}catch(e){}
 
 /* المالك: كل الفنيين اللي في الطريق دلوقت */
 function loadOwnerLive(){
