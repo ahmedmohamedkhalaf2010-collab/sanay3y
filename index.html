@@ -866,6 +866,23 @@ input,textarea,select{scroll-margin-block:150px}
 .admin-sub{scroll-margin-top:70px}
 .dogs-form .btn-green{width:100%}
 .dogs-form .btn[disabled]{opacity:.65}
+
+/* ===== طبقة التوحيد: نفس المقياس في كل الصفحة ===== */
+body{font-size:var(--fs-base);line-height:1.7}
+h1,h2{font-size:var(--fs-h2);line-height:1.22;letter-spacing:-.01em}
+h3{font-size:var(--fs-h3);line-height:1.4}
+p,li{line-height:1.8}
+section{padding-block:var(--sp-5)}
+.card{border-radius:var(--radius);padding:var(--sp-4) var(--sp-3)}
+.btn{min-height:56px;padding:15px 28px;font-size:1rem;border-radius:var(--radius-pill)}
+input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1rem}
+.flabel{font-size:var(--fs-sm);font-weight:700}
+.section-head{margin-bottom:var(--sp-4)}
+.section-sub{font-size:var(--fs-sm)}
+@media (max-width:600px){
+  .btn{min-height:52px;padding:14px 22px;font-size:.98rem}
+  section{padding-block:44px}
+}
 </style>
 </head>
 <body>

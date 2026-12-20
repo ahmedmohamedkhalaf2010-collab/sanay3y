@@ -2,6 +2,10 @@
    نفس هوية الصفحة الرئيسية: خلفية غامقة، ذهبي، خط Cairo. */
 
 :root{
+  --fs-xs:.78rem; --fs-sm:.9rem; --fs-base:1rem; --fs-lg:1.1rem;
+  --fs-h2:1.4rem; --fs-h3:1.05rem;
+  --sp-1:8px; --sp-2:12px; --sp-3:18px; --sp-4:24px;
+  --radius-sm:12px; --radius:16px;
   --bg:#0b0b0c;
   --surface:#151517;
   --surface-2:#1b1b1e;
@@ -205,3 +209,17 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--gold-line);borde
 /* صورة الفني جنب اسمه على كارت الطلب */
 .techface-box{display:inline-block;vertical-align:middle;margin-inline-end:8px}
 .techface{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--surface);vertical-align:middle}
+
+/* ===== طبقة التوحيد: نفس مقياس الصفحة الرئيسية ===== */
+body{font-size:var(--fs-base);line-height:1.7}
+h1,h2{font-size:var(--fs-h2);line-height:1.25}
+h3{font-size:var(--fs-h3);line-height:1.4}
+p,li{line-height:1.8}
+.card,.job,.acard{border-radius:var(--radius)}
+.btn{min-height:46px;border-radius:var(--radius-sm)}
+input,textarea,select{min-height:46px;border-radius:var(--radius-sm);font-size:1rem}
+/* حالة فاضية وحالة تحميل موحّدة */
+.empty,.arempty{color:var(--muted);text-align:center;padding:26px 12px;font-size:.92rem;line-height:1.8}
+.loading{display:flex;justify-content:center;padding:26px 12px}
+.spin{width:22px;height:22px;border-radius:50%;border:2px solid rgba(201,168,106,.25);border-top-color:#c9a86a;animation:sp 1s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
