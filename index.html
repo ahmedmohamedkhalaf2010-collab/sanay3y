@@ -1940,6 +1940,7 @@ function compressImage(file, maxSide, quality){
 
 /* ======================= ٨) حالة الحجز ======================= */
 var state = {
+  requestId: (function(){ try{ return localStorage.getItem('sanay3yReq') || ''; }catch(e){ return ''; } })(),
   svc:'', problem:'', area:'', addr:'', when:'', payment:'', name:'', phone:'',
   lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, date:'', period:'',
   photos:[], videos:[], tech:null
@@ -2575,6 +2576,7 @@ function askOffers(){
       expiresAt: new Date(Date.now() + 30 * 60 * 1000)
     }).then(function(){
       state.requestId = ref.id;
+      try{ localStorage.setItem('sanay3yReq', ref.id); }catch(e){}
       watchOffers(ref.id);
     });
   }).catch(function(e){
@@ -2683,6 +2685,11 @@ function loadTechs(){
       '<div id="techList"><p class="fhint">بندوّر على اللي فاضي في الميعاد ده…</p></div>' +
     '</div>' +
     '<p class="fhint" id="techNote"></p>';
+  /* لو الزبون عمل ريفريش: الطلب اللي بعته لسه شغال، بنرجّع لوحة العروض */
+  if(state.requestId && !window.__offerPoll){
+    var rp = document.getElementById('reqPanel');
+    if(rp){ rp.hidden = false; show(document.getElementById('selfBox'), false); watchOffers(state.requestId); }
+  }
   var bAsk = document.getElementById('btnAskOffers');
   var bSelf = document.getElementById('btnPickSelf');
   if(bSelf){ bSelf.addEventListener('click', function(){
@@ -2847,7 +2854,7 @@ function submitBooking(){
 
   /* من غير صنايعي مختار الطلب مش بيتكتب — والقواعد بترفضه كمان.
      من غير السطر ده الزرار بيفضل «بنبعت…» ومقفول للأبد بعد أول دوسة. */
-  if(!state.tech){ setStep(5); err(flowErr, 'اختار الصنايعي اللي هيعمل الشغل الأول — من «دور بنفسك» أو من عروض الصنايعية.'); return; }
+  if(!state.tech){ setStep(5); err(flowErr, state.requestId ? 'طلبك وصل للصنايعية — استنى العروض فوق واختار واحد، وبعدها ابعت الطلب.' : 'اختار الصنايعي اللي هيعمل الشغل الأول — من «دور بنفسك» أو من عروض الصنايعية.'); return; }
   if(!fb.user){ openAuthGate(); return; }
   if(fb.role && fb.role !== 'customer'){
     err(flowErr, 'الحجز للزبائن بس. حسابك مسجل صنايعي — شوف الطلبات اللي في مسافتك من «حسابي».');
