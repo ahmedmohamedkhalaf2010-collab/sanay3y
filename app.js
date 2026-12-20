@@ -1029,9 +1029,11 @@ function fillTechForm(){
   }).catch(function(){});
   var p = S.profile || {};
   $('#tName').value = p.name || '';
-  /* لو المستند الخاص مش موجود، بناخد الرقم من الملف العام — عشان الفني
-     ميتفاجئش بخانة فاضية ويمنع الحفظ من غير ما يفهم ليه */
-  $('#tPhone').value = (S.contact && S.contact.phone) || (S.profile && S.profile.phone) || '';
+  /* لو المستند الخاص مش موجود، بناخد الرقم من الملف العام أو من مفتاح الرقم —
+     عشان الفني ميتفاجئش بخانة فاضية تمنع الحفظ من غير ما يفهم ليه */
+  var pf = (S.contact && S.contact.phone) || (S.profile && S.profile.phone)
+        || ((S.profile && S.profile.phoneKey) ? ('0' + S.profile.phoneKey) : '');
+  $('#tPhone').value = pf;
   $('#tArea').value = p.area || '';
   var radius = p.radiusKm || CONFIG.DEFAULT_RADIUS;
   $('#tRadius').value = radius;
