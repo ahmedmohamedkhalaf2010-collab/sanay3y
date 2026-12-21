@@ -1718,12 +1718,15 @@ var DIGITS = {
   '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'
 };
 function normDigits(s){ return String(s || '').replace(/[٠-٩۰-۹]/g, function(c){ return DIGITS[c] || c; }); }
+/* رقم واحد لكل الصفحتين — نفس الدالة بالظبط في index.html و app.js */
 function normPhone(v){
-  var s = normDigits(v).replace(/[\s\u00a0()\-]/g, '');
+  var s = normDigits(String(v == null ? '' : v).replace(/[\u06F0-\u06F9]/g, function(c){ return String('\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9'.indexOf(c)); })).replace(/[\s\u00a0()\-]/g, '');
   if(s.charAt(0) === '+'){ s = s.slice(1); }
   if(s.indexOf('00') === 0){ s = s.slice(2); }
   if(s.indexOf('20') === 0 && s.length > 10){ s = '0' + s.slice(2); }
-  return s.replace(/[^0-9]/g, '').slice(0, 11);
+  s = s.replace(/[^0-9]/g, '');
+  if(s.length === 10 && s.charAt(0) === '1'){ s = '0' + s; }
+  return s.slice(0, 11);
 }
 function phoneOk(v){ return /^01[0125][0-9]{8}$/.test(normPhone(v)); }
 

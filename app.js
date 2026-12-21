@@ -162,10 +162,15 @@ var AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
 function ar(v){ return String(v).replace(/[0-9]/g, function(d){ return AR_DIGITS[+d]; }); }
 function clean(v){ return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
 function normDigits(v){ return String(v || '').replace(/[٠-٩]/g, function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }).replace(/[^\d+]/g, ''); }
+/* رقم واحد لكل الصفحتين — نفس الدالة بالظبط في index.html و app.js */
 function normPhone(v){
-  var d = normDigits(v).replace(/^\+?20/, '0');
-  if(d.length === 10 && d.charAt(0) === '1'){ d = '0' + d; }
-  return d;
+  var s = normDigits(String(v == null ? '' : v).replace(/[\u06F0-\u06F9]/g, function(c){ return String('\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9'.indexOf(c)); })).replace(/[\s\u00a0()\-]/g, '');
+  if(s.charAt(0) === '+'){ s = s.slice(1); }
+  if(s.indexOf('00') === 0){ s = s.slice(2); }
+  if(s.indexOf('20') === 0 && s.length > 10){ s = '0' + s.slice(2); }
+  s = s.replace(/[^0-9]/g, '');
+  if(s.length === 10 && s.charAt(0) === '1'){ s = '0' + s; }
+  return s.slice(0, 11);
 }
 function km(v){ return (Math.round(v * 10) / 10).toString().replace('.', '٫'); }
 function toast(msg){
