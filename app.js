@@ -2449,18 +2449,29 @@ function fillCustForm(){
 /* إعادة رسم كارت واحد بعد ما الزبون أو الفني يضغط: الحالة بتتغيّر على الشاشة
    في نفس اللحظة، مش بعد ما يجي التحديث من السيرفر */
 function repaintJob(id, patch, side){
-  var list = side === 'tech' ? S.mineRows : S.custRows;
-  var row = (list || []).filter(function(r){ return r.id === id; })[0];
-  if(!row) return;
-  for(var k in patch){ if(Object.prototype.hasOwnProperty.call(patch, k)){ row.d[k] = patch[k]; } }
-  var card = document.querySelector('article.job[data-job="' + id + '"]');
-  if(!card || !card.parentNode) return;
-  var wrap = document.createElement('div');
-  wrap.innerHTML = (side === 'tech') ? jobCardTech(row, { accepted:true }) : jobCardCust(row);
-  var fresh = wrap.firstElementChild;
-  if(!fresh) return;
-  card.parentNode.replaceChild(fresh, card);
-  bindJobActions(fresh);
+  var rec = { id: id, side: side, at: Date.now() };
+  try{
+    window.__repaintLog = window.__repaintLog || [];
+    if(window.__repaintLog.length > 30){ window.__repaintLog.shift(); }
+    window.__repaintLog.push(rec);
+    var list = side === 'tech' ? S.mineRows : S.custRows;
+    rec.rows = list ? list.length : -1;
+    var row = (list || []).filter(function(r){ return r.id === id; })[0];
+    if(!row){ rec.res = 'no-row'; return; }
+    for(var k in patch){ if(Object.prototype.hasOwnProperty.call(patch, k)){ row.d[k] = patch[k]; } }
+    var card = document.querySelector('article.job[data-job="' + id + '"]');
+    rec.card = !!card;
+    if(!card || !card.parentNode){ rec.res = 'no-card'; return; }
+    var wrap = document.createElement('div');
+    wrap.innerHTML = (side === 'tech') ? jobCardTech(row, { accepted:true }) : jobCardCust(row);
+    var fresh = wrap.firstElementChild;
+    if(!fresh){ rec.res = 'no-fresh'; return; }
+    card.parentNode.replaceChild(fresh, card);
+    bindJobActions(fresh);
+    rec.res = 'ok';
+  }catch(e){
+    rec.res = 'threw:' + String(e && e.message || e).slice(0, 60);
+  }
 }
 
 function jobCardCust(job){
