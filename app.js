@@ -801,13 +801,13 @@ function route(){
   }
   if(S.profile.role === 'technician'){
     showOnly('vTech');
-    $('#who').textContent = S.profile.name || '';
+    $('#who').textContent = hiName(S.profile) || S.user.email || '';
     renderTechShell();
     startLiveResume();
     loadRequests();
   } else {
     showOnly('vCust');
-    $('#who').textContent = S.profile.name || '';
+    $('#who').textContent = hiName(S.profile) || S.user.email || '';
     renderCustShell();
   }
 }
@@ -917,6 +917,12 @@ function startPendingClock(){
   pendingTimer = setInterval(tick, 30000);
 }
 
+/* الاسم الافتراضي («صنايعي»/«زبون») مش اسم بني آدم — مبيتعرضش كإنه اسم */
+function hiName(p){
+  var n = (p && p.name) || '';
+  return (n === 'صنايعي' || n === 'زبون') ? '' : n;
+}
+
 function renderTechShell(){
   var p = S.profile;
   var pending = techStatus() === 'pending' && !S.instant;
@@ -927,8 +933,7 @@ function renderTechShell(){
     if(b){ b.hidden = false; b.textContent = 'حسابك موقوف' + (p.blockReason ? ': ' + p.blockReason : '.') + ' كلّمنا على ' + CONFIG.PHONE_LOCAL + '.'; }
   }
   /* الاسم الافتراضي مش اسم — لحد ما الفني يكتب اسمه بنقول «أهلاً بيك» */
-  var hiName = (p.name && p.name !== 'صنايعي' && p.name !== 'زبون') ? p.name : '';
-  $('#techHi').textContent = hiName ? ('أهلاً ' + hiName) : 'أهلاً بيك';
+  $('#techHi').textContent = hiName(p) ? ('أهلاً ' + hiName(p)) : 'أهلاً بيك';
   var trades = (p.trades || []).map(function(t){ return TRADE_LABEL[t] || t; }).join('، ');
   $('#techSub').textContent = trades ? ('بتشتغل في: ' + trades) : 'لسه مفيش تخصصات — كمّل بياناتك';
   $('#techRadiusBadge').textContent = p.radiusKm ? (ar(p.radiusKm) + ' كم من ' + (p.zone || 'مكانك')) : 'مفيش مسافة محددة';
