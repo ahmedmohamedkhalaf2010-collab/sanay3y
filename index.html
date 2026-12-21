@@ -1672,12 +1672,26 @@ var PROBLEM_CHIPS = {
   appliances:  ['مش بيبرد', 'صوته عالي', 'بيسرّب مياه', 'مش بيدور خالص', 'بيفصل لوحده'],
   metal:       ['الشباك مش بيقفل', 'المطبخ فيه جزء مخلوع', 'الكالون بيلفش', 'الشيشة بتزيق', 'القطعة محتاجة تتغير']
 };
+/* المثال اللي جوه الخانة نفسها كمان بيتغير مع التخصص — نفس كلام الشرائح */
+var PROBLEM_PLACEHOLDER = {
+  electrician: 'مثال: الزرار في الأوضة بيكهرب كل ما أدوس عليه.',
+  carpenter:   'مثال: باب الشقة مش بيقفل خالص وبيزنق في الأرض.',
+  plumber:     'مثال: ماسورة تحت الحوض مكسورة والميه بتنزل على الأرض.',
+  painter:     'مثال: دهان الصالة بيقشر وفي رطوبة في الحيطة.',
+  appliances:  'مثال: التكييف شغال بس مش بيبرّد، وصوته عالي من ساعة ما نضفناه.',
+  metal:       'مثال: الشباك مش بيقفل والكالون بيلفش على الفاضي.'
+};
 function problemChipsFor(trade){
   return PROBLEM_CHIPS[trade] || PROBLEM_CHIPS.appliances;
+}
+function problemPlaceholderFor(trade){
+  return PROBLEM_PLACEHOLDER[trade] || PROBLEM_PLACEHOLDER.appliances;
 }
 /* بنرسم الشرائح على حسب التخصص المختار — وبنرسمها من الأول كل ما الاختيار يتغير */
 function renderProblemChips(trade){
   var host = document.getElementById('quickChips');
+  var field = document.getElementById('problem');
+  if(field) field.setAttribute('placeholder', problemPlaceholderFor(trade));
   if(!host) return;
   host.innerHTML = problemChipsFor(trade).map(function(t){
     return '<button class="chip" type="button" data-add="' + esc(t) + '">' + esc(t) + '</button>';
