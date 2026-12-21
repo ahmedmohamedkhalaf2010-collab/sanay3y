@@ -2052,10 +2052,22 @@ function normArText(v){
   return t.replace(/\s+/g, ' ').trim();
 }
 var bannedListCache = null;
+var bannedFetchStarted = false;
 function bannedWordsList(){
-  if(bannedListCache) return bannedListCache;
-  bannedListCache = BANNED_DEFAULT;
-  return bannedListCache;
+  /* نفس قايمة الفلتر اللي في الشات: من إعدادات المنصة لو الزبون داخل، وإلا القايمة الافتراضية */
+  if(!bannedFetchStarted){
+    bannedFetchStarted = true;
+    try{
+      if(window.firebase && firebase.apps && firebase.apps.length){
+        firebase.firestore().collection('config').doc('app').get().then(function(s){
+          var c = s && s.exists ? s.data() : {};
+          var list = (c && Array.isArray(c.bannedWords)) ? c.bannedWords.filter(function(w){ return typeof w === 'string' && w.trim(); }) : [];
+          if(list.length){ bannedListCache = list; }
+        }).catch(function(){});
+      }
+    }catch(e){}
+  }
+  return bannedListCache || BANNED_DEFAULT;
 }
 function bannedHit(text){
   var t = ' ' + normArText(text) + ' ';
