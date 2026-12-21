@@ -267,3 +267,4 @@ input,textarea,select{min-height:46px;border-radius:var(--radius-sm);font-size:1
 /* شاشة الدخول وشاشة الصفة: سطر بيقول التطبيق ده لمين، وتكلفة كل اختيار */
 .side-note{margin:14px auto 6px;max-width:46ch;text-align:center;font-size:.85rem;color:var(--muted);line-height:1.8}
 .choice-body .cost{margin-top:8px;font-size:.8rem;color:var(--gold)}
+.next-step{margin:10px 0 14px;padding:10px 12px;border-radius:12px;border:1px solid rgba(201,168,106,.4);background:rgba(201,168,106,.08);font-size:.86rem;line-height:1.75;color:var(--ink)}

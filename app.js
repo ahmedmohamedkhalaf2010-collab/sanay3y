@@ -291,6 +291,8 @@ function setAuthMode(signup){
   $('#authSwitchHint').textContent = signup ? 'عندك حساب بالفعل؟' : 'معندكش حساب؟';
   $('#authToggle').textContent = signup ? 'ادخل بحسابك' : 'اعمل حساب جديد';
   $('#authPass').setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
+  var next = document.getElementById('authNextStep');
+  if(next){ next.hidden = !signup; }
   errBox($('#authErr'), '');
 }
 
@@ -327,8 +329,11 @@ function submitEmailAuth(e){
   var email = clean($('#authEmail').value);
   var pass = $('#authPass').value;
   var btn = $('#btnEmailAuth');
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ errBox($('#authErr'), 'اكتب إيميل صح.'); $('#authEmail').focus(); return; }
-  if(!pass || pass.length < 6){ errBox($('#authErr'), 'كلمة السر ٦ حروف على الأقل.'); $('#authPass').focus(); return; }
+  /* فاضي ≠ غلط: الأول تعليمات، والتاني رسالة خطأ */
+  if(!email){ errBox($('#authErr'), 'اكتب إيميلك الأول عشان نكمّل.'); $('#authEmail').focus(); return; }
+  if(!SY.emailOk(email)){ errBox($('#authErr'), 'الإيميل مش مكتوب صح — اكتبه زي example@gmail.com.'); $('#authEmail').focus(); return; }
+  if(!pass){ errBox($('#authErr'), 'اكتب كلمة السر (٦ حروف على الأقل).'); $('#authPass').focus(); return; }
+  if(pass.length < 6){ errBox($('#authErr'), 'كلمة السر قصيرة — ٦ حروف على الأقل.'); $('#authPass').focus(); return; }
   var signup = authModeIsSignup();
   busy(btn, true, signup ? 'بنعمل الحساب…' : 'بندخل…');
   errBox($('#authErr'), '');
