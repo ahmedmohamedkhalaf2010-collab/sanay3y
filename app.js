@@ -1163,7 +1163,9 @@ function jobCardTech(job, opts){
       ? '<button class="btn btn-ghost btn-sm" type="button" data-extra-add="' + job.id + '">أضف قطعة</button>' : '';
     var qUsed = Number(d.quoteCount) || 0;
     if(st === 'accepted'){
-      step = '<button class="btn btn-gold btn-sm" type="button" data-inspected="' + job.id + '">كشفت وحددت المشكلة</button>';
+      /* «اتحرك» علم على «مقبول» مش حالة جديدة: من اللحظة دي الزبون بيسيب حق الإلغاء المجاني */
+      step = (d.onTheWay ? '' : '<button class="btn btn-ghost btn-sm" type="button" data-way="' + job.id + '">أنا في الطريق</button>')
+           + '<button class="btn btn-gold btn-sm" type="button" data-inspected="' + job.id + '">كشفت وحددت المشكلة</button>';
     }
     else if(st === 'inspected'){
       step = qUsed >= 3
@@ -1200,6 +1202,7 @@ function jobCardTech(job, opts){
   /* شارة الحالة لازم تقول نفس اللي بيقوله زرار الخطوة:
      لو المقدّم هو اللي بيقفل «ابدأ الشغل»، الشارة متقولش «ابدأ» قبله */
   var badgeLabel = TECH_STATUS_LABEL[d.status] || STATUS_LABEL[d.status] || d.status || '';
+  if(d.status === 'accepted' && d.onTheWay){ badgeLabel = 'الفني في الطريق'; }
   if(opts.accepted && d.status === 'approved' && !(Number(d.advancePaid) > 0)){ badgeLabel = 'الزبون وافق — مستني المقدّم'; }
   return '<article class="job' + (opts.accepted ? ' is-mine' : '') + '" data-job="' + esc(job.id) + '">' +
     '<header><b>' + esc(d.service || 'صيانة') + '</b>' +
@@ -2625,6 +2628,10 @@ function jobCardCust(job){
     var cr = String(d.cancelReason || '').trim();
     if(!/[A-Za-z\u0600-\u06FF]/.test(cr)){ cr = ''; }
     hint = '<p class="note" style="margin:10px 0 0">الطلب اتلغى' + (cr ? ': ' + esc(cr) : '.') + '</p>';
+  } else if(st === 'accepted' && d.onTheWay){
+    hint = '<p class="note" style="margin:10px 0 0">الفني في الطريق ناحية عنوانك.</p>';
+  } else if(st === 'accepted'){
+    hint = '<p class="note" style="margin:10px 0 0">الفني قبل الطلب. أول ما يتحرك ناحيتك هتشوفه هنا.</p>';
   } else if(st === 'inspected'){
     hint = '<p class="note" style="margin:10px 0 0">الفني كشف وحدد المشكلة. السعر النهائي هيوصلك، وتوافق عليه قبل ما يبدأ.</p>';
   } else if(st === 'agreed'){
@@ -2686,7 +2693,7 @@ function jobCardCust(job){
     else { actions = '<div class="actions">' + chatBtn + '</div>' + actions; }
   }
   var liveBox = '';
-  if(d.onTheWay && (st === 'approved' || st === 'in_progress')){
+  if(d.onTheWay && (st === 'accepted' || st === 'approved' || st === 'in_progress')){
     liveBox = '<div class="livewrap"><div class="livemap" id="liveMap-' + esc(job.id) + '"></div>' +
       '<p class="note liveout" id="liveOut-' + esc(job.id) + '">الفني في الطريق. بنستنى أول إشارة منه.</p></div>';
   }
@@ -2695,7 +2702,7 @@ function jobCardCust(job){
   }).join('');
   return '<article class="job" data-job="' + esc(job.id) + '">' +
     '<header><b>' + esc(d.service || 'صيانة') + '</b>' +
-      '<span class="badge ' + esc(st) + '">' + esc(STATUS_LABEL[st] || st) + '</span>' +
+      '<span class="badge ' + esc(st) + '">' + esc((st === 'accepted' && d.onTheWay) ? 'الفني في الطريق' : (STATUS_LABEL[st] || st)) + '</span>' +
       '<span class="meta">' + esc(d.when || '') + '</span>' +
     '</header>' +
     '<dl>' +

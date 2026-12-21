@@ -292,6 +292,13 @@ service cloud.firestore {
             && request.resource.data.price >= minPrice()
             && request.resource.data.problem == resource.data.problem
             && isTech())
+        /* «أنا في الطريق»: علم على «مقبول»، مش حالة جديدة — ودي اللحظة اللي بيقف عندها الإلغاء المجاني */
+        || (resource.data.get('technicianUid', '') == me()
+            && resource.data.status == 'accepted'
+            && request.resource.data.status == 'accepted'
+            && request.resource.data.onTheWay == true
+            && !('onTheWay' in resource.data)
+            && isTech())
         /* موافقة الزبون على السعر النهائي — ودي اللي بتفتح رقمه للفني */
         || (signedIn() && resource.data.customerUid == me()
             && resource.data.status == 'final'
