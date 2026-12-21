@@ -3194,11 +3194,24 @@ $('#rateSend').addEventListener('click', function(){
           status: 'new',
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         }).then(function(){
-          if(!j.technicianUid) return null;
-          return fb.db.collection('techs').doc(j.technicianUid).update({
+          /* القواعد بتسمح للزبون يزوّد التقييم في ملف الفني بشرطين:
+             الطلب مقفول ومسجّل إن الزبون ده قيّمه (ratedBy). فبنكتب الاتنين
+             في نفس الدفعة، ولو السيرفر رفض بنقول للزبون بدل ما نبلع الخطأ. */
+          if(!j.technicianUid){ return null; }
+          if(j.settled !== true){
+            err(rateErr, 'التقييم اتسجل، بس درجة الفني بتتحسب بعد ما تقفل حساب الزيارة. لو الزيارة مقفولة ولسه الدرجة زي ما هي، كلّمنا.');
+            return null;
+          }
+          var batch = fb.db.batch();
+          batch.update(fb.db.collection('jobs').doc(snap.id), { ratedBy: fb.auth.currentUser.uid });
+          batch.update(fb.db.collection('techs').doc(j.technicianUid), {
             ratingSum: firebase.firestore.FieldValue.increment(rateValue),
-            ratingCount: firebase.firestore.FieldValue.increment(1)
-          }).catch(function(){});
+            ratingCount: firebase.firestore.FieldValue.increment(1),
+            ratedJob: snap.id
+          });
+          return batch.commit().catch(function(e){
+            err(rateErr, 'التقييم اتسجل، لكن درجة الفني ما اتحدّثتش (' + ((e && e.code) || 'خطأ') + '). كلّمنا ونظبطها.');
+          });
         });
       });
     }),
