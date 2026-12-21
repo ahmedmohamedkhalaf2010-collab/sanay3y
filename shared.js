@@ -1,0 +1,115 @@
+/* صنايعي — الكود المشترك بين الصفحتين.
+   index.html (صفحة الزبون) و app.html (تطبيق الفني/الزبون) بيحملوا الملف ده الأول،
+   وبعدين كل صفحة بتاعة شغلها. أي دالة موجودة هنا ممنوع تتكتب تاني في أي صفحة:
+   النسختين كانوا بيتفرّقوا مع الوقت (زي normPhone) والباج بيظهر في صفحة واحدة بس.
+   ================================================================ */
+(function(){
+'use strict';
+
+var AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+
+function $(s, r){ return (r || document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function ar(v){ return String(v).replace(/[0-9]/g, function(d){ return AR_DIGITS[+d]; }); }
+function esc(v){
+  return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+  });
+}
+function clean(v){ return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+function show(el, on){ if(el){ el.hidden = !on; } }
+function money(n){ return ar(Math.round(n)) + ' جنيه'; }
+
+/* الرقم: صيغة واحدة محلية (01xxxxxxxxx) مهما كتبه المستخدم */
+function normPhone(v){
+  var s = String(v == null ? '' : v).replace(/[\u06F0-\u06F9]/g, function(c){ return String('\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9'.indexOf(c)); });
+  s = s.replace(/[٠-٩]/g, function(c){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)); });
+  s = s.replace(/[\s\u00a0()\-]/g, '');
+  if(s.charAt(0) === '+'){ s = s.slice(1); }
+  if(s.indexOf('00') === 0){ s = s.slice(2); }
+  if(s.indexOf('20') === 0 && s.length > 10){ s = '0' + s.slice(2); }
+  s = s.replace(/[^0-9]/g, '');
+  if(s.length === 10 && s.charAt(0) === '1'){ s = '0' + s; }
+  return s.slice(0, 11);
+}
+
+function distanceKm(a, b){
+  var R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+  var s1 = Math.sin(dLat / 2), s2 = Math.sin(dLng / 2);
+  var h = s1 * s1 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * s2 * s2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/* ---------- الدخول ---------- */
+var EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+function emailOk(v){ return EMAIL_RE.test(clean(v)); }
+
+var AUTH_TEXT = {
+  'auth/invalid-email': 'الإيميل مش مكتوب صح.',
+  'auth/missing-password': 'اكتب كلمة السر.',
+  'auth/weak-password': 'كلمة السر قصيرة. خليها ٦ حروف أو أكتر.',
+  'auth/email-already-in-use': 'الإيميل ده معمول عليه حساب قبل كده. جرّب تدخل بيه.',
+  'auth/wrong-password': 'كلمة السر غلط. جرّب تاني.',
+  'auth/invalid-credential': 'الإيميل أو كلمة السر مش صح.',
+  'auth/invalid-login-credentials': 'الإيميل أو كلمة السر مش صح.',
+  'auth/user-not-found': 'مفيش حساب بالإيميل ده. اعمل حساب جديد.',
+  'auth/too-many-requests': 'محاولات كتير. استنى دقيقة وجرّب تاني.',
+  'auth/network-request-failed': 'النت شكله ضعيف. جرّب تاني.',
+  'auth/popup-blocked': 'المتصفح منع النافذة. اسمح بالنوافذ المنبثقة للموقع ده وجرّب تاني، أو ادخل بالإيميل وكلمة السر.',
+  'auth/popup-no-answer': 'نافذة جوجل اتقفلت من غير ما تكمّل الدخول. لو انت قفلتها، دوس تاني. ولو المتصفح هو اللي منعها، اسمح بالنوافذ للموقع ده.',
+  'auth/popup-closed-by-user': 'قفلت نافذة جوجل قبل ما تخلص. جرّب تاني.',
+  'auth/cancelled-popup-request': 'فيه محاولة دخول تانية شغالة. استنى لحظة وجرّب تاني.',
+  'auth/web-storage-unsupported': 'المتصفح ده مش مسموح له يحفظ الجلسة. ادخل بالإيميل وكلمة السر — ده بيشتغل على طول.',
+  'auth/redirect-cancelled-by-user': 'الدخول اتلغى في النص. جرّب تاني.',
+  'auth/argument-error': 'الدخول بجوجل مش مظبوط على المتصفح ده. ادخل بالإيميل وكلمة السر.',
+  'auth/operation-not-supported-in-this-environment': 'المتصفح ده مش بيفتح نوافذ. ادخل بالإيميل وكلمة السر.',
+  'auth/operation-not-allowed': 'الدخول ده مش متفعّل دلوقتي.',
+  'auth/unauthorized-domain': 'الدومين مش متسجل في فايربيز.'
+};
+function authErrText(code){ return AUTH_TEXT[code] || ('الدخول ما كملش' + (code ? ' (' + code + ')' : '') + '. جرّب تاني.'); }
+
+/* نداء واحد للدخول والتسجيل على الصفحتين */
+function signInEmail(fb, email, pass, signup){
+  return signup ? fb.auth.createUserWithEmailAndPassword(email, pass)
+                : fb.auth.signInWithEmailAndPassword(email, pass);
+}
+function sendResetEmail(fb, email){ return fb.auth.sendPasswordResetEmail(email); }
+
+/* ---------- التقييم ---------- */
+/* الكتابة نفسها في مكان واحد: مستند التقييم + علامة على الطلب + درجة الفني.
+   كل صفحة بتجهّز المدخلات بطريقتها وبتعرض النتيجة بطريقتها. */
+function writeRating(fb, o){
+  var uid = fb.auth.currentUser ? fb.auth.currentUser.uid : '';
+  return fb.db.collection('ratings').add({
+    stars: o.stars,
+    comment: clean(o.comment).slice(0, o.maxComment || 300),
+    name: clean(o.name).slice(0, 60),
+    phone: '',
+    order: o.jobId,
+    svc: o.svc || '',
+    jobId: o.jobId,
+    technicianUid: o.technicianUid || '',
+    technicianName: o.technicianName || '',
+    customerUid: uid,
+    status: 'new',
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){
+    if(!o.technicianUid){ return { scored: false }; }
+    if(o.requireSettled && o.settled !== true){ return { scored: false, unsettled: true }; }
+    var b = fb.db.batch();
+    b.update(fb.db.collection('jobs').doc(o.jobId), { ratedBy: uid });
+    b.update(fb.db.collection('techs').doc(o.technicianUid), {
+      ratingSum: firebase.firestore.FieldValue.increment(o.stars),
+      ratingCount: firebase.firestore.FieldValue.increment(1),
+      ratedJob: o.jobId
+    });
+    return b.commit().then(function(){ return { scored: true }; },
+      function(e){ return { scored: false, code: (e && e.code) || 'error' }; });
+  });
+}
+
+/* بنصدّرهم كمتغيرات عامة عشان كل كود الصفحات القديم يلاقيهم زي ما هو */
+window.$ = $; window.$$ = $$; window.ar = ar; window.esc = esc; window.clean = clean;
+window.show = show; window.money = money; window.normPhone = normPhone; window.distanceKm = distanceKm;
+window.SY = { emailOk: emailOk, authErrText: authErrText, signInEmail: signInEmail, sendResetEmail: sendResetEmail, writeRating: writeRating, ar: ar, esc: esc, clean: clean };
+})();

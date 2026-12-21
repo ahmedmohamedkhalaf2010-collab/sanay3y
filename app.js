@@ -103,7 +103,6 @@ var TECH_STATUS_LABEL = {
 /* عمولة المنصة: نسبة من سعر الشغل بحد أدنى، وأول كام شغلانة مجاناً */
 function cfgNum(k, d){ return (S.cfg && typeof S.cfg[k] === 'number') ? S.cfg[k] : d; }
 function vodaNumber(){ return (S.cfg && typeof S.cfg.vodafoneCash === 'string') ? S.cfg.vodafoneCash : ''; }
-function money(n){ return ar(Math.round(n)) + ' جنيه'; }
 function commissionFor(amount, freeLeft){
   if(freeLeft > 0) return 0;
   var pct = cfgNum('commissionRate', 10), min = cfgNum('minCommission', 10);
@@ -151,27 +150,7 @@ function claimPhone(phone){
 function isTechActive(){ return techStatus() === 'active' || (techStatus() === 'pending' && S.instant); }
 
 /* ======================= ٢) أدوات صغيرة ======================= */
-function $(s, r){ return (r || document).querySelector(s); }
-function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
-function esc(v){
-  return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
-    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
-  });
-}
-var AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
-function ar(v){ return String(v).replace(/[0-9]/g, function(d){ return AR_DIGITS[+d]; }); }
-function clean(v){ return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
 function normDigits(v){ return String(v || '').replace(/[٠-٩]/g, function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }).replace(/[^\d+]/g, ''); }
-/* رقم واحد لكل الصفحتين — نفس الدالة بالظبط في index.html و app.js */
-function normPhone(v){
-  var s = normDigits(String(v == null ? '' : v).replace(/[\u06F0-\u06F9]/g, function(c){ return String('\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9'.indexOf(c)); })).replace(/[\s\u00a0()\-]/g, '');
-  if(s.charAt(0) === '+'){ s = s.slice(1); }
-  if(s.indexOf('00') === 0){ s = s.slice(2); }
-  if(s.indexOf('20') === 0 && s.length > 10){ s = '0' + s.slice(2); }
-  s = s.replace(/[^0-9]/g, '');
-  if(s.length === 10 && s.charAt(0) === '1'){ s = '0' + s; }
-  return s.slice(0, 11);
-}
 function km(v){ return (Math.round(v * 10) / 10).toString().replace('.', '٫'); }
 function toast(msg){
   var t = $('#toast');
@@ -181,7 +160,6 @@ function toast(msg){
   clearTimeout(toast._t);
   toast._t = setTimeout(function(){ t.classList.remove('show'); }, 3200);
 }
-function show(el, on){ if(el){ el.hidden = !on; } }
 function errBox(el, msg){
   if(!el) return;
   if(msg){ el.textContent = msg; el.hidden = false; } else { el.textContent = ''; el.hidden = true; }
@@ -200,12 +178,6 @@ function busy(btn, on, label){
 }
 
 /* المسافة بالكيلومتر بين نقطتين */
-function distanceKm(a, b){
-  var R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
-  var la1 = a.lat * Math.PI / 180, la2 = b.lat * Math.PI / 180;
-  var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
-}
 function nearestZone(p){
   var best = null, bd = Infinity;
   for(var i = 0; i < ZONES.length; i++){
@@ -310,32 +282,6 @@ function setAuthMode(signup){
   errBox($('#authErr'), '');
 }
 
-function authMessage(code, signup){
-  var map = {
-    'auth/invalid-email': 'الإيميل مش مكتوب صح.',
-    'auth/missing-password': 'اكتب كلمة السر.',
-    'auth/weak-password': 'كلمة السر قصيرة. خليها ٦ حروف أو أكتر.',
-    'auth/email-already-in-use': 'الإيميل ده معمول عليه حساب قبل كده. جرّب تدخل بيه.',
-    'auth/wrong-password': 'كلمة السر غلط. جرّب تاني.',
-    'auth/invalid-credential': 'الإيميل أو كلمة السر مش صح.',
-    'auth/invalid-login-credentials': 'الإيميل أو كلمة السر مش صح.',
-    'auth/user-not-found': 'مفيش حساب بالإيميل ده. اعمل حساب جديد.',
-    'auth/too-many-requests': 'محاولات كتير. استنى دقيقة وجرّب تاني.',
-    'auth/popup-blocked': 'المتصفح منع النافذة. اسمح بالنوافذ المنبثقة للموقع ده وجرّب تاني، أو ادخل بالإيميل وكلمة السر تحت.',
-    'auth/popup-no-answer': 'نافذة جوجل اتقفلت من غير ما تكمّل الدخول. لو انت قفلتها، دوس تاني. ولو المتصفح هو اللي منعها، اسمح بالنوافذ للموقع ده.',
-    'auth/popup-closed-by-user': 'قفلت نافذة جوجل قبل ما تخلص. جرّب تاني.',
-    'auth/cancelled-popup-request': 'فيه محاولة دخول تانية شغالة. استنى لحظة وجرّب تاني.',
-    'auth/web-storage-unsupported': 'المتصفح ده مش مسموح له يحفظ الجلسة. ادخل بالإيميل وكلمة السر تحت — ده بيشتغل على طول.',
-    'auth/redirect-cancelled-by-user': 'الدخول اتلغى في النص. جرّب تاني أو ادخل بالإيميل وكلمة السر تحت.',
-    'auth/argument-error': 'الدخول بجوجل مش مظبوط على المتصفح ده. ادخل بالإيميل وكلمة السر تحت.',
-    'auth/network-request-failed': 'النت شكله ضعيف. جرّب تاني.',
-    'auth/popup-closed-by-user': 'قفلت نافذة جوجل قبل ما تخلص.',
-    'auth/operation-not-allowed': 'الدخول ده مش متفعّل دلوقتي. كلّمنا على ' + CONFIG.PHONE_LOCAL + '.',
-    'auth/unauthorized-domain': 'الدومين مش متسجل في فايربيز. كلّمنا على ' + CONFIG.PHONE_LOCAL + '.'
-  };
-  return map[code] || ('الدخول ما كملش' + (code ? ' (' + code + ')' : '') + '. جرّب تاني.');
-}
-
 function signInGoogle(){
   var btn = $('#btnGoogle');
   busy(btn, true, 'بنفتح جوجل…');
@@ -360,7 +306,7 @@ function signInGoogle(){
     busy(btn, false);
   }).catch(function(e){
     busy(btn, false);
-    errBox($('#authErr'), authMessage((e && e.code) || '', false));
+    errBox($('#authErr'), SY.authErrText((e && e.code) || ''));
   });
 }
 
@@ -375,12 +321,12 @@ function submitEmailAuth(e){
   busy(btn, true, signup ? 'بنعمل الحساب…' : 'بندخل…');
   errBox($('#authErr'), '');
   ensureFirebase().then(function(){
-    return signup ? fb.auth.createUserWithEmailAndPassword(email, pass) : fb.auth.signInWithEmailAndPassword(email, pass);
+    return SY.signInEmail(fb, email, pass, signup);
   }).then(function(){
     busy(btn, false);
   }).catch(function(e){
     busy(btn, false);
-    errBox($('#authErr'), authMessage((e && e.code) || '', signup));
+    errBox($('#authErr'), SY.authErrText((e && e.code) || ''));
   });
 }
 
@@ -388,9 +334,9 @@ function forgotPassword(){
   var email = clean($('#authEmail').value);
   if(!email){ errBox($('#authErr'), 'اكتب إيميلك الأول عشان نبعت اللينك.'); $('#authEmail').focus(); return; }
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ errBox($('#authErr'), 'الإيميل مش مكتوب صح — اكتبه زي example@gmail.com.'); $('#authEmail').focus(); return; }
-  ensureFirebase().then(function(){ return fb.auth.sendPasswordResetEmail(email); })
+  ensureFirebase().then(function(){ return SY.sendResetEmail(fb, email); })
     .then(function(){ errBox($('#authErr'), ''); toast('بعتنا لينك تغيير كلمة السر على ' + email); })
-    .catch(function(e){ errBox($('#authErr'), authMessage((e && e.code) || '', false)); });
+    .catch(function(e){ errBox($('#authErr'), SY.authErrText((e && e.code) || '')); });
 }
 
 function stopLive(){
@@ -3019,35 +2965,17 @@ function sendRate(){
   var job = rateTarget;
   var btn = $('#rateSend');
   busy(btn, true, 'بنبعت…');
-  fb.db.collection('ratings').add({
-    stars: rateValue,
-    comment: clean($('#rateComment').value).slice(0, 300),
-    name: (S.profile && S.profile.name) || '',
-    phone: '',
-    order: job.id,
-    svc: job.d.service || '',
+  SY.writeRating(fb, {
     jobId: job.id,
+    stars: rateValue,
+    comment: $('#rateComment').value,
+    maxComment: 300,
+    name: (S.profile && S.profile.name) || '',
+    svc: job.d.service || '',
     technicianUid: job.d.technicianUid || '',
-    technicianName: job.d.technicianName || '',
-    customerUid: S.user.uid,
-    status: 'new',
-    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    technicianName: job.d.technicianName || ''
   }).then(function(){
     busy(btn, false);
-    var tu = job.d.technicianUid;
-    if(tu){
-      /* التقييم بيتكتب مع علامة على الطلب نفسه في نفس الدفعة:
-         القواعد بتقبل تقييم الفني بس لو الطلب ده مقفول ومسجّل إن الزبون قيّمه،
-         فمفيش حد يقدر يزوّد تقييم من غير شغل حقيقي. */
-      var b = fb.db.batch();
-      b.update(fb.db.collection('jobs').doc(job.id), { ratedBy: S.user.uid });
-      b.update(fb.db.collection('techs').doc(tu), {
-        ratingSum: firebase.firestore.FieldValue.increment(rateValue),
-        ratingCount: firebase.firestore.FieldValue.increment(1),
-        ratedJob: job.id
-      });
-      b.commit().catch(function(){});
-    }
     try{ localStorage.setItem(ratedKey(job.id), '1'); }catch(e){}
     var dlg = $('#rateModal');
     if(dlg && dlg.close){ dlg.close(); }

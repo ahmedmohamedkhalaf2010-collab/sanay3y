@@ -1603,6 +1603,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
   </div>
 </noscript>
 
+<script src="shared.js?v=1"></script>
 <script>
 /* =======================================================================
    صنايعي — سكربت الصفحة
@@ -1695,22 +1696,10 @@ var ZONES = [
 ];
 
 /* ======================= ٣) أدوات صغيرة ======================= */
-var AR_D = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
-function ar(v){ return String(v).replace(/[0-9]/g, function(d){ return AR_D[+d]; }); }
-function $(s, r){ return (r || document).querySelector(s); }
-function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
-function show(el, on){ if(el){ el.hidden = !on; } }
+/* $ و$$ وar وesc وclean وshow وmoney وnormPhone وdistanceKm بقت في shared.js */
 function err(el, msg){ if(!el) return; if(msg){ el.textContent = msg; el.hidden = false; } else { el.hidden = true; el.textContent = ''; } }
-function clean(s){ return String(s || '').replace(/\s+/g, ' ').trim(); }
-function esc(s){
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
-    return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c];
-  });
-}
 function wa(text){ return 'https://wa.me/' + CONFIG.PHONE_INTL + '?text=' + encodeURIComponent(text); }
 function km(n){ return ar((Math.round(n * 10) / 10).toFixed(1).replace('.', '٫')); }
-/* السعر بالجنيه — نفس شكل app.js بالظبط، عشان العروض تتعرض في صفحة الحجز */
-function money(n){ return ar(Math.round(n)) + ' جنيه'; }
 
 /* الأرقام العربي والفارسي بتتحوّل لاتيني عشان الرقم يتقبل من أي كيبورد */
 var DIGITS = {
@@ -1718,24 +1707,8 @@ var DIGITS = {
   '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'
 };
 function normDigits(s){ return String(s || '').replace(/[٠-٩۰-۹]/g, function(c){ return DIGITS[c] || c; }); }
-/* رقم واحد لكل الصفحتين — نفس الدالة بالظبط في index.html و app.js */
-function normPhone(v){
-  var s = normDigits(String(v == null ? '' : v).replace(/[\u06F0-\u06F9]/g, function(c){ return String('\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9'.indexOf(c)); })).replace(/[\s\u00a0()\-]/g, '');
-  if(s.charAt(0) === '+'){ s = s.slice(1); }
-  if(s.indexOf('00') === 0){ s = s.slice(2); }
-  if(s.indexOf('20') === 0 && s.length > 10){ s = '0' + s.slice(2); }
-  s = s.replace(/[^0-9]/g, '');
-  if(s.length === 10 && s.charAt(0) === '1'){ s = '0' + s; }
-  return s.slice(0, 11);
-}
 function phoneOk(v){ return /^01[0125][0-9]{8}$/.test(normPhone(v)); }
 
-function distanceKm(a, b){
-  var R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
-  var s1 = Math.sin(dLat / 2), s2 = Math.sin(dLng / 2);
-  var h = s1 * s1 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * s2 * s2;
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
-}
 function zoneByName(name){
   var hit = null;
   ZONES.forEach(function(z){ if(!hit && z.name === name){ hit = z; } });
@@ -3313,40 +3286,23 @@ $('#rateSend').addEventListener('click', function(){
         var j = snap.data() || {};
         if(j.customerUid !== fb.auth.currentUser.uid){ throw { code:'not-yours' }; }
         if(j.status !== 'done'){ throw { code:'not-done' }; }
-        return fb.db.collection('ratings').add({
-          stars: rateValue,
-          comment: clean($('#rateComment').value).slice(0, 500),
-          name: clean($('#rateName').value).slice(0, 60) || (fb.auth.currentUser.email || ''),
-          phone: '',
-          /* القواعد بتطلب إن order هو نفسه رقم الطلب في السيرفر،
-             فبنكتب رقم المستند في الاتنين بعد ما الرقم اللي الزبون كتبه اتحوّل */
-          order: snap.id,
-          svc: j.service || '',
+        return SY.writeRating(fb, {
           jobId: snap.id,
+          stars: rateValue,
+          comment: $('#rateComment').value,
+          maxComment: 500,
+          name: clean($('#rateName').value) || (fb.auth.currentUser.email || ''),
+          svc: j.service || '',
           technicianUid: j.technicianUid || '',
           technicianName: j.technicianName || '',
-          customerUid: fb.auth.currentUser.uid,
-          status: 'new',
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        }).then(function(){
-          /* القواعد بتسمح للزبون يزوّد التقييم في ملف الفني بشرطين:
-             الطلب مقفول ومسجّل إن الزبون ده قيّمه (ratedBy). فبنكتب الاتنين
-             في نفس الدفعة، ولو السيرفر رفض بنقول للزبون بدل ما نبلع الخطأ. */
-          if(!j.technicianUid){ return null; }
-          if(j.settled !== true){
+          requireSettled: true,
+          settled: j.settled
+        }).then(function(r){
+          if(r && r.unsettled){
             err(rateErr, 'التقييم اتسجل، بس درجة الفني بتتحسب بعد ما تقفل حساب الزيارة. لو الزيارة مقفولة ولسه الدرجة زي ما هي، كلّمنا.');
-            return null;
+          } else if(r && r.scored === false && r.code){
+            err(rateErr, 'التقييم اتسجل، لكن درجة الفني ما اتحدّثتش (' + r.code + '). كلّمنا ونظبطها.');
           }
-          var batch = fb.db.batch();
-          batch.update(fb.db.collection('jobs').doc(snap.id), { ratedBy: fb.auth.currentUser.uid });
-          batch.update(fb.db.collection('techs').doc(j.technicianUid), {
-            ratingSum: firebase.firestore.FieldValue.increment(rateValue),
-            ratingCount: firebase.firestore.FieldValue.increment(1),
-            ratedJob: snap.id
-          });
-          return batch.commit().catch(function(e){
-            err(rateErr, 'التقييم اتسجل، لكن درجة الفني ما اتحدّثتش (' + ((e && e.code) || 'خطأ') + '). كلّمنا ونظبطها.');
-          });
         });
       });
     }),
@@ -3625,26 +3581,6 @@ $('#cmpSend').addEventListener('click', function(e){
 /* ======================= ١٢ب) الحساب جوه الحجز ======================= */
 var authMode = 'signin';
 
-function authErrMsg(code){
-  var m = {
-    'auth/invalid-email': 'الإيميل مش مكتوب صح.',
-    'auth/missing-password': 'اكتب كلمة السر.',
-    'auth/weak-password': 'كلمة السر قصيرة. خليها ٦ حروف أو أكتر.',
-    'auth/email-already-in-use': 'الإيميل ده معمول عليه حساب قبل كده. جرّب تدخل بيه.',
-    'auth/wrong-password': 'كلمة السر غلط. جرّب تاني.',
-    'auth/invalid-credential': 'الإيميل أو كلمة السر مش صح.',
-    'auth/invalid-login-credentials': 'الإيميل أو كلمة السر مش صح.',
-    'auth/user-not-found': 'مفيش حساب بالإيميل ده. اعمل حساب جديد.',
-    'auth/too-many-requests': 'محاولات كتير. استنى دقيقة وجرّب تاني.',
-    'auth/network-request-failed': 'النت شكله ضعيف. جرّب تاني.',
-    'auth/popup-blocked': 'المتصفح قفل نافذة جوجل. جرّب تاني.',
-    'auth/popup-closed-by-user': 'قفلت نافذة جوجل قبل ما تخلص.',
-    'auth/operation-not-allowed': 'الدخول ده مش متفعّل دلوقتي. كلّمنا على واتساب.',
-    'auth/unauthorized-domain': 'الدومين مش متسجل في فايربيز. كلّمنا على واتساب.'
-  };
-  return m[code] || ('الدخول ما كملش' + (code ? ' (' + code + ')' : '') + '. جرّب تاني.');
-}
-
 function setAuthMode(signup){
   authMode = signup ? 'signup' : 'signin';
   $('#authSubmit').textContent = signup ? 'اعمل الحساب وكمّل' : 'دخول وكمّل';
@@ -3776,35 +3712,33 @@ $('#authGoogle').addEventListener('click', function(){
       throw e;
     });
   }).then(function(){ setBusy(btn, false); })
-    .catch(function(e){ setBusy(btn, false); err($('#authErr'), authErrMsg((e && e.code) || '')); });
+    .catch(function(e){ setBusy(btn, false); err($('#authErr'), SY.authErrText((e && e.code) || '')); });
 });
 $('#authForm').addEventListener('submit', function(e){
   e.preventDefault();
   var email = clean($('#authEmail').value);
   var pass = $('#authPass').value;
   var btn = $('#authSubmit');
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ err($('#authErr'), 'اكتب إيميل صح.'); $('#authEmail').focus(); return; }
+  if(!SY.emailOk(email)){ err($('#authErr'), 'اكتب إيميل صح.'); $('#authEmail').focus(); return; }
   if(!pass || pass.length < 6){ err($('#authErr'), 'كلمة السر ٦ حروف على الأقل.'); $('#authPass').focus(); return; }
   setBusy(btn, true, 'ثانية…');
   err($('#authErr'), '');
   ensureFirebase().then(function(){
-    return authMode === 'signup'
-      ? fb.auth.createUserWithEmailAndPassword(email, pass)
-      : fb.auth.signInWithEmailAndPassword(email, pass);
+    return SY.signInEmail(fb, email, pass, authMode === 'signup');
   }).then(function(){ setBusy(btn, false); })
-    .catch(function(e){ setBusy(btn, false); err($('#authErr'), authErrMsg((e && e.code) || '')); });
+    .catch(function(e){ setBusy(btn, false); err($('#authErr'), SY.authErrText((e && e.code) || '')); });
 });
 $('#authForgot').addEventListener('click', function(){
   var email = clean($('#authEmail').value);
   if(!email){ err($('#authErr'), 'اكتب إيميلك الأول عشان نبعت اللينك.'); $('#authEmail').focus(); return; }
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ err($('#authErr'), 'الإيميل مش مكتوب صح — اكتبه زي example@gmail.com.'); $('#authEmail').focus(); return; }
-  ensureFirebase().then(function(){ return fb.auth.sendPasswordResetEmail(email); })
+  if(!SY.emailOk(email)){ err($('#authErr'), 'الإيميل مش مكتوب صح — اكتبه زي example@gmail.com.'); $('#authEmail').focus(); return; }
+  ensureFirebase().then(function(){ return SY.sendResetEmail(fb, email); })
     .then(function(){
       var b = $('#authErr');
       b.hidden = false;
       b.textContent = 'بعتنا لينك تغيير كلمة السر على ' + email + '.';
     })
-    .catch(function(e){ err($('#authErr'), authErrMsg((e && e.code) || '')); });
+    .catch(function(e){ err($('#authErr'), SY.authErrText((e && e.code) || '')); });
 });
 
 /* ======================= ١٣) لوحة الطلبات ======================= */
@@ -4265,7 +4199,7 @@ $('#adminCode').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ 
 $('#adminCode2').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ submitGate(); } });
 $('#adminSendLink').addEventListener('click', function(){
   var email = ($('#adminEmail').value || '').trim();
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ $('#adminMsg').textContent = 'اكتب إيميل صح.'; return; }
+  if(!SY.emailOk(email)){ $('#adminMsg').textContent = 'اكتب إيميل صح.'; return; }
   /* اللوحة للمالك بس: مبنبعتش لينك لأي إيميل تاني، عشان مفيش رسايل تتبعت لأي حد من غير ما يطلب */
   var ownerEmail = String((CONFIG && CONFIG.ADMIN_EMAIL) || '').toLowerCase();
   if(!ownerEmail || email.toLowerCase() !== ownerEmail){
