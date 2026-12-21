@@ -3100,7 +3100,25 @@ function setBusy(btn, busy, label){
 }
 
 var submitting = false;
-function submitBooking(){
+/* إلغاء سابق: الطلب الجديد بيتقفل بمهلة، والرسالة بتقول السبب وامتى تفتح */
+function cancelBlockMessage(){
+  if(!fb || !fb.db || !firebase.auth().currentUser) return Promise.resolve('');
+  var uid = firebase.auth().currentUser.uid;
+  return fb.db.collection('users').doc(uid).get().then(function(sn){
+    var d = (sn && sn.exists) ? sn.data() : {};
+    var until = d.cancelBlockUntil;
+    var t = 0;
+    try{ t = until && until.toDate ? until.toDate().getTime() : 0; }catch(e){ t = 0; }
+    if(!t || t <= Date.now()) return '';
+    var dt = new Date(t);
+    var stamp = ar(dt.getDate()) + '/' + ar(dt.getMonth() + 1) + ' الساعة ' + ar(dt.getHours()) + ':' + (dt.getMinutes() < 10 ? '٠' : '') + ar(dt.getMinutes());
+    var fee = Number(d.penaltyDue) || 0;
+    return 'مش هتقدر تطلب صيانة تاني قبل ' + stamp + ' — عندك إلغاء سابق'
+      + (fee > 0 ? (' وعليك ' + ar(fee) + ' جنيه غرامة إلغاء') : '') + '.';
+  }).catch(function(){ return ''; });
+}
+
+function submitBooking(gateChecked){
   if(submitting) return;
   var bad = 0, badMsg = '';
   for(var n = 1; n <= 4; n++){ var mm = validateStep(n); if(mm){ bad = n; badMsg = mm; break; } }
@@ -3111,6 +3129,23 @@ function submitBooking(){
   }
   if(all.some(function(x){ return x.status === 'failed'; })){
     err(flowErr, 'فيه ملف ما اترفعش. امسحه أو دوس عليه تجرب تاني.'); return;
+  }
+
+  /* إلغاء سابق لسه في المدة: بنقول السبب وامتى تفتح، مش بنسيب الزرار ميت */
+  if(!gateChecked && state.tech && fb && fb.db && firebase.auth().currentUser){
+    var btnGate = document.getElementById('flowSubmit');
+    if(btnGate) btnGate.disabled = true;
+    cancelBlockMessage().then(function(msg){
+      if(msg){
+        if(btnGate) btnGate.disabled = false;
+        setStep(5);
+        err(flowErr, msg);
+        return;
+      }
+      if(btnGate) btnGate.disabled = false;
+      submitBooking(true);
+    });
+    return;
   }
 
   /* من غير صنايعي مختار الطلب مش بيتكتب — والقواعد بترفضه كمان.

@@ -205,6 +205,7 @@ service cloud.firestore {
 
       allow create: if isCustomer()
         && !cancelFeeOwed()
+        && (!('cancelBlockUntil' in myData()) || myData().cancelBlockUntil < request.time)
         && !disputeOwed()
         && request.resource.data.customerUid == me()
         && request.resource.data.status == 'open'
@@ -249,6 +250,7 @@ service cloud.firestore {
          الفني لازم يكون فني نشط، وتخصصه يطابق الطلب، وقفله هو اللي بيتكتب. */
       allow create: if isCustomer()
         && !cancelFeeOwed()
+        && (!('cancelBlockUntil' in myData()) || myData().cancelBlockUntil < request.time)
         && !disputeOwed()
         && request.resource.data.customerUid == me()
         && request.resource.data.status == 'accepted'
@@ -279,6 +281,48 @@ service cloud.firestore {
       /* الترتيب مهم: فايربيز بيسمح بعدد محدود من قراءات المستندات في الطلب الواحد،
          فبنحط مسارات الفني والزبون الأول وبنحط isAdmin في الآخر. */
       allow update: if
+        /* ===== السلسلة الحالية: مقبول ← كشف ← سعر نهائي ← موافقة ← قطع غيار ← شغل ← قفل =====
+           سعر واحد بس، وبيتبعت بعد الكشف. مفيش سعر مبدئي ولا مقدّم. */
+        (resource.data.get('technicianUid', '') == me()
+            && resource.data.status == 'accepted'
+            && request.resource.data.status == 'inspected'
+            && isTech())
+        || (resource.data.get('technicianUid', '') == me()
+            && resource.data.status == 'inspected'
+            && request.resource.data.status == 'final'
+            && request.resource.data.price is number
+            && request.resource.data.price >= minPrice()
+            && request.resource.data.problem == resource.data.problem
+            && isTech())
+        /* موافقة الزبون على السعر النهائي — ودي اللي بتفتح رقمه للفني */
+        || (signedIn() && resource.data.customerUid == me()
+            && resource.data.status == 'final'
+            && request.resource.data.status == 'agreed'
+            && request.resource.data.price == resource.data.price
+            && request.resource.data.finalApprovedBy == me())
+        /* الفني بيلغي طلب قبل الكشف — الغرامة ٥٠ جنيه بتتسجل عليه */
+        || (resource.data.get('technicianUid', '') == me()
+            && resource.data.status == 'accepted'
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.cancelledBy == 'technician'
+            && request.resource.data.cancelPenalty == cfgNum('techCancelFee', 50)
+            && isTech())
+        || (resource.data.get('technicianUid', '') == me()
+            && resource.data.status == 'agreed'
+            && request.resource.data.status == 'parts'
+            && isTech())
+        || (resource.data.get('technicianUid', '') == me()
+            && resource.data.status == 'parts'
+            && request.resource.data.status == 'working'
+            && isTech())
+        /* القفل على نفس السعر المتفق عليه — مفيش رقم جديد وقت القفل */
+        || (resource.data.get('technicianUid', '') == me()
+            && resource.data.status == 'working'
+            && request.resource.data.status == 'done'
+            && request.resource.data.finalAmount == resource.data.price
+            && request.resource.data.settled == false
+            && isTech())
+        /* ===== سلسلة قديمة — طلبات اتفتحت قبل كده ===== */
         /* الفني بيقفل الشغل ويعلن المبلغ النهائي (من غير تسوية).
            المبلغ مش أقل من السعر اللي الزبون وافق عليه، والسعر نفسه اتفحص وقت التسعير.
            الفرع ده الأول عن قصد: كل فرع بينادي isTech() بيقرا مستندات،
@@ -365,6 +409,8 @@ service cloud.firestore {
             && request.resource.data.status == 'cancelled'
             && request.resource.data.customerUid == resource.data.customerUid
             && request.resource.data.problem == resource.data.problem
+            && request.resource.data.cancelledBy == 'customer'
+            && request.resource.data.cancelPenalty == cfgNum('custCancelFee', 20)
             && request.resource.data.poolKeys.size() == 0)
         /* إضافة مبلغ زيادة: الزبون بس اللي يوافق، وبتتسجل كسطر لوحده */
         || (signedIn() && resource.data.customerUid == me()

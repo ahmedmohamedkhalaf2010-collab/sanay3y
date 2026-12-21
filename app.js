@@ -90,16 +90,28 @@ var SERVICE_TRADE = {
   'سخان': 'heater',
   'جهاز تاني': 'general'
 };
+/* السلسلة اللي الزبون والفني بيشوفوها، بنفس الكلام في كل شاشة:
+   طلب جديد ← مقبول ← سعر مبدئي اتبعت ← الزبون وافق ← الفني كشف
+   ← نازل أجيب قطع الغيار ← شغال ← السعر النهائي ← اتقفل */
 var STATUS_LABEL = {
-  open:'مفتوح', accepted:'مقبول من فني', quoted:'مستني موافقتك على السعر',
-  approved:'السعر متفق عليه', in_progress:'الشغل شغال', done:'خلص',
-  cancelled:'ملغي'
+  open:'طلب جديد', accepted:'مقبول',
+  inspected:'الفني كشف وحدد المشكلة', final:'السعر النهائي اتبعت',
+  agreed:'الزبون وافق', parts:'نازل أجيب قطع الغيار',
+  working:'شغال', done:'اتقفل',
+  cancelled:'ملغي',
+  /* حالات قديمة — طلبات اتفتحت قبل السلسلة دي، بتفضل تتعرض بكلامها */
+  quoted:'مستني موافقتك على السعر', approved:'السعر متفق عليه', in_progress:'الشغل شغال'
 };
-/* نفس الحالات من ناحية الفني: «موافقتك» دي حاجة الزبون */
+/* نفس الحالات من ناحية الفني: اللي عليه هو دلوقتي */
 var TECH_STATUS_LABEL = {
-  accepted:'مستني تبعت السعر', quoted:'مستني موافقة الزبون',
-  approved:'الزبون وافق — ابدأ', in_progress:'الشغل شغال',
-  done:'خلص'
+  accepted:'روح اكشف وحدد المشكلة',
+  inspected:'مستني تبعت السعر النهائي',
+  final:'مستني الزبون يوافق على السعر النهائي',
+  agreed:'الزبون وافق — نازل تجيب قطع الغيار؟',
+  parts:'نازل أجيب قطع الغيار',
+  working:'شغال',
+  done:'اتقفل',
+  quoted:'مستني موافقة الزبون', approved:'الزبون وافق — ابدأ', in_progress:'الشغل شغال'
 };
 /* عمولة المنصة: نسبة من سعر الشغل بحد أدنى، وأول كام شغلانة مجاناً */
 function cfgNum(k, d){ return (S.cfg && typeof S.cfg[k] === 'number') ? S.cfg[k] : d; }
@@ -954,6 +966,7 @@ function renderTechShell(){
   $('#techHi').textContent = hiName(p) ? ('أهلاً ' + hiName(p)) : 'أهلاً بيك';
   var trades = (p.trades || []).map(function(t){ return TRADE_LABEL[t] || t; }).join('، ');
   $('#techSub').textContent = trades ? ('بتشتغل في: ' + trades) : 'لسه مفيش تخصصات — كمّل بياناتك';
+  paintPenaltyLine();
   $('#techRadiusBadge').textContent = p.radiusKm ? (ar(p.radiusKm) + ' كم من ' + (p.zone || 'مكانك')) : 'مفيش مسافة محددة';
   techTabs();
 }
@@ -1138,7 +1151,7 @@ function jobCardTech(job, opts){
     } else {
       /* جملة واحدة متناقضة كانت بتقول «الرقم بيتفتح بعد الاتفاق» و«كلّمه من الرسايل»
          في نفس السطر. الاتنين صح: الرقم لسه مقفول، والرسايل مفتوحة — فبنقول كده بوضوح. */
-      contact += '<div><dt>رقم الزبون</dt><dd>الرقم بيتفتح بعد ما يتفق السعر. لحد ساعتها كلّم الزبون من «الرسايل» — الرسايل مفتوحة من الأول.</dd></div>';
+      contact += '<div><dt>رقم الزبون</dt><dd>الرقم بيتفتح بعد ما الزبون يوافق على السعر النهائي اللي بتبعته بعد الكشف. لحد ساعتها كلّم الزبون من «الرسايل» — الرسايل مفتوحة من الأول.</dd></div>';
       /* المنطقة بتتكتب مرة واحدة في الكارت تحت — مش تاني هنا.
          اللي ناقص كان المسافة، فبنحطها في نفس السطر الأصلي. */
     }
@@ -1151,10 +1164,18 @@ function jobCardTech(job, opts){
       ? '<button class="btn btn-ghost btn-sm" type="button" data-extra-add="' + job.id + '">أضف قطعة</button>' : '';
     var qUsed = Number(d.quoteCount) || 0;
     if(st === 'accepted'){
+      step = '<button class="btn btn-gold btn-sm" type="button" data-inspected="' + job.id + '">كشفت وحددت المشكلة</button>'
+           + '<button class="btn btn-ghost btn-sm" type="button" data-tech-cancel="' + job.id + '">ألغِ الطلب</button>';
+    }
+    else if(st === 'inspected'){
       step = qUsed >= 3
         ? '<span class="badge err">٣ محاولات سعر — مستني المالك</span>'
-        : '<button class="btn btn-gold btn-sm" type="button" data-quote="' + job.id + '">ابعت السعر' + (qUsed > 0 ? ' (محاولة ' + ar(qUsed + 1) + ' من ٣)' : '') + '</button>';
+        : '<button class="btn btn-gold btn-sm" type="button" data-final-send="' + job.id + '">ابعت السعر النهائي' + (qUsed > 0 ? ' (محاولة ' + ar(qUsed + 1) + ' من ٣)' : '') + '</button>';
     }
+    else if(st === 'final'){ step = '<span class="badge open">السعر النهائي ' + money(d.price || 0) + ' — مستني موافقة الزبون</span>'; }
+    else if(st === 'agreed'){ step = '<button class="btn btn-gold btn-sm" type="button" data-parts="' + job.id + '">نازل أجيب قطع الغيار</button>'; }
+    else if(st === 'parts'){ step = '<button class="btn btn-green btn-sm" type="button" data-workstart="' + job.id + '">بدأت الشغل</button>'; }
+    else if(st === 'working'){ step = '<button class="btn btn-green btn-sm" type="button" data-close-job="' + job.id + '">خلصت — اقفل الطلب</button>'; }
     else if(st === 'quoted'){ step = '<span class="badge open">مستني موافقة الزبون على ' + money(d.price || 0) + (qUsed ? ' (محاولة ' + ar(qUsed) + ' من ٣)' : '') + '</span>'; }
     else if(st === 'approved' && !job.d.onTheWay){ step = '<button class="btn btn-gold btn-sm" type="button" data-way="' + job.id + '">أنا في الطريق</button>'; }
     else if(st === 'approved' && !job.d.advancePaid){ step = '<span class="badge">مستني المقدّم من الزبون قبل ما يبدأ الشغل</span>'; }
@@ -1191,8 +1212,7 @@ function jobCardTech(job, opts){
       '<div><dt>المشكلة</dt><dd>' + esc(d.problem || '—') + '</dd></div>' +
       '<div><dt>المنطقة</dt><dd>' + zoneLine(d, opts.accepted ? dist : null) + '</dd></div>' +
       '<div><dt>الوقت</dt><dd>' + esc(d.when || '—') + '</dd></div>' +
-      (d.price ? '<div><dt>السعر</dt><dd>' + money(d.price) + '</dd></div>' : '') +
-      (d.finalAmount ? '<div><dt>المبلغ النهائي</dt><dd>' + money(d.finalAmount) + '</dd></div>' : '') +
+      (Number(d.price) > 0 ? '<div><dt>السعر النهائي</dt><dd>' + money(d.price) + '</dd></div>' : '') +
       contact +
     '</dl>' +
     (photos ? '<div class="photos">' + photos + '</div>' : '') +
@@ -1694,6 +1714,28 @@ function markDone(btn, id){
   });
 }
 
+/* سطر الغرامة: اللي عليه فلوس بيشوفها على حسابه هو، من غير ما يدور عليها */
+function paintPenaltyLine(){
+  var host = document.getElementById('penaltyLine');
+  if(!host || !S.profile) return;
+  var due = Number(S.profile.penaltyDue) || 0;
+  var until = S.profile.cancelBlockUntil;
+  var blockMs = 0;
+  try{ blockMs = until && until.toDate ? until.toDate().getTime() - Date.now() : 0; }catch(e){}
+  var parts = [];
+  if(due > 0){ parts.push('عليك ' + money(due) + ' غرامات إلغاء' + ((Number(S.profile.penaltyCount) || 0) > 1 ? ' (' + ar(S.profile.penaltyCount) + ' مرات)' : '') + '.'); }
+  if(blockMs > 0){ parts.push('مش هتقدر تطلب صيانة تاني قبل ' + whenText(until.toDate()) + ' بسبب إلغاء سابق.'); }
+  if(!parts.length){ host.hidden = true; host.textContent = ''; return; }
+  host.hidden = false;
+  host.textContent = parts.join(' ');
+}
+function whenText(dt){
+  try{
+    var d = dt.getDate(), m = dt.getMonth() + 1, h = dt.getHours(), mi = dt.getMinutes();
+    return ar(d) + '/' + ar(m) + ' الساعة ' + ar(h) + ':' + (mi < 10 ? '٠' : '') + ar(mi);
+  }catch(e){ return ''; }
+}
+
 function bindJobActions(scope){
   $$('[data-chat]', scope).forEach(function(b){
     b.addEventListener('click', function(){ openChat(b.getAttribute('data-chat')); });
@@ -1755,6 +1797,71 @@ function bindJobActions(scope){
   $$('[data-price-complaint]', scope).forEach(function(b){
     b.addEventListener('click', function(){ priceComplaint(b.getAttribute('data-price-complaint'), null, null); });
   });
+  $$('[data-tech-cancel]', scope).forEach(function(b){
+    b.addEventListener('click', async function(){
+      var id = b.getAttribute('data-tech-cancel');
+      var feeT = cfgNum('techCancelFee', 50);
+      var why = await askText('تلغي الطلب؟',
+        'لو أكدت الإلغاء، بيتحسب عليك ' + money(feeT) + ' بتتخصم من حسابك، والطلب بيرجع للزبون يدور على فني تاني. '
+        + 'الإلغاء بيتسجل في حسابك ومش بيتشال.', 'سبب الإلغاء (إجباري)');
+      if(why === null) return;
+      why = String(why).trim();
+      if(!/[A-Za-z\u0600-\u06FF]/.test(why) || why.length < 5){ toast('اكتب سبب الإلغاء.'); return; }
+      busy(b, true, 'بنلغي…');
+      var ts = firebase.firestore.FieldValue.serverTimestamp();
+      fb.db.collection('jobs').doc(id).update({
+        status: 'cancelled', cancelReason: why, cancelledBy: 'technician', cancelPenalty: feeT,
+        cancelledAt: ts, poolKeys: [], updatedAt: ts
+      }).then(function(){
+        return fb.db.collection('users').doc(S.user.uid).update({
+          penaltyDue: firebase.firestore.FieldValue.increment(feeT),
+          penaltyCount: firebase.firestore.FieldValue.increment(1),
+          penaltyLastAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }).then(function(){ toast('الطلب اتلغى واتحسبت عليك ' + money(feeT)); loadMine(); })
+        .catch(function(){ busy(b, false); toast('الإلغاء ما كملش.'); });
+    });
+  });
+  $$('[data-inspected]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      busy(b, true, '…');
+      markInspected(b.getAttribute('data-inspected')).then(function(){ toast('اتسجل إنك كشفت — ابعت السعر النهائي'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
+  $$('[data-final-send]', scope).forEach(function(b){
+    b.addEventListener('click', async function(){
+      var id = b.getAttribute('data-final-send');
+      var v = await askAmount('السعر النهائي اللي هتقوله للزبون',
+        'بعد ما كشفت وحددت المشكلة. الزبون لازم يوافق قبل ما تبدأ، ورقمه بيتفتح على الموافقة دي.', null, minPrice());
+      if(v === null) return;
+      if(v < minPrice()){ toast('أقل سعر مسموح ' + money(minPrice())); return; }
+      busy(b, true, 'بنبعت…');
+      sendFinalPrice(id, v).then(function(){ toast('السعر النهائي اتبعت للزبون'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('السعر ما اتبعتش.'); });
+    });
+  });
+  $$('[data-parts]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      busy(b, true, '…');
+      goForParts(b.getAttribute('data-parts')).then(function(){ toast('الزبون شايفك نازل تجيب قطع الغيار'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
+  $$('[data-workstart]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      busy(b, true, '…');
+      startWork(b.getAttribute('data-workstart')).then(function(){ toast('تمام، الشغل بدأ'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
+  $$('[data-close-job]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      busy(b, true, '…');
+      closeJob(b.getAttribute('data-close-job')).then(function(){ toast('الطلب اتقفل على السعر المتفق عليه'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
   $$('[data-start]', scope).forEach(function(b){
     b.addEventListener('click', function(){
       busy(b, true, '…');
@@ -1784,6 +1891,13 @@ function bindJobActions(scope){
     b.addEventListener('click', function(){
       busy(b, true, '…');
       markAdvanceReceived(b.getAttribute('data-advance-ok')).then(function(){ toast('اتسجل إنك استلمت المقدّم'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
+  $$('[data-final-ok]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      busy(b, true, '…');
+      acceptFinalPrice(b.getAttribute('data-final-ok')).then(function(){ toast('وافقت على السعر النهائي — رقمك بقى مع الفني'); loadCustJobs(); })
         .catch(function(){ busy(b, false); toast('ما كملش.'); });
     });
   });
@@ -2560,13 +2674,26 @@ function jobCardCust(job){
     var cr = String(d.cancelReason || '').trim();
     if(!/[A-Za-z\u0600-\u06FF]/.test(cr)){ cr = ''; }
     hint = '<p class="note" style="margin:10px 0 0">الطلب اتلغى' + (cr ? ': ' + esc(cr) : '.') + '</p>';
+  } else if(st === 'inspected'){
+    hint = '<p class="note" style="margin:10px 0 0">الفني كشف وحدد المشكلة. السعر النهائي هيوصلك، وتوافق عليه قبل ما يبدأ.</p>';
+  } else if(st === 'agreed'){
+    hint = '<p class="note ok" style="margin:10px 0 0">وافقت على السعر النهائي، ورقمك بقى مع الفني. لو محتاج قطع غيار، هينزل يجيبها وبعدها يبدأ الشغل.</p>';
+  } else if(st === 'parts'){
+    hint = '<p class="note" style="margin:10px 0 0">الفني نازل يجيب قطع الغيار.</p>';
+  } else if(st === 'working'){
+    hint = '<p class="note" style="margin:10px 0 0">الفني بيشتغل دلوقتي. السعر النهائي هيوصلك بعد ما يخلص، وتوافق عليه قبل ما يتقفل.</p>';
   } else if(st === 'done'){
-    hint = '<p class="note ok" style="margin:10px 0 0">الشغل خلص. لو حصلت مشكلة، عندك فورم الشكوى تحت في الصفحة الرئيسية.</p>';
+    hint = '<p class="note ok" style="margin:10px 0 0">الشغل خلص والسعر النهائي اتوافق عليه. لو حصلت مشكلة، عندك فورم الشكوى تحت في الصفحة الرئيسية.</p>';
   }
   var actions = '';
   if(st === 'open' || st === 'accepted'){
     /* قبل أي سعر: الزبون بيلغي لوحده، من غير رسوم ومن غير موافقة حد */
     actions = '<div class="actions"><button class="btn btn-red btn-sm" type="button" data-cancel="' + job.id + '">الغي الطلب</button></div>';
+  } else if(st === 'final'){
+    actions = '<p class="note warn pricewarn">ده السعر النهائي بعد الكشف. لو وافقت عليه، رقمك بيتفتح للفني والشغل يبدأ على المبلغ ده.</p>' +
+      '<div class="actions">' +
+      '<button class="btn btn-green btn-sm" type="button" data-final-ok="' + job.id + '">موافق على السعر النهائي ' + money(d.finalAmount || 0) + '</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-price-complaint="' + job.id + '">شكوى عن السعر</button></div>';
   } else if(st === 'quoted'){
     var firstQ = Number(d.firstQuote) || 0;
     var nowQ = Number(d.price) || 0;
@@ -2623,6 +2750,8 @@ function jobCardCust(job){
     '<dl>' +
       '<div><dt>المشكلة</dt><dd>' + esc(d.problem || '—') + '</dd></div>' +
       '<div><dt>المكان</dt><dd>' + esc(d.zone || '') + (d.area ? ' — ' + esc(d.area) : '') + '</dd></div>' +
+      /* رقم واحد بس في الشاشة: السعر النهائي */
+      (Number(d.price) > 0 ? '<div><dt>السعر النهائي</dt><dd>' + money(d.price) + '</dd></div>' : '') +
       tech +
     '</dl>' +
     (photos ? '<div class="photos">' + photos + '</div>' : '') +
@@ -2688,7 +2817,12 @@ function loadCustJobs(){
       $$('[data-cancel]', host).forEach(function(b){
         b.addEventListener('click', async function(){
           var id = b.getAttribute('data-cancel');
-          var why = await askText('تلغي الطلب؟', 'لو فني قبل الطلب، كلّمه الأول. اكتب سبب الإلغاء.', 'سبب الإلغاء');
+          var feeC = cfgNum('custCancelFee', 20);
+          var blockH = cfgNum('custCancelBlockHours', 24);
+          /* الغرامة والمهلة بتتقال قبل زرار التأكيد، مش بعديه */
+          var why = await askText('تلغي الطلب؟',
+            'الإلغاء مش مجاني: بيتحسب عليك ' + money(feeC) + '، ومش هتقدر تطلب صيانة تاني لمدة ' + ar(blockH) + ' ساعة من دلوقتي. '
+            + 'لو فني قبل الطلب، كلّمه الأول — يمكن المشكلة تتحل من غير إلغاء.', 'سبب الإلغاء');
           if(why === null) return;
           why = String(why).trim();
           if(!/[A-Za-z\u0600-\u06FF]/.test(why)){ why = 'إلغاء من الزبون'; }
@@ -2696,9 +2830,18 @@ function loadCustJobs(){
           fb.db.collection('jobs').doc(id).update({
             status: 'cancelled',
             cancelReason: why,
+            cancelledBy: 'customer',
+            cancelPenalty: feeC,
             cancelledAt: firebase.firestore.FieldValue.serverTimestamp(),
             poolKeys: [],
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }).then(function(){
+            return fb.db.collection('users').doc(S.user.uid).update({
+              penaltyDue: firebase.firestore.FieldValue.increment(feeC),
+              penaltyCount: firebase.firestore.FieldValue.increment(1),
+              penaltyLastAt: firebase.firestore.FieldValue.serverTimestamp(),
+              cancelBlockUntil: new Date(Date.now() + blockH * 3600 * 1000)
+            });
           }).then(function(){
             return releaseSlotLock(custRow(id));
           }).then(function(){
@@ -2840,6 +2983,52 @@ function finishJob(id, amount){
     });
   });
 }
+/* السلسلة الجديدة: كشف ← سعر نهائي ← موافقة ← قطع غيار ← شغل ← قفل.
+   مفيش سعر قبل الكشف، ومفيش سعر مبدئي ولا مقدّم. */
+function markInspected(id){
+  var ts = firebase.firestore.FieldValue.serverTimestamp();
+  return jobRef(id).update({ status:'inspected', inspectedAt: ts, updatedAt: ts });
+}
+function sendFinalPrice(id, amount){
+  if(amount < minPrice()){ toast('أقل سعر مسموح ' + money(minPrice())); return Promise.reject(new Error('low')); }
+  var ts = firebase.firestore.FieldValue.serverTimestamp();
+  return jobRef(id).get().then(function(snap){
+    var d = (snap && snap.exists) ? snap.data() : {};
+    var used = Number(d.quoteCount) || 0;
+    if(used >= 3){ toast('وصلت ٣ محاولات سعر في الطلب ده — الطلب اتحول للمالك.'); throw new Error('cap'); }
+    var patch = { status:'final', price: amount, priceAt: ts, quoteCount: used + 1, updatedAt: ts };
+    if(used === 0 && !(Number(d.firstQuote) > 0)){ patch.firstQuote = amount; }
+    return jobRef(id).update(patch);
+  });
+}
+function acceptFinalPrice(id){
+  var ts = firebase.firestore.FieldValue.serverTimestamp();
+  return jobRef(id).update({
+    status:'agreed', finalApprovedBy: S.user.uid, finalApprovedAt: ts,
+    priceApprovedBy: S.user.uid, priceApprovedAt: ts, updatedAt: ts
+  });
+}
+function goForParts(id){
+  var ts = firebase.firestore.FieldValue.serverTimestamp();
+  return jobRef(id).update({ status:'parts', partsAt: ts, updatedAt: ts });
+}
+function startWork(id){
+  var ts = firebase.firestore.FieldValue.serverTimestamp();
+  return jobRef(id).update({ status:'working', workStartedAt: ts, updatedAt: ts });
+}
+/* القفل: المبلغ النهائي هو السعر اللي الزبون وافق عليه — مش رقم جديد */
+function closeJob(id){
+  var ts = firebase.firestore.FieldValue.serverTimestamp();
+  return jobRef(id).get().then(function(snap){
+    var d = (snap && snap.exists) ? snap.data() : {};
+    var agreed = Number(d.price) || 0;
+    return jobRef(id).update({
+      status:'done', finalAmount: agreed, doneAt: ts, closedAt: ts,
+      settled: false, updatedAt: ts
+    });
+  });
+}
+
 function approvePrice(id){
   return jobRef(id).update({
     status: 'approved',
@@ -3266,8 +3455,9 @@ function chatAllowed(d){
   if(!d || !d.technicianUid) return false;
   if(d.cancelledAt || d.status === 'cancelled' || d.status === 'open') return false;
   if(d.status === 'done' && d.settled) return false;
-  return d.status === 'accepted' || d.status === 'quoted' || d.status === 'approved'
-      || d.status === 'in_progress' || d.status === 'done';
+  /* الرسايل مفتوحة من أول ما الطلب يتعيّن لفني — مش مستنية سعر ولا اتفاق */
+  return ['accepted','inspected','final','agreed','parts','working','done',
+          'quoted','approved','in_progress'].indexOf(d.status) >= 0;
 }
 function chatPriceWarn(d){
   var agreed = Number(d.price) || 0;
@@ -3311,11 +3501,16 @@ function openChat(jobId){
    الزبون ممكن يحتاج يقول كود العمارة، والفني ممكن يقول إنه واقف بره. */
 /* فلتر الرسايل: الأرقام العادية مسموحة (سعر، ميعاد، «الشغل ٤٠٠ جنيه»).
    الممنوع حاجتين: رقم تليفون، والطلب اللي بيقول للطرف التاني يكتب سعر أقل. */
+/* الرقم بيتفتح على السعر النهائي بس — بعد الكشف وموافقة الزبون عليه.
+   السعر المبدئي مش بيفتح رقم حد. */
 function chatPriceAgreed(d){
   if(!d){ return false; }
+  if(d.finalApprovedAt){ return true; }
   var st = String(d.status || '');
-  if(['approved','in_progress','done','settled','disputed','closed'].indexOf(st) >= 0){ return true; }
-  if(d.approvedAt){ return true; }
+  /* الرقم بيتفتح على موافقة السعر النهائي، ويفضل مفتوح بعدها */
+  if(['agreed','parts','working','done','settled','disputed','closed'].indexOf(st) >= 0){ return true; }
+  /* طلبات قديمة اتفتحت قبل السلسلة الجديدة */
+  if(['approved','in_progress'].indexOf(st) >= 0 && !d.finalAmount){ return true; }
   return false;
 }
 function digitsLatin(text){
