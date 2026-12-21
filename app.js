@@ -1525,10 +1525,8 @@ function loadRequests(){
       $$('[data-offer]', host).forEach(function(b){
         b.addEventListener('click', async function(){
           var id = b.getAttribute('data-offer');
-          var v = await askAmount('عرضك المبدئي', 'السعر اللي تقدر تعمله. الزبون بيقارن العروض ويختار، والسعر النهائي بيتفق عليه بعد كده. أقل سعر مسموح ' + money(minPrice()) + '.');
+          var v = await askAmount('عرضك المبدئي', 'السعر اللي تقدر تعمله. الزبون بيقارن العروض ويختار، والسعر النهائي بيتفق عليه بعد كده.', null, minPrice());
           if(v === null) return;
-          /* السيرفر بيرفض أي عرض أقل من الحد، فبنقولها للفني قبل ما يبعت */
-          if(v < minPrice()){ toast('أقل سعر مسموح ' + money(minPrice()) + ' — اكتب السعر كامل.'); return; }
           busy(b, true, 'بنبعت…');
           var myUid = S.user.uid;
           var already = await fb.db.collection('requests').doc(id).collection('offers').doc(myUid).get().catch(function(){ return null; });
@@ -1703,7 +1701,7 @@ function bindJobActions(scope){
   $$('[data-quote]', scope).forEach(function(b){
     b.addEventListener('click', async function(){
       var id = b.getAttribute('data-quote');
-      var v = await askAmount('السعر اللي هتقوله للزبون', 'أقل سعر مسموح ' + money(minPrice()) + '. الزبون لازم يوافق قبل ما تبدأ.');
+      var v = await askAmount('السعر اللي هتقوله للزبون', 'الزبون لازم يوافق قبل ما تبدأ.', null, minPrice());
       if(v === null) return;
       if(v < minPrice()){ toast('أقل سعر مسموح ' + money(minPrice())); return; }
       busy(b, true, 'بنبعت…');
@@ -2652,6 +2650,7 @@ function minPrice(){ return cfgNum('minJobPrice', 150); }
 
 /* بنسأل المبلغ في نافذة جوه الصفحة، مش prompt المتصفح */
 var amtResolve = null;
+var amtMin = 0;
 var txtResolve = null;
 function askText(title, hint, label){
   return new Promise(function(resolve){
@@ -2674,10 +2673,11 @@ function closeTxt(val){
   var r = txtResolve; txtResolve = null;
   if(r) r(val);
 }
-function askAmount(title, hint, dflt){
+function askAmount(title, hint, dflt, min){
   return new Promise(function(resolve){
     var d = $('#amtModal');
     if(!d){ resolve(null); return; }
+    amtMin = (typeof min === 'number') ? min : 0;
     amtResolve = resolve;
     $('#amtTitle').textContent = title;
     $('#amtHint').textContent = hint || '';
@@ -2699,6 +2699,8 @@ function readAmt(){
   if(!v){ errBox($('#amtErr'), 'اكتب المبلغ.'); return null; }
   var n = Math.round(Number(v));
   if(!n || isNaN(n)){ errBox($('#amtErr'), 'المبلغ مش صح.'); return null; }
+  /* الحد الأدنى بيتقال جوه النافذة، والنافذة بتفضل مفتوحة عشان يعدّل الرقم */
+  if(amtMin && n < amtMin){ errBox($('#amtErr'), 'أقل مبلغ مسموح ' + money(amtMin) + ' — عدّل الرقم.'); return null; }
   return n;
 }
 
