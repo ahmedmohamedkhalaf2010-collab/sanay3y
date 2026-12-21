@@ -1525,8 +1525,10 @@ function loadRequests(){
       $$('[data-offer]', host).forEach(function(b){
         b.addEventListener('click', async function(){
           var id = b.getAttribute('data-offer');
-          var v = await askAmount('عرضك المبدئي', 'السعر اللي تقدر تعمله. الزبون بيقارن العروض ويختار، والسعر النهائي بيتفق عليه بعد كده.');
+          var v = await askAmount('عرضك المبدئي', 'السعر اللي تقدر تعمله. الزبون بيقارن العروض ويختار، والسعر النهائي بيتفق عليه بعد كده. أقل سعر مسموح ' + money(minPrice()) + '.');
           if(v === null) return;
+          /* السيرفر بيرفض أي عرض أقل من الحد، فبنقولها للفني قبل ما يبعت */
+          if(v < minPrice()){ toast('أقل سعر مسموح ' + money(minPrice()) + ' — اكتب السعر كامل.'); return; }
           busy(b, true, 'بنبعت…');
           var myUid = S.user.uid;
           var already = await fb.db.collection('requests').doc(id).collection('offers').doc(myUid).get().catch(function(){ return null; });
@@ -1537,7 +1539,7 @@ function loadRequests(){
             price: v,
             at: firebase.firestore.FieldValue.serverTimestamp()
           }).then(function(){ window.__sentOffers = window.__sentOffers || {}; window.__sentOffers[id] = 1; toast('عرضك وصل للزبون'); loadRequests(); })
-            .catch(function(e){ busy(b, false); var c = (e && e.code) || ''; var why = c === 'permission-denied' ? ' — الطلب اتقفل أو مش متاح لك دلوقتي (عدّت مدته أو اتغيرت حالته).' : (c === 'unavailable' ? ' — النت فصل. جرّب تاني.' : ''); toast('العرض ما اتبعتش' + why + '.'); });
+            .catch(function(e){ busy(b, false); var c = (e && e.code) || ''; var why = c === 'permission-denied' ? ' — الطلب اتقفل أو مش متاح لك دلوقتي (عدّت مدته أو اتغيرت حالته)' : (c === 'unavailable' ? ' — النت فصل. جرّب تاني.' : ''); toast('العرض ما اتبعتش' + why + '.'); });
         });
       });
     });
