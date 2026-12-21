@@ -3183,7 +3183,9 @@ $('#rateSend').addEventListener('click', function(){
           comment: clean($('#rateComment').value).slice(0, 500),
           name: clean($('#rateName').value).slice(0, 60) || (fb.auth.currentUser.email || ''),
           phone: '',
-          order: orderId,
+          /* القواعد بتطلب إن order هو نفسه رقم الطلب في السيرفر،
+             فبنكتب رقم المستند في الاتنين بعد ما الرقم اللي الزبون كتبه اتحوّل */
+          order: snap.id,
           svc: j.service || '',
           jobId: snap.id,
           technicianUid: j.technicianUid || '',
