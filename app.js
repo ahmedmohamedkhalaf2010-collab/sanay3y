@@ -2017,24 +2017,42 @@ function loadOwnerDisputes(){
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب النزاعات دلوقتي.</p>'; });
 }
 
-/* فنيين مستنيين التفعيل */
+/* فنيين مستنيين التفعيل + المفعّلين (عشان المالك يقدر يرجّع قراره) */
 function loadOwnerPending(){
   var host = $('#ownerPendingList');
   if(!host) return;
   host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
   fb.db.collection('users').where('role', '==', 'technician').limit(100).get().then(function(snap){
-    var rows = [];
-    snap.forEach(function(d){ var x = d.data(); if((x.status || '') === 'pending'){ rows.push({ id: d.id, d: x }); } });
-    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش فنيين مستنيين.</p>'; return; }
-    host.innerHTML = rows.map(function(r){
+    var pending = [], active = [];
+    snap.forEach(function(d){
+      var x = d.data();
+      if((x.status || '') === 'pending'){ pending.push({ id: d.id, d: x }); }
+      else if((x.status || '') === 'active'){ active.push({ id: d.id, d: x }); }
+    });
+    if(!pending.length && !active.length){ host.innerHTML = '<p class="empty">مفيش فنيين مستنيين.</p>'; return; }
+
+    var pendHtml = pending.length ? pending.map(function(r){
       return '<article class="job" data-uid="' + esc(r.id) + '"><header><b>' + esc(r.d.name || 'فني') + '</b><span class="badge open">قيد المراجعة</span></header>' +
         '<div class="photobox" id="ph_' + esc(r.id) + '" style="margin:8px 0"></div>' +
-        '<div class="actions"><button class="btn btn-green btn-sm" type="button" data-activate="' + r.id + '" disabled>فعّل الحساب</button></div></article>';
-    }).join('');
+        '<p class="note" id="why_' + esc(r.id) + '">بنتأكد من الصورة والبطاقة قبل التفعيل…</p>' +
+        '<div class="actions">' +
+          '<button class="btn btn-green btn-sm" type="button" data-activate="' + r.id + '" disabled>فعّل الحساب</button>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-locktech="' + r.id + '">اقفل الحساب</button>' +
+        '</div></article>';
+    }).join('') : '<p class="empty">مفيش فنيين مستنيين.</p>';
+
+    var actHtml = active.length ? ('<h3 style="margin:18px 0 8px">مفعّلين دلوقت</h3>' + active.map(function(r){
+      return '<article class="job" data-uid="' + esc(r.id) + '"><header><b>' + esc(r.d.name || 'فني') + '</b><span class="badge done">مفعّل</span></header>' +
+        '<div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-deactivate="' + r.id + '">أوقف التفعيل (رجّعه للمراجعة)</button></div></article>';
+    }).join('')) : '';
+
+    host.innerHTML = pendHtml + actHtml;
+
     /* صورة الفني + بطاقته (البطاقة للمالك بس) قبل التفعيل */
-    rows.forEach(function(r){
+    pending.forEach(function(r){
       var box = document.getElementById('ph_' + r.id);
       var btn = document.querySelector('[data-activate="' + r.id + '"]');
+      var why = document.getElementById('why_' + r.id);
       Promise.all([
         fb.db.collection('techs').doc(r.id).get().catch(function(){ return null; }),
         fb.db.collection('users').doc(r.id).collection('private').doc('id').get().catch(function(){ return null; })
@@ -2045,21 +2063,51 @@ function loadOwnerPending(){
           box.innerHTML = (photo ? '<img src="' + esc(photo) + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px;margin-inline-end:8px">' : '<span class="badge err">مفيش سيلفي</span>') +
             (idp ? '<a class="btn btn-ghost btn-sm" href="' + esc(idp) + '" target="_blank" rel="noopener">بطاقة الرقم القومي</a>' : '<span class="badge err">مفيش بطاقة</span>');
         }
-        if(btn){ btn.disabled = !(photo && idp); btn.title = (photo && idp) ? '' : 'لازم سيلفي وبطاقة قبل التفعيل'; }
+        var missing = [];
+        if(!photo){ missing.push('صورة شخصية'); }
+        if(!idp){ missing.push('صورة البطاقة'); }
+        var ok = missing.length === 0;
+        if(btn){
+          btn.disabled = !ok;
+          btn.title = ok ? '' : 'لازم صورة وبطاقة قبل التفعيل';
+        }
+        if(why){
+          why.textContent = ok
+            ? 'الصورة والبطاقة موجودين — راجعهم وبعدها فعّل الحساب.'
+            : ('مش هينفع نفعّل قبل ما يبعت: ' + missing.join(' و') + '. لحد ما يبعتهم، «فعّل الحساب» مقفول.');
+          why.className = 'note' + (ok ? '' : ' warn');
+        }
       });
     });
+
+    function setStatus(uid, status, okMsg){
+      var ts = firebase.firestore.FieldValue.serverTimestamp();
+      return fb.db.collection('users').doc(uid).update({ status: status, updatedAt: ts })
+        .then(function(){
+          return fb.db.collection('techs').doc(uid).set({ status: status, updatedAt: ts }, { merge: true }).catch(function(){});
+        })
+        .then(function(){ toast(okMsg); loadOwnerPending(); });
+    }
+
     $$('[data-activate]', host).forEach(function(b){
       b.addEventListener('click', function(){
         busy(b, true, '…');
-        var uid = b.getAttribute('data-activate');
-        var ts = firebase.firestore.FieldValue.serverTimestamp();
-        fb.db.collection('users').doc(uid).update({ status: 'active', updatedAt: ts })
-          .then(function(){
-            /* نفس الحالة في الملف العام اللي الزبون بيقرا منه */
-            return fb.db.collection('techs').doc(uid).set({ status: 'active', updatedAt: ts }, { merge: true })
-              .catch(function(){});
-          })
-          .then(function(){ toast('الحساب اتفعّل'); loadOwnerPending(); })
+        setStatus(b.getAttribute('data-activate'), 'active', 'الحساب اتفعّل — الفني بقى بيستلم طلبات')
+          .catch(function(){ busy(b, false); toast('ما كملش.'); });
+      });
+    });
+    /* تراجع: المالك اللي فعّل حد بالغلط بيرجّعه قايمة المراجعة */
+    $$('[data-deactivate]', host).forEach(function(b){
+      b.addEventListener('click', function(){
+        busy(b, true, '…');
+        setStatus(b.getAttribute('data-deactivate'), 'pending', 'رجع لقايمة المراجعة')
+          .catch(function(){ busy(b, false); toast('ما كملش.'); });
+      });
+    });
+    $$('[data-locktech]', host).forEach(function(b){
+      b.addEventListener('click', function(){
+        busy(b, true, '…');
+        setStatus(b.getAttribute('data-locktech'), 'blocked', 'الحساب اتقفل')
           .catch(function(){ busy(b, false); toast('ما كملش.'); });
       });
     });
