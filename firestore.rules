@@ -826,7 +826,7 @@ service cloud.firestore {
             && resource.data.customerUid == me()
             && jd().customerUid == me()
             && jd().onTheWay == true
-            && (jd().status == 'approved' || jd().status == 'in_progress'));
+            && (jd().status in ['accepted','inspected','final','agreed','parts','working','approved','in_progress']));
       allow create, update: if isTech()
         && request.resource.data.techUid == me()
         && request.resource.data.jobId == jobId
@@ -834,7 +834,7 @@ service cloud.firestore {
         && request.resource.data.customerUid == jd().customerUid
         && jd().technicianUid == me()
         && jd().onTheWay == true
-        && (jd().status == 'approved' || jd().status == 'in_progress')
+        && (jd().status in ['accepted','inspected','final','agreed','parts','working','approved','in_progress'])
         && request.resource.data.keys().hasOnly(['jobId','techUid','customerUid','lat','lng','accuracy','onTheWay','at'])
         && request.resource.data.lat is number && request.resource.data.lng is number
         && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
