@@ -2587,7 +2587,15 @@ function reverseGeocode(){
 })();
 function geoOffState(){
   var b = $('#mapGeoBtn');
-  if(b){ b.textContent = 'الموقع مش متاح'; b.classList.add('is-off'); b.disabled = true; b.setAttribute('aria-disabled', 'true'); b.style.cursor = 'default'; }
+  if(b){
+    /* بعد الرفض الزرار بيتحول لجملة: مش زرار معطّل شكله زرار */
+    var note = document.createElement('p');
+    note.id = 'mapGeoBtn';
+    note.className = 'fhint geo-off';
+    note.style.margin = '6px 0 0';
+    note.textContent = 'الموقع مش متاح — اكتب عنوانك بإيدك وهنكمل بيه.';
+    if(b.parentNode){ b.parentNode.replaceChild(note, b); }
+  }
   var hint = $('#geoHint');
   if(hint){ hint.textContent = 'مفيش مشكلة — اكتب عنوانك بإيدك وهنكمل بيه. مش هنسألك تاني في الجلسة دي.'; }
 }
@@ -2705,6 +2713,68 @@ function askOffers(){
   });
 }
 
+/* نافذة سبب الإلغاء: نفس شكل نوافذ الصفحة، وبتطلب سبب مكتوب */
+function askReason(title, hint, label){
+  return new Promise(function(resolve){
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.6)';
+    wrap.innerHTML = '<div style="max-width:420px;width:100%;background:#151517;color:#f4f1ea;border:1px solid rgba(201,168,106,.4);border-radius:18px;padding:18px">' +
+      '<h3 style="margin:0 0 8px;font-size:1.05rem">' + esc(title) + '</h3>' +
+      '<p style="margin:0 0 12px;color:#a9a49a;font-size:.88rem;line-height:1.7">' + esc(hint || '') + '</p>' +
+      '<textarea id="askReasonInput" rows="3" maxlength="300" placeholder="' + esc(label || '') + '" style="width:100%;padding:10px;border-radius:12px;border:1px solid rgba(244,241,234,.2);background:#101012;color:#f4f1ea;font-family:inherit;font-size:.95rem"></textarea>' +
+      '<p id="askReasonErr" style="margin:8px 0 0;color:#e88;font-size:.82rem;min-height:1em"></p>' +
+      '<div style="display:flex;gap:8px;margin-top:12px">' +
+        '<button type="button" id="askReasonOk" class="btn btn-gold" style="flex:1">أكد الإلغاء</button>' +
+        '<button type="button" id="askReasonNo" class="btn btn-ghost">رجوع</button>' +
+      '</div></div>';
+    document.body.appendChild(wrap);
+    var ta = document.getElementById('askReasonInput');
+    var errP = document.getElementById('askReasonErr');
+    setTimeout(function(){ try{ ta.focus(); }catch(e){} }, 100);
+    function close(v){ if(wrap.parentNode){ wrap.parentNode.removeChild(wrap); } resolve(v); }
+    document.getElementById('askReasonNo').addEventListener('click', function(){ close(null); });
+    document.getElementById('askReasonOk').addEventListener('click', function(){
+      var v = String(ta.value || '').trim();
+      if(v.length < 5){ errP.textContent = 'اكتب سبب واضح (٥ حروف على الأقل).'; return; }
+      close(v);
+    });
+    wrap.addEventListener('click', function(e){ if(e.target === wrap){ close(null); } });
+  });
+}
+
+function bindReqCancel(){
+  var b = document.getElementById('reqCancel');
+  if(!b || b.__bound) return;
+  b.__bound = true;
+  b.addEventListener('click', function(){
+    var reqId = state.requestId;
+    if(!reqId){ return; }
+    askReason('ألغِ الطلب', 'الطلب ده لسه محدش اختاره، فمفيش غرامة ومفيش حاجة بتتحسب عليك. اكتب سبب الإلغاء عشان نعرف نحسّن إيه.', 'سبب الإلغاء (إجباري)').then(function(why){
+      if(!why) return;
+      b.disabled = true;
+      b.textContent = 'بنلغي…';
+      fb.db.collection('requests').doc(reqId).update({
+        status: 'cancelled',
+        cancelReason: String(why).slice(0, 300),
+        cancelledAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){
+        try{ localStorage.removeItem('sanay3yReq'); }catch(e){}
+        state.requestId = '';
+        if(window.__offerPoll){ clearInterval(window.__offerPoll); window.__offerPoll = null; }
+        var panel = document.getElementById('reqPanel');
+        if(panel){ panel.innerHTML = '<p class="note">اتلغى الطلب. مفيش حاجة اتسجلت عليك. تقدر تعمل طلب جديد في أي وقت.</p>'; }
+        var sub = document.getElementById('flowSubmit');
+        if(sub){ sub.disabled = false; }
+      }).catch(function(){
+        b.disabled = false;
+        b.textContent = 'ألغِ الطلب';
+        var panel = document.getElementById('reqPanel');
+        if(panel){ panel.insertAdjacentHTML('beforeend', '<p class="note err">الطلب ما اتلغاش. جرّب تاني.</p>'); }
+      });
+    });
+  });
+}
+
 function watchOffers(reqId){
   var panel = document.getElementById('reqPanel');
   if(offerUnsub){ try{ offerUnsub(); }catch(e){} }
@@ -2736,7 +2806,9 @@ function renderOffers(rows, started){
   rows.sort(function(a, b){ return (a.price || 0) - (b.price || 0); });
   var left = Math.max(0, 30 - Math.round((Date.now() - started) / 60000));
       if(!rows.length){
-        panel.innerHTML = '<p class="note">طلبك وصل للصنايعية اللي في تخصصك ومنطقتك. أول ما حد يبعت سعر هيظهر هنا — الطلب فاضل ' + ar(left) + ' دقيقة.</p>';
+        panel.innerHTML = '<p class="note">طلبك وصل للصنايعية اللي في تخصصك ومنطقتك. أول ما حد يبعت سعر هيظهر هنا — الطلب فاضل ' + ar(left) + ' دقيقة.</p>' +
+          '<div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="reqCancel">ألغِ الطلب</button></div>';
+        bindReqCancel();
         return;
       }
       /* بنجيب تقييم كل فني ومسافته التقريبية — الزبون بيختار شخص مش رقم */
@@ -2746,6 +2818,7 @@ function renderOffers(rows, started){
         if(!panel) return;
         var pin = { lat: state.lat, lng: state.lng };
         panel.innerHTML = '<p class="note ok">وصلك ' + ar(rows.length) + ' عرض. اختار واحد وهنكمّل على طول. الطلب فاضل ' + ar(left) + ' دقيقة.</p>' +
+          '<div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="reqCancel">ألغِ الطلب</button></div>' +
           rows.map(function(o, i){
             var t = (tsnaps[i] && tsnaps[i].exists) ? tsnaps[i].data() : {};
             var rate = t.ratingCount ? ('★ ' + ar((t.ratingSum / t.ratingCount).toFixed(1)) + ' · ' + ar(t.ratingCount) + ' تقييم') : 'جديد';
