@@ -317,13 +317,13 @@ function authMessage(code, signup){
     'auth/user-not-found': 'مفيش حساب بالإيميل ده. اعمل حساب جديد.',
     'auth/too-many-requests': 'محاولات كتير. استنى دقيقة وجرّب تاني.',
     'auth/popup-blocked': 'المتصفح منع النافذة. اسمح بالنوافذ المنبثقة للموقع ده وجرّب تاني، أو ادخل بالإيميل وكلمة السر تحت.',
+    'auth/popup-no-answer': 'نافذة جوجل اتقفلت من غير ما تكمّل الدخول. لو انت قفلتها، دوس تاني. ولو المتصفح هو اللي منعها، اسمح بالنوافذ للموقع ده.',
     'auth/popup-closed-by-user': 'قفلت نافذة جوجل قبل ما تخلص. جرّب تاني.',
     'auth/cancelled-popup-request': 'فيه محاولة دخول تانية شغالة. استنى لحظة وجرّب تاني.',
     'auth/web-storage-unsupported': 'المتصفح ده مش مسموح له يحفظ الجلسة. ادخل بالإيميل وكلمة السر تحت — ده بيشتغل على طول.',
     'auth/redirect-cancelled-by-user': 'الدخول اتلغى في النص. جرّب تاني أو ادخل بالإيميل وكلمة السر تحت.',
     'auth/argument-error': 'الدخول بجوجل مش مظبوط على المتصفح ده. ادخل بالإيميل وكلمة السر تحت.',
     'auth/network-request-failed': 'النت شكله ضعيف. جرّب تاني.',
-    'auth/popup-blocked': 'المتصفح قفل نافذة جوجل. جرّب تاني أو اسمح بالنوافذ.',
     'auth/popup-closed-by-user': 'قفلت نافذة جوجل قبل ما تخلص.',
     'auth/operation-not-allowed': 'الدخول ده مش متفعّل دلوقتي. كلّمنا على ' + CONFIG.PHONE_LOCAL + '.',
     'auth/unauthorized-domain': 'الدومين مش متسجل في فايربيز. كلّمنا على ' + CONFIG.PHONE_LOCAL + '.'
@@ -348,7 +348,7 @@ function signInGoogle(){
     /* لو النافذة اتقفلت ومارجعتش حاجة، بنقول للزبون يعمل إيه — من غير تحويل */
     var hung = new Promise(function(res){ setTimeout(function(){ res('hung'); }, 20000); });
     return Promise.race([pop, hung]).then(function(v){
-      if(v === 'hung'){ throw { code:'auth/popup-blocked' }; }
+      if(v === 'hung'){ throw { code:'auth/popup-no-answer' }; }
       return v;
     });
   }).then(function(){

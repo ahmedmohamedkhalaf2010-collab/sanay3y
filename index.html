@@ -2040,10 +2040,37 @@ window.addEventListener('popstate', function(e){
   setStep(s, true);
 });
 
+var BANNED_DEFAULT = ['كلب','كلبة','ابن الكلب','بنت الكلب','حمار','جحش','خول','عرص','شرموط','شرموطة','قحب','قحبة','عاهر','زاني','خنزير','حقير','تافه','غبي','اهبل','مجنون','معفن','زبالة','وسخ','متناك','لبوة','عبيط','تيس','حيوان','خره','خراء','طز','كس','زب','نيك','دلدول','بغل','قرد','فاسق','كاذب','حرامي','نصاب','خاين','بليد'];
+function normArText(v){
+  var t = String(v == null ? '' : v).toLowerCase();
+  t = t.replace(/[\u064B-\u0652\u0670\u0640]/g, '');
+  t = t.replace(/[أإآٱ]/g, 'ا').replace(/[ىیي]/g, 'ي').replace(/ة/g, 'ه')
+       .replace(/[ؤئ]/g, 'ء').replace(/ک/g, 'ك').replace(/ڤ/g, 'ف')
+       .replace(/چ/g, 'ج').replace(/پ/g, 'ب').replace(/گ/g, 'ج');
+  t = t.replace(/(.)\1+/g, '$1');
+  t = t.replace(/[^ء-يa-z0-9]+/g, ' ');
+  return t.replace(/\s+/g, ' ').trim();
+}
+var bannedListCache = null;
+function bannedWordsList(){
+  if(bannedListCache) return bannedListCache;
+  bannedListCache = BANNED_DEFAULT;
+  return bannedListCache;
+}
+function bannedHit(text){
+  var t = ' ' + normArText(text) + ' ';
+  var list = bannedWordsList();
+  for(var i = 0; i < list.length; i++){
+    var w = normArText(list[i]);
+    if(w && t.indexOf(' ' + w + ' ') >= 0){ return list[i]; }
+  }
+  return '';
+}
 function validateStep(n){
   if(n === 1 && !state.trade){ return 'اختار نوع الشغل الأول.'; }
   if(n === 1 && state.trade === 'appliances' && !state.appliance){ return 'اختار الجهاز الأول.'; }
   if(n === 2 && clean(state.problem).length < 4){ return 'اكتب سطر بسيط عن المشكلة، عشان الفني يبقى فاهم.'; }
+  if(n === 2 && bannedHit(clean(state.problem))){ return 'الوصف بيتقرا من الصنايعي، فاكتب اللي حصل بدون سب أو إهانة.'; }
   if(n === 3 && !state.area){ return 'اختار المنطقة.'; }
   if(n === 3 && state.area === 'منطقة تانية في مصر'){
     var cb = document.getElementById('coverBox');
@@ -2548,7 +2575,7 @@ function reverseGeocode(){
 })();
 function geoOffState(){
   var b = $('#mapGeoBtn');
-  if(b){ b.textContent = 'الموقع مش متاح'; b.classList.add('is-off'); }
+  if(b){ b.textContent = 'الموقع مش متاح'; b.classList.add('is-off'); b.disabled = true; b.setAttribute('aria-disabled', 'true'); b.style.cursor = 'default'; }
   var hint = $('#geoHint');
   if(hint){ hint.textContent = 'مفيش مشكلة — اكتب عنوانك بإيدك وهنكمل بيه. مش هنسألك تاني في الجلسة دي.'; }
 }
@@ -2968,7 +2995,27 @@ function submitBooking(){
 
   /* من غير صنايعي مختار الطلب مش بيتكتب — والقواعد بترفضه كمان.
      من غير السطر ده الزرار بيفضل «بنبعت…» ومقفول للأبد بعد أول دوسة. */
-  if(!state.tech){ setStep(5); err(flowErr, state.requestId ? 'طلبك وصل للصنايعية — استنى العروض فوق واختار واحد، وبعدها ابعت الطلب.' : 'اختار الصنايعي اللي هيعمل الشغل الأول — من «دور بنفسك» أو من عروض الصنايعية.'); return; }
+  if(!state.tech){
+    setStep(5);
+    if(state.requestId && fb.db){
+      /* الرقم المحفوظ مش دليل إن الطلب موجود — بنتأكد منه قبل ما نقول لأي حد إنه اتبعت */
+      err(flowErr, 'بنتأكد من طلبك…');
+      fb.db.collection('requests').doc(state.requestId).get().then(function(sn){
+        if(sn.exists && sn.data().status === 'open'){
+          err(flowErr, 'طلبك موجود ومستني العروض — استنى العروض فوق واختار واحد، وبعدها ابعت الطلب.');
+        } else {
+          try{ localStorage.removeItem('sanay3yReq'); }catch(e){}
+          state.requestId = '';
+          err(flowErr, 'مفيش طلب مفتوح بالرقم اللي محفوظ على الجهاز — دوس «طلب عروض» عشان يتبعت من جديد، أو اختار صنايعي من «دور بنفسك».');
+        }
+      }).catch(function(){
+        err(flowErr, 'مش قادرين نتأكد من طلبك دلوقتي. جرّب تاني، أو اختار صنايعي من «دور بنفسك».');
+      });
+    } else {
+      err(flowErr, 'اختار الصنايعي اللي هيعمل الشغل الأول — من «دور بنفسك» أو من عروض الصنايعية.');
+    }
+    return;
+  }
   if(!fb.user){ openAuthGate(); return; }
   if(fb.role && fb.role !== 'customer'){
     err(flowErr, 'الحجز للزبائن بس. حسابك مسجل صنايعي — شوف الطلبات اللي في مسافتك من «حسابي».');
@@ -3439,6 +3486,9 @@ $('#cmpSend').addEventListener('click', function(e){
     openAuthGate('complaint');
     return;
   }
+  var ordRef = clean($('#cmpOrder').value);
+  if(!/^SN-[A-Za-z0-9]{6}$/.test(ordRef)){ err(box, 'رقم الطلب مش صح — اكتبه زي ما هو في رسالة التأكيد (SN-XXXXXX).'); $('#cmpOrder').focus(); return; }
+  if(!phoneOk($('#cmpPhone').value)){ err(box, 'رقم الموبايل مش صح — اكتب رقم مصري زي 01012345678.'); $('#cmpPhone').focus(); return; }
   var btn = $('#cmpSend');
   cmpSending = true;
   setBusy(btn, true, 'بنبعت…');
@@ -3446,6 +3496,14 @@ $('#cmpSend').addEventListener('click', function(e){
   var timeout = new Promise(function(_, reject){ setTimeout(function(){ reject(new Error('timeout')); }, 30000); });
   Promise.race([
     ensureFirebase().then(function(){
+      /* لازم تكون زيارة موجودة فعلاً في حساب الزبون — شكوى على رقم مش موجود مالهاش معنى */
+      var tail = ordRef.slice(3).toUpperCase();
+      return fb.db.collection('jobs').where('customerUid', '==', fb.auth.currentUser.uid).get().then(function(s){
+        var hit = false;
+        s.forEach(function(d){ if(String(d.id).slice(-6).toUpperCase() === tail){ hit = true; } });
+        if(!hit){ throw { code:'no-order' }; }
+      });
+    }).then(function(){
       return fb.db.collection('complaints').add({
         order: clean($('#cmpOrder').value).slice(0, 40),
         what: what.slice(0, 1500),
@@ -3467,9 +3525,10 @@ $('#cmpSend').addEventListener('click', function(e){
     var ok = $('#cmpOk');
     ok.hidden = false;
     ok.textContent = 'وصلتنا الشكوى، وهنراجعها ونتواصل معاك على واتساب.';
-  }).catch(function(){
+  }).catch(function(e){
     cmpSending = false;
     setBusy(btn, false);
+    if(e && e.code === 'no-order'){ err(box, 'مفيش زيارة بالرقم ده في حسابك — اتأكد من الرقم اللي في رسالة التأكيد.'); return; }
     err(box, 'الشكوى ما اتبعتتش. جرّب تاني، أو كلّمنا على واتساب.');
   });
 });
@@ -3623,7 +3682,7 @@ $('#authGoogle').addEventListener('click', function(){
     provider.setCustomParameters({ prompt: 'select_account' });
     return fb.auth.signInWithPopup(provider).catch(function(e){
       var code = (e && e.code) || '';
-      if(code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/cancelled-popup-request'){
+      if(code === 'auth/operation-not-supported-in-this-environment'){
         return fb.auth.signInWithRedirect(provider);
       }
       throw e;
@@ -3649,7 +3708,8 @@ $('#authForm').addEventListener('submit', function(e){
 });
 $('#authForgot').addEventListener('click', function(){
   var email = clean($('#authEmail').value);
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ err($('#authErr'), 'اكتب إيميلك الأول عشان نبعت اللينك.'); $('#authEmail').focus(); return; }
+  if(!email){ err($('#authErr'), 'اكتب إيميلك الأول عشان نبعت اللينك.'); $('#authEmail').focus(); return; }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ err($('#authErr'), 'الإيميل مش مكتوب صح — اكتبه زي example@gmail.com.'); $('#authEmail').focus(); return; }
   ensureFirebase().then(function(){ return fb.auth.sendPasswordResetEmail(email); })
     .then(function(){
       var b = $('#authErr');
@@ -4118,6 +4178,12 @@ $('#adminCode2').addEventListener('keydown', function(e){ if(e.key === 'Enter'){
 $('#adminSendLink').addEventListener('click', function(){
   var email = ($('#adminEmail').value || '').trim();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ $('#adminMsg').textContent = 'اكتب إيميل صح.'; return; }
+  /* اللوحة للمالك بس: مبنبعتش لينك لأي إيميل تاني، عشان مفيش رسايل تتبعت لأي حد من غير ما يطلب */
+  var ownerEmail = String((CONFIG && CONFIG.ADMIN_EMAIL) || '').toLowerCase();
+  if(!ownerEmail || email.toLowerCase() !== ownerEmail){
+    $('#adminMsg').textContent = 'اللوحة دي للمالك بس. الإيميل ده مش إيميل المالك، ومفيش لينك اتبعت.';
+    return;
+  }
   $('#adminMsg').textContent = 'بنبعت اللينك...';
   ensureFirebase().then(function(){
     var acs = { url: location.origin + location.pathname + '?admin=1', handleCodeInApp: true };
