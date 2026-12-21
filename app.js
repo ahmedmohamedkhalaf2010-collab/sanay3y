@@ -268,6 +268,18 @@ function dismissJob(id){
   try{ localStorage.setItem(DISMISS_KEY, JSON.stringify(S.dismissed.slice(-300))); }catch(e){}
 }
 
+/* اللي جاي من زرار «سجّل كفني» في الصفحة الرئيسية: بنفتح شاشة الصفة على «صنايعي» */
+var JOIN_TECH = /[?&]join=tech/.test(location.search);
+function preselectJoinRole(){
+  if(!JOIN_TECH) return;
+  var box = document.getElementById('vRole');
+  if(!box || box.hidden) return;
+  var radio = box.querySelector('input[name=role][value=technician]');
+  if(radio && !radio.checked){ radio.checked = true; }
+  var hint = document.getElementById('roleJoinHint');
+  if(hint){ hint.hidden = false; }
+}
+
 /* ======================= ٥) الدخول ======================= */
 function authModeIsSignup(){ return $('#btnEmailAuth') && $('#btnEmailAuth').getAttribute('data-mode') === 'signup'; }
 
@@ -784,6 +796,7 @@ function route(){
   if(!S.profile){
     showOnly('vRole');
     $('#who').textContent = S.user.email || '';
+    preselectJoinRole();
     return;
   }
   if(S.profile.role === 'technician'){
