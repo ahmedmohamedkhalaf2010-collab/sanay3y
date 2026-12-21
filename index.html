@@ -3736,8 +3736,11 @@ $('#authForm').addEventListener('submit', function(e){
   var email = clean($('#authEmail').value);
   var pass = $('#authPass').value;
   var btn = $('#authSubmit');
-  if(!SY.emailOk(email)){ err($('#authErr'), 'اكتب إيميل صح.'); $('#authEmail').focus(); return; }
-  if(!pass || pass.length < 6){ err($('#authErr'), 'كلمة السر ٦ حروف على الأقل.'); $('#authPass').focus(); return; }
+  /* فاضي ≠ غلط: الأول تعليمات، والتاني رسالة خطأ — نفس كلام تطبيق الفني */
+  if(!email){ err($('#authErr'), 'اكتب إيميلك الأول عشان نكمّل.'); $('#authEmail').focus(); return; }
+  if(!SY.emailOk(email)){ err($('#authErr'), 'الإيميل مش مكتوب صح — اكتبه زي example@gmail.com.'); $('#authEmail').focus(); return; }
+  if(!pass){ err($('#authErr'), 'اكتب كلمة السر (٦ حروف على الأقل).'); $('#authPass').focus(); return; }
+  if(pass.length < 6){ err($('#authErr'), 'كلمة السر قصيرة — ٦ حروف على الأقل.'); $('#authPass').focus(); return; }
   setBusy(btn, true, 'ثانية…');
   err($('#authErr'), '');
   ensureFirebase().then(function(){
