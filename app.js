@@ -2036,7 +2036,7 @@ function loadOwnerPending(){
         '<div class="photobox" id="ph_' + esc(r.id) + '" style="margin:8px 0"></div>' +
         '<p class="note" id="why_' + esc(r.id) + '">بنتأكد من الصورة والبطاقة قبل التفعيل…</p>' +
         '<div class="actions">' +
-          '<button class="btn btn-green btn-sm" type="button" data-activate="' + r.id + '" disabled>فعّل الحساب</button>' +
+          '<button class="btn btn-green btn-sm is-off" type="button" data-activate="' + r.id + '" disabled aria-describedby="why_' + r.id + '">فعّل الحساب</button>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-locktech="' + r.id + '">اقفل الحساب</button>' +
         '</div></article>';
     }).join('') : '<p class="empty">مفيش فنيين مستنيين.</p>';
@@ -2046,7 +2046,7 @@ function loadOwnerPending(){
         '<div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-deactivate="' + r.id + '">أوقف التفعيل (رجّعه للمراجعة)</button></div></article>';
     }).join('')) : '';
 
-    host.innerHTML = pendHtml + actHtml;
+    host.innerHTML = '<p class="note err" id="ownerPendingErr" hidden></p>' + pendHtml + actHtml;
 
     /* صورة الفني + بطاقته (البطاقة للمالك بس) قبل التفعيل */
     pending.forEach(function(r){
@@ -2069,7 +2069,9 @@ function loadOwnerPending(){
         var ok = missing.length === 0;
         if(btn){
           btn.disabled = !ok;
-          btn.title = ok ? '' : 'لازم صورة وبطاقة قبل التفعيل';
+          /* الحالة المقفولة لازم تبان مقفولة، والسبب مكتوب جنبها بالكلام */
+          if(ok){ btn.classList.remove('is-off'); }
+          else { btn.classList.add('is-off'); }
         }
         if(why){
           why.textContent = ok
@@ -2080,8 +2082,14 @@ function loadOwnerPending(){
       });
     });
 
+    function showOwnerErr(msg){
+      var box = document.getElementById('ownerPendingErr');
+      if(!box) return;
+      if(msg){ box.textContent = msg; box.hidden = false; } else { box.textContent = ''; box.hidden = true; }
+    }
     function setStatus(uid, status, okMsg){
       var ts = firebase.firestore.FieldValue.serverTimestamp();
+      showOwnerErr('');
       return fb.db.collection('users').doc(uid).update({ status: status, updatedAt: ts })
         .then(function(){
           return fb.db.collection('techs').doc(uid).set({ status: status, updatedAt: ts }, { merge: true }).catch(function(){});
@@ -2093,7 +2101,7 @@ function loadOwnerPending(){
       b.addEventListener('click', function(){
         busy(b, true, '…');
         setStatus(b.getAttribute('data-activate'), 'active', 'الحساب اتفعّل — الفني بقى بيستلم طلبات')
-          .catch(function(){ busy(b, false); toast('ما كملش.'); });
+          .catch(function(e){ busy(b, false); showOwnerErr('ما كملش' + ((e && e.code) ? ' (' + e.code + ')' : '') + '. جرّب تاني، ولو اتكرر ابعتلنا الكود ده.'); });
       });
     });
     /* تراجع: المالك اللي فعّل حد بالغلط بيرجّعه قايمة المراجعة */
@@ -2101,14 +2109,14 @@ function loadOwnerPending(){
       b.addEventListener('click', function(){
         busy(b, true, '…');
         setStatus(b.getAttribute('data-deactivate'), 'pending', 'رجع لقايمة المراجعة')
-          .catch(function(){ busy(b, false); toast('ما كملش.'); });
+          .catch(function(e){ busy(b, false); showOwnerErr('ما كملش' + ((e && e.code) ? ' (' + e.code + ')' : '') + '. جرّب تاني، ولو اتكرر ابعتلنا الكود ده.'); });
       });
     });
     $$('[data-locktech]', host).forEach(function(b){
       b.addEventListener('click', function(){
         busy(b, true, '…');
         setStatus(b.getAttribute('data-locktech'), 'blocked', 'الحساب اتقفل')
-          .catch(function(){ busy(b, false); toast('ما كملش.'); });
+          .catch(function(e){ busy(b, false); showOwnerErr('ما كملش' + ((e && e.code) ? ' (' + e.code + ')' : '') + '. جرّب تاني، ولو اتكرر ابعتلنا الكود ده.'); });
       });
     });
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب القايمة دلوقتي.</p>'; });
