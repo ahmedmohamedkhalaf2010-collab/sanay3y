@@ -263,3 +263,7 @@ input,textarea,select{min-height:46px;border-radius:var(--radius-sm);font-size:1
 .chatform input{flex:1;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:10px 12px;font-family:inherit;font-size:.95rem}
 .chatform input:focus{outline:none;border-color:var(--gold-line)}
 .bubble .cnhint{font-size:.72rem;color:var(--muted);margin-bottom:6px;line-height:1.5;border-bottom:1px dashed var(--line);padding-bottom:5px}
+
+/* شاشة الدخول وشاشة الصفة: سطر بيقول التطبيق ده لمين، وتكلفة كل اختيار */
+.side-note{margin:14px auto 6px;max-width:46ch;text-align:center;font-size:.85rem;color:var(--muted);line-height:1.8}
+.choice-body .cost{margin-top:8px;font-size:.8rem;color:var(--gold)}

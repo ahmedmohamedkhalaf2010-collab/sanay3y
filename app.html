@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="preconnect" href="https://unpkg.com">
-<link rel="stylesheet" href="app.css?v=46">
+<link rel="stylesheet" href="app.css?v=47">
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -37,7 +37,7 @@
     <div class="authbox">
       <div class="card">
         <h1 id="authTitle">ادخل على حسابك</h1>
-        <p style="color:var(--muted);font-size:.92rem">الحساب بيخلّي طلباتك محفوظة، وبيخلي الفني يعرف يوصل لك.</p>
+        <p style="color:var(--muted);font-size:.92rem">التطبيق ده للصنايعية والزبائن. حساب واحد بيفتح لك شغلك لو انت صنايعي، أو طلباتك لو انت زبون.</p>
 
         <button class="btn btn-gold btn-block" type="button" id="btnGoogle">
           <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M44.5 20H24v8.5h11.8C34.7 33.4 30.1 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l6-6C34.5 5.5 29.6 3.5 24 3.5 12.7 3.5 3.5 12.7 3.5 24S12.7 44.5 24 44.5c11.3 0 20.5-8.2 20.5-20.5 0-1.4-.2-2.7-.5-4Z"/></svg>
@@ -61,6 +61,7 @@
           <button type="button" id="authToggle">اعمل حساب جديد</button></p>
         <p class="toggle-line"><button type="button" id="btnForgot">نسيت كلمة السر</button></p>
       </div>
+      <p class="side-note">ده تطبيق الشغل: الصنايعي بيدخل هنا عشان يستلم الطلبات ويقفل حسابه. الزبون بيحجز من الموقع، وحسابه بيفتح هنا عشان يتابع الطلب.</p>
       <p style="text-align:center;font-size:.82rem;color:var(--muted)">
         بندخل بالإيميل أو جوجل. مش بنبعت رسايل دعاية، وبياناتك مش بتتباع.
       </p>
@@ -80,6 +81,7 @@
             <div class="choice-emoji">🏠</div>
             <h3>زبون</h3>
             <p>عندي جهاز عايز يتصلح، وعايز ألاقي فني قريب مني.</p>
+            <p class="cost">تطلب فني وتتابع الطلب. مفيش بيانات زيادة.</p>
           </div>
         </label>
         <label>
@@ -88,6 +90,7 @@
             <div class="choice-emoji">🧰</div>
             <h3>صنايعي</h3>
             <p>بشتغل في التكييف أو الأجهزة، وعايز الطلبات اللي في منطقتي.</p>
+            <p class="cost">مراجعة للحساب، وبياناتك: تخصصك، منطقتك، مسافتك، صورة شخصية، وصورة البطاقة.</p>
           </div>
         </label>
       </div>
@@ -96,6 +99,7 @@
       <button class="btn btn-gold btn-block" type="button" id="btnRoleNext" style="margin-top:16px">كمّل</button>
       <p class="hint" style="text-align:center" id="roleJoinHint" hidden>جاي تسجّل كصنايعي — اختار «صنايعي» وكمّل. حسابك هيفضل قيد المراجعة لحد ما نفعّله.</p>
       <p class="hint" style="text-align:center">الاختيار ده مش بيتغير بعد كده. لو غلطت كلّمنا.</p>
+      <p class="hint" style="text-align:center"><a href="index.html">مش قررت لسه؟ ارجع للموقع</a></p>
     </div>
   </section>
 
@@ -111,6 +115,10 @@
       </div>
       <div class="note warn" id="techPending" hidden>
         <b>حسابك قيد المراجعة.</b> هنراجع بياناتك خلال ٢٤ ساعة من وقت التسجيل. المراجعة مش وعد بالموافقة — لو البيانات ناقصة أو مش واضحة ممكن نرجّعلك.
+        <p style="margin:10px 0 0"><b>اللي محتاجينه منك قبل المراجعة:</b> تخصصك، منطقتك، المسافة اللي بتشتغل فيها، صورة شخصية، وصورة بطاقة الرقم القومي. كل ده في «بياناتي».</p>
+        <div style="margin-top:10px">
+          <button class="btn btn-gold btn-sm" type="button" id="pendingGoProfile">كمّل بياناتك دلوقتي</button>
+        </div>
         <div style="margin-top:12px;border-top:1px solid rgba(255,255,255,.12);padding-top:10px">
           <div id="pendingClock" style="font-size:.9rem">بيتحسب الوقت…</div>
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
@@ -394,7 +402,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="shared.js?v=1"></script>
-<script src="app.js?v=62"></script>
+<script src="app.js?v=63"></script>
 <script src="install.js" defer></script>
 </body>
 </html>

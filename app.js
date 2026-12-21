@@ -151,7 +151,7 @@ function isTechActive(){ return techStatus() === 'active' || (techStatus() === '
 
 /* ======================= ٢) أدوات صغيرة ======================= */
 function normDigits(v){ return String(v || '').replace(/[٠-٩]/g, function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }).replace(/[^\d+]/g, ''); }
-function km(v){ return (Math.round(v * 10) / 10).toString().replace('.', '٫'); }
+function km(v){ return ar((Math.round(v * 10) / 10).toFixed(1).replace('.', '٫')); }
 function toast(msg){
   var t = $('#toast');
   if(!t) return;
@@ -926,7 +926,9 @@ function renderTechShell(){
     var b = $('#techBlocked');
     if(b){ b.hidden = false; b.textContent = 'حسابك موقوف' + (p.blockReason ? ': ' + p.blockReason : '.') + ' كلّمنا على ' + CONFIG.PHONE_LOCAL + '.'; }
   }
-  $('#techHi').textContent = 'أهلاً ' + (p.name || '');
+  /* الاسم الافتراضي مش اسم — لحد ما الفني يكتب اسمه بنقول «أهلاً بيك» */
+  var hiName = (p.name && p.name !== 'صنايعي' && p.name !== 'زبون') ? p.name : '';
+  $('#techHi').textContent = hiName ? ('أهلاً ' + hiName) : 'أهلاً بيك';
   var trades = (p.trades || []).map(function(t){ return TRADE_LABEL[t] || t; }).join('، ');
   $('#techSub').textContent = trades ? ('بتشتغل في: ' + trades) : 'لسه مفيش تخصصات — كمّل بياناتك';
   $('#techRadiusBadge').textContent = p.radiusKm ? (ar(p.radiusKm) + ' كم من ' + (p.zone || 'مكانك')) : 'مفيش مسافة محددة';
@@ -1161,7 +1163,7 @@ function loadFeed(){
   showLockBanner();
   var p = S.profile;
   if(techStatus() === 'pending' && !S.instant){
-    host.innerHTML = '<p class="empty"><span class="big">⏳</span>حسابك قيد المراجعة.<br><small>بنراجع بيانات الصنايعية الجدد قبل ما يوصّلهم شغل. مش محتاج تعمل حاجة — أول ما يتفعّل حسابك الشغل هيظهر هنا.</small></p>';
+    host.innerHTML = '<p class="empty"><span class="big">⏳</span>حسابك قيد المراجعة.<br><small>كمّل بياناتك الأول من «بياناتي» — التخصص، المنطقة، المسافة، صورة شخصية، وصورة البطاقة. أول ما تخلصها بنراجعها، وأول ما يتفعّل حسابك الشغل هيظهر هنا.</small><br><button class="btn btn-gold btn-sm" type="button" id="feedGoProfile">كمّل بياناتك</button></p>';
     $('#feedCount').textContent = '٠';
     return;
   }
@@ -3009,6 +3011,20 @@ function bindStatic(){
   $('#btnForgot').addEventListener('click', forgotPassword);
   $('#btnSignOut').addEventListener('click', signOut);
   $('#btnRoleNext').addEventListener('click', pickRole);
+
+  /* الزرارين اللي بيودّوا على «بياناتي» من شاشة المراجعة */
+  function goProfileTab(){
+    S.tab.technician = 'profile';
+    techTabs();
+    var pane = document.getElementById('paneProfile');
+    if(pane){ pane.scrollIntoView({ block:'start' }); }
+  }
+  var gp = document.getElementById('pendingGoProfile');
+  if(gp){ gp.addEventListener('click', goProfileTab); }
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    if(t && t.id === 'feedGoProfile'){ goProfileTab(); }
+  });
 
   $$('#vTech .tabs button').forEach(function(b){
     b.addEventListener('click', function(){
