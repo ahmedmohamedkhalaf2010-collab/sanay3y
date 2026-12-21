@@ -1105,7 +1105,9 @@ function jobCardTech(job, opts){
       contact += '<div><dt>اتصل بالزبون</dt><dd><a class="btn btn-gold btn-sm" href="tel:' + esc(d.customerPhone) + '">اتصل بالزبون · ' + esc(d.customerPhone) + '</a></dd></div>';
       if(d.address){ contact += '<div><dt>العنوان</dt><dd>' + esc(d.address) + '</dd></div>'; }
     } else {
-      contact += '<div><dt>رقم الزبون</dt><dd>بيتفتح بعد ما يتفق السعر. كلّم الزبون من «الرسايل».</dd></div>';
+      /* جملة واحدة متناقضة كانت بتقول «الرقم بيتفتح بعد الاتفاق» و«كلّمه من الرسايل»
+         في نفس السطر. الاتنين صح: الرقم لسه مقفول، والرسايل مفتوحة — فبنقول كده بوضوح. */
+      contact += '<div><dt>رقم الزبون</dt><dd>الرقم بيتفتح بعد ما يتفق السعر. لحد ساعتها كلّم الزبون من «الرسايل» — الرسايل مفتوحة من الأول.</dd></div>';
       var near = (dist !== null ? (esc(d.area || d.zone || 'المنطقة مش متحددة') + ' · ' + km(dist) + ' كم منك') : esc(d.area || d.zone || '—'));
       contact += '<div><dt>المنطقة</dt><dd>' + near + '</dd></div>';
     }
