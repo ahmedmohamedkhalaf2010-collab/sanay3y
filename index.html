@@ -2174,6 +2174,11 @@ $$('#quickChips .chip').forEach(function(chip){
 $('#area').addEventListener('change', function(e){
   state.area = e.target.value;
   err(flowErr, '');
+  /* البانر القديم ميتفضلش بيقول «الخدمة متاحة» والاختيار بقى منطقة تانية */
+  if(state.area === 'منطقة تانية في مصر'){
+    var cb = document.getElementById('coverBox');
+    if(cb){ cb.hidden = true; cb.innerHTML = ''; }
+  }
   saveDraft();
   var z = zoneByName(state.area);
   if(!z) return;
@@ -3180,7 +3185,7 @@ $('#rateSend').addEventListener('click', function(){
           phone: '',
           order: orderId,
           svc: j.service || '',
-          jobId: orderId,
+          jobId: snap.id,
           technicianUid: j.technicianUid || '',
           technicianName: j.technicianName || '',
           customerUid: fb.auth.currentUser.uid,

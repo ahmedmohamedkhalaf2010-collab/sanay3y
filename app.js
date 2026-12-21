@@ -1573,6 +1573,7 @@ function loadMine(){
           })
           .catch(function(){ return r; });
       })).then(function(full){
+        S.mineRows = full;
         host.innerHTML = full.map(function(r){ return jobCardTech(r, { accepted:true }); }).join('');
         bindJobActions(host);
         syncTechLive(full);
@@ -1729,7 +1730,7 @@ function bindJobActions(scope){
         onTheWay: true,
         onTheWayAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }).then(function(){ toast('اتسجل إنك في الطريق — الزبون مش هيلغي مجاناً من هنا'); loadMine(); })
+      }).then(function(){ toast('اتسجل إنك في الطريق — الزبون مش هيلغي مجاناً من هنا'); repaintJob(id, { onTheWay:true }, 'tech'); loadMine(); })
         .catch(function(){ busy(b, false); toast('ما اتحفظش.'); });
     });
   });
@@ -1742,7 +1743,7 @@ function bindJobActions(scope){
   $$('[data-start]', scope).forEach(function(b){
     b.addEventListener('click', function(){
       busy(b, true, '…');
-      startJob(b.getAttribute('data-start')).then(function(){ toast('تمام، الشغل بدأ'); loadMine(); })
+      startJob(b.getAttribute('data-start')).then(function(){ toast('تمام، الشغل بدأ'); repaintJob(b.getAttribute('data-start'), { status:'in_progress' }, 'tech'); loadMine(); })
         .catch(function(){ busy(b, false); toast('ما كملش.'); });
     });
   });
@@ -1774,7 +1775,7 @@ function bindJobActions(scope){
   $$('[data-approve]', scope).forEach(function(b){
     b.addEventListener('click', function(){
       busy(b, true, '…');
-      approvePrice(b.getAttribute('data-approve')).then(function(){ toast('وافقت على السعر'); loadCustJobs(); })
+      approvePrice(b.getAttribute('data-approve')).then(function(){ toast('وافقت على السعر'); repaintJob(b.getAttribute('data-approve'), { status:'approved' }, 'cust'); loadCustJobs(); })
         .catch(function(){ busy(b, false); toast('ما كملش.'); });
     });
   });
@@ -1847,6 +1848,7 @@ function bindJobActions(scope){
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }).then(function(){
         toast('اتسجل المقدّم ' + money(amt) + ' — الفني هيبدأ');
+        repaintJob(id, { advancePaid: amt }, 'cust');
         loadCustJobs();
       }).catch(function(){ busy(b, false); toast('ما اتحفظش. جرّب تاني.'); });
     });
@@ -2442,6 +2444,23 @@ function fillCustForm(){
     errBox($('#cErr'), '');
   });
   if(start){ $('#cPinOut').textContent = 'أقرب منطقة: ' + (p.zone || nearestZone(start).zone.name); }
+}
+
+/* إعادة رسم كارت واحد بعد ما الزبون أو الفني يضغط: الحالة بتتغيّر على الشاشة
+   في نفس اللحظة، مش بعد ما يجي التحديث من السيرفر */
+function repaintJob(id, patch, side){
+  var list = side === 'tech' ? S.mineRows : S.custRows;
+  var row = (list || []).filter(function(r){ return r.id === id; })[0];
+  if(!row) return;
+  for(var k in patch){ if(Object.prototype.hasOwnProperty.call(patch, k)){ row.d[k] = patch[k]; } }
+  var card = document.querySelector('article.job[data-job="' + id + '"]');
+  if(!card || !card.parentNode) return;
+  var wrap = document.createElement('div');
+  wrap.innerHTML = (side === 'tech') ? jobCardTech(row, { accepted:true }) : jobCardCust(row);
+  var fresh = wrap.firstElementChild;
+  if(!fresh) return;
+  card.parentNode.replaceChild(fresh, card);
+  bindJobActions(fresh);
 }
 
 function jobCardCust(job){
