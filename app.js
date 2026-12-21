@@ -966,7 +966,6 @@ function renderTechShell(){
   $('#techHi').textContent = hiName(p) ? ('أهلاً ' + hiName(p)) : 'أهلاً بيك';
   var trades = (p.trades || []).map(function(t){ return TRADE_LABEL[t] || t; }).join('، ');
   $('#techSub').textContent = trades ? ('بتشتغل في: ' + trades) : 'لسه مفيش تخصصات — كمّل بياناتك';
-  paintPenaltyLine();
   $('#techRadiusBadge').textContent = p.radiusKm ? (ar(p.radiusKm) + ' كم من ' + (p.zone || 'مكانك')) : 'مفيش مسافة محددة';
   techTabs();
 }
@@ -1164,8 +1163,7 @@ function jobCardTech(job, opts){
       ? '<button class="btn btn-ghost btn-sm" type="button" data-extra-add="' + job.id + '">أضف قطعة</button>' : '';
     var qUsed = Number(d.quoteCount) || 0;
     if(st === 'accepted'){
-      step = '<button class="btn btn-gold btn-sm" type="button" data-inspected="' + job.id + '">كشفت وحددت المشكلة</button>'
-           + '<button class="btn btn-ghost btn-sm" type="button" data-tech-cancel="' + job.id + '">ألغِ الطلب</button>';
+      step = '<button class="btn btn-gold btn-sm" type="button" data-inspected="' + job.id + '">كشفت وحددت المشكلة</button>';
     }
     else if(st === 'inspected'){
       step = qUsed >= 3
@@ -1714,28 +1712,6 @@ function markDone(btn, id){
   });
 }
 
-/* سطر الغرامة: اللي عليه فلوس بيشوفها على حسابه هو، من غير ما يدور عليها */
-function paintPenaltyLine(){
-  var host = document.getElementById('penaltyLine');
-  if(!host || !S.profile) return;
-  var due = Number(S.profile.penaltyDue) || 0;
-  var until = S.profile.cancelBlockUntil;
-  var blockMs = 0;
-  try{ blockMs = until && until.toDate ? until.toDate().getTime() - Date.now() : 0; }catch(e){}
-  var parts = [];
-  if(due > 0){ parts.push('عليك ' + money(due) + ' غرامات إلغاء' + ((Number(S.profile.penaltyCount) || 0) > 1 ? ' (' + ar(S.profile.penaltyCount) + ' مرات)' : '') + '.'); }
-  if(blockMs > 0){ parts.push('مش هتقدر تطلب صيانة تاني قبل ' + whenText(until.toDate()) + ' بسبب إلغاء سابق.'); }
-  if(!parts.length){ host.hidden = true; host.textContent = ''; return; }
-  host.hidden = false;
-  host.textContent = parts.join(' ');
-}
-function whenText(dt){
-  try{
-    var d = dt.getDate(), m = dt.getMonth() + 1, h = dt.getHours(), mi = dt.getMinutes();
-    return ar(d) + '/' + ar(m) + ' الساعة ' + ar(h) + ':' + (mi < 10 ? '٠' : '') + ar(mi);
-  }catch(e){ return ''; }
-}
-
 function bindJobActions(scope){
   $$('[data-chat]', scope).forEach(function(b){
     b.addEventListener('click', function(){ openChat(b.getAttribute('data-chat')); });
@@ -1796,31 +1772,6 @@ function bindJobActions(scope){
   });
   $$('[data-price-complaint]', scope).forEach(function(b){
     b.addEventListener('click', function(){ priceComplaint(b.getAttribute('data-price-complaint'), null, null); });
-  });
-  $$('[data-tech-cancel]', scope).forEach(function(b){
-    b.addEventListener('click', async function(){
-      var id = b.getAttribute('data-tech-cancel');
-      var feeT = cfgNum('techCancelFee', 50);
-      var why = await askText('تلغي الطلب؟',
-        'لو أكدت الإلغاء، بيتحسب عليك ' + money(feeT) + ' بتتخصم من حسابك، والطلب بيرجع للزبون يدور على فني تاني. '
-        + 'الإلغاء بيتسجل في حسابك ومش بيتشال.', 'سبب الإلغاء (إجباري)');
-      if(why === null) return;
-      why = String(why).trim();
-      if(!/[A-Za-z\u0600-\u06FF]/.test(why) || why.length < 5){ toast('اكتب سبب الإلغاء.'); return; }
-      busy(b, true, 'بنلغي…');
-      var ts = firebase.firestore.FieldValue.serverTimestamp();
-      fb.db.collection('jobs').doc(id).update({
-        status: 'cancelled', cancelReason: why, cancelledBy: 'technician', cancelPenalty: feeT,
-        cancelledAt: ts, poolKeys: [], updatedAt: ts
-      }).then(function(){
-        return fb.db.collection('users').doc(S.user.uid).update({
-          penaltyDue: firebase.firestore.FieldValue.increment(feeT),
-          penaltyCount: firebase.firestore.FieldValue.increment(1),
-          penaltyLastAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-      }).then(function(){ toast('الطلب اتلغى واتحسبت عليك ' + money(feeT)); loadMine(); })
-        .catch(function(){ busy(b, false); toast('الإلغاء ما كملش.'); });
-    });
   });
   $$('[data-inspected]', scope).forEach(function(b){
     b.addEventListener('click', function(){
@@ -2817,12 +2768,7 @@ function loadCustJobs(){
       $$('[data-cancel]', host).forEach(function(b){
         b.addEventListener('click', async function(){
           var id = b.getAttribute('data-cancel');
-          var feeC = cfgNum('custCancelFee', 20);
-          var blockH = cfgNum('custCancelBlockHours', 24);
-          /* الغرامة والمهلة بتتقال قبل زرار التأكيد، مش بعديه */
-          var why = await askText('تلغي الطلب؟',
-            'الإلغاء مش مجاني: بيتحسب عليك ' + money(feeC) + '، ومش هتقدر تطلب صيانة تاني لمدة ' + ar(blockH) + ' ساعة من دلوقتي. '
-            + 'لو فني قبل الطلب، كلّمه الأول — يمكن المشكلة تتحل من غير إلغاء.', 'سبب الإلغاء');
+          var why = await askText('تلغي الطلب؟', 'لو فني قبل الطلب، كلّمه الأول. اكتب سبب الإلغاء.', 'سبب الإلغاء');
           if(why === null) return;
           why = String(why).trim();
           if(!/[A-Za-z\u0600-\u06FF]/.test(why)){ why = 'إلغاء من الزبون'; }
@@ -2830,18 +2776,9 @@ function loadCustJobs(){
           fb.db.collection('jobs').doc(id).update({
             status: 'cancelled',
             cancelReason: why,
-            cancelledBy: 'customer',
-            cancelPenalty: feeC,
             cancelledAt: firebase.firestore.FieldValue.serverTimestamp(),
             poolKeys: [],
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          }).then(function(){
-            return fb.db.collection('users').doc(S.user.uid).update({
-              penaltyDue: firebase.firestore.FieldValue.increment(feeC),
-              penaltyCount: firebase.firestore.FieldValue.increment(1),
-              penaltyLastAt: firebase.firestore.FieldValue.serverTimestamp(),
-              cancelBlockUntil: new Date(Date.now() + blockH * 3600 * 1000)
-            });
           }).then(function(){
             return releaseSlotLock(custRow(id));
           }).then(function(){

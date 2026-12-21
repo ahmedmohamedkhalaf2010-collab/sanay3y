@@ -205,7 +205,6 @@ service cloud.firestore {
 
       allow create: if isCustomer()
         && !cancelFeeOwed()
-        && (!('cancelBlockUntil' in myData()) || myData().cancelBlockUntil < request.time)
         && !disputeOwed()
         && request.resource.data.customerUid == me()
         && request.resource.data.status == 'open'
@@ -250,7 +249,6 @@ service cloud.firestore {
          الفني لازم يكون فني نشط، وتخصصه يطابق الطلب، وقفله هو اللي بيتكتب. */
       allow create: if isCustomer()
         && !cancelFeeOwed()
-        && (!('cancelBlockUntil' in myData()) || myData().cancelBlockUntil < request.time)
         && !disputeOwed()
         && request.resource.data.customerUid == me()
         && request.resource.data.status == 'accepted'
@@ -300,13 +298,6 @@ service cloud.firestore {
             && request.resource.data.status == 'agreed'
             && request.resource.data.price == resource.data.price
             && request.resource.data.finalApprovedBy == me())
-        /* الفني بيلغي طلب قبل الكشف — الغرامة ٥٠ جنيه بتتسجل عليه */
-        || (resource.data.get('technicianUid', '') == me()
-            && resource.data.status == 'accepted'
-            && request.resource.data.status == 'cancelled'
-            && request.resource.data.cancelledBy == 'technician'
-            && request.resource.data.cancelPenalty == cfgNum('techCancelFee', 50)
-            && isTech())
         || (resource.data.get('technicianUid', '') == me()
             && resource.data.status == 'agreed'
             && request.resource.data.status == 'parts'
@@ -409,8 +400,6 @@ service cloud.firestore {
             && request.resource.data.status == 'cancelled'
             && request.resource.data.customerUid == resource.data.customerUid
             && request.resource.data.problem == resource.data.problem
-            && request.resource.data.cancelledBy == 'customer'
-            && request.resource.data.cancelPenalty == cfgNum('custCancelFee', 20)
             && request.resource.data.poolKeys.size() == 0)
         /* إضافة مبلغ زيادة: الزبون بس اللي يوافق، وبتتسجل كسطر لوحده */
         || (signedIn() && resource.data.customerUid == me()
