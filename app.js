@@ -1089,6 +1089,17 @@ function fillTechForm(){
 /* ---------- الطلبات المتاحة للصنايعي ---------- */
 function jobTradeLabel(t){ return TRADE_LABEL[t] || 'حاجة تانية'; }
 
+/* سطر المنطقة: اسم المنطقة مرة واحدة، وبعدها الحي لو مختلف، وبعدها المسافة.
+   قبل كده كان ممكن يطلع «التجمع الثالث — التجمع الثالث» في سطر، وسطر تاني تحته. */
+function zoneLine(d, dist){
+  var zone = clean(d.zone || '');
+  var area = clean(d.area || '');
+  var out = zone || area || '—';
+  if(zone && area && area !== zone && area.indexOf(zone) !== 0){ out += ' — ' + area; }
+  if(typeof dist === 'number' && isFinite(dist)){ out += ' · ' + km(dist) + ' كم منك'; }
+  return esc(out);
+}
+
 function jobCardTech(job, opts){
   opts = opts || {};
   var d = job.d;
@@ -1108,8 +1119,8 @@ function jobCardTech(job, opts){
       /* جملة واحدة متناقضة كانت بتقول «الرقم بيتفتح بعد الاتفاق» و«كلّمه من الرسايل»
          في نفس السطر. الاتنين صح: الرقم لسه مقفول، والرسايل مفتوحة — فبنقول كده بوضوح. */
       contact += '<div><dt>رقم الزبون</dt><dd>الرقم بيتفتح بعد ما يتفق السعر. لحد ساعتها كلّم الزبون من «الرسايل» — الرسايل مفتوحة من الأول.</dd></div>';
-      var near = (dist !== null ? (esc(d.area || d.zone || 'المنطقة مش متحددة') + ' · ' + km(dist) + ' كم منك') : esc(d.area || d.zone || '—'));
-      contact += '<div><dt>المنطقة</dt><dd>' + near + '</dd></div>';
+      /* المنطقة بتتكتب مرة واحدة في الكارت تحت — مش تاني هنا.
+         اللي ناقص كان المسافة، فبنحطها في نفس السطر الأصلي. */
     }
   }
   var actions = '';
@@ -1158,7 +1169,7 @@ function jobCardTech(job, opts){
     '</header>' +
     '<dl>' +
       '<div><dt>المشكلة</dt><dd>' + esc(d.problem || '—') + '</dd></div>' +
-      '<div><dt>المنطقة</dt><dd>' + esc(d.zone || '—') + (d.area ? ' — ' + esc(d.area) : '') + '</dd></div>' +
+      '<div><dt>المنطقة</dt><dd>' + zoneLine(d, opts.accepted ? dist : null) + '</dd></div>' +
       '<div><dt>الوقت</dt><dd>' + esc(d.when || '—') + '</dd></div>' +
       (d.price ? '<div><dt>السعر</dt><dd>' + money(d.price) + '</dd></div>' : '') +
       (d.finalAmount ? '<div><dt>المبلغ النهائي</dt><dd>' + money(d.finalAmount) + '</dd></div>' : '') +
