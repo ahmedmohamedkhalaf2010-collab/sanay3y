@@ -3257,10 +3257,15 @@ $('#okAgain').addEventListener('click', function(){
   show(bookOk, false);
   show(flowWrap, true);
   setBusy(flowSubmit, false);
-  state = { svc:'', problem:'', area:'', addr:'', when:'', payment:'', name:'', phone:'',
+  state = { svc:'', trade:'', appliance:'', problem:'', area:'', addr:'', when:'', payment:'', name:'', phone:'',
             lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, photos:[], videos:[],
             date:'', period:'', tech:null, pickUid:'', offerPrice:0 };
-  $$('input[name="svc"], input[name="when"], input[name="pay"]').forEach(function(i){ i.checked = false; });
+  /* لازم نوع الشغل والجهاز يتفكّوا كمان: الكارت بيفضل مضوّي وهو مش مختار،
+     فـ«التالي» بيقول اختار نوع الشغل وإنت شايفه مختار بالفعل */
+  $$('input[name="svc"], input[name="trade"], input[name="appliance"], input[name="when"], input[name="pay"]').forEach(function(i){ i.checked = false; });
+  problemTyped = false;
+  renderProblemChips('');
+  show($('#applianceBox'), false);
   problemEl.value = ''; $('#addr').value = ''; $('#area').value = '';
   $('#cname').value = ''; $('#cphone').value = '';
   state.photos = []; state.videos = [];
