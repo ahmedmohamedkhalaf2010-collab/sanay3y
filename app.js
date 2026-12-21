@@ -1174,9 +1174,13 @@ function jobCardTech(job, opts){
       '<button class="btn btn-ghost" type="button" data-dismiss="' + job.id + '">متاح لي بعدين</button>' +
       '</div>';
   }
+  /* شارة الحالة لازم تقول نفس اللي بيقوله زرار الخطوة:
+     لو المقدّم هو اللي بيقفل «ابدأ الشغل»، الشارة متقولش «ابدأ» قبله */
+  var badgeLabel = TECH_STATUS_LABEL[d.status] || STATUS_LABEL[d.status] || d.status || '';
+  if(opts.accepted && d.status === 'approved' && !(Number(d.advancePaid) > 0)){ badgeLabel = 'الزبون وافق — مستني المقدّم'; }
   return '<article class="job' + (opts.accepted ? ' is-mine' : '') + '" data-job="' + esc(job.id) + '">' +
     '<header><b>' + esc(d.service || 'صيانة') + '</b>' +
-      '<span class="badge ' + esc(d.status || 'open') + '">' + esc(TECH_STATUS_LABEL[d.status] || STATUS_LABEL[d.status] || d.status || '') + '</span>' +
+      '<span class="badge ' + esc(d.status || 'open') + '">' + esc(badgeLabel) + '</span>' +
       (dist != null ? '<span class="meta">' + km(dist) + ' كم منك</span>' : '') +
     '</header>' +
     '<dl>' +
@@ -1553,8 +1557,10 @@ function loadRequests(){
 function loadMine(){
   var host = $('#mineList');
   host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
-  fb.db.collection('jobs').where('technicianUid', '==', S.user.uid).limit(50).get()
-    .then(function(snap){
+  /* تحديث حيّ على «شغلي» كمان: الفني الواقف مستني المقدّم مش هيعمل ريفريش،
+     فلازم نفس المستند اللي بيتغيّر يوصل للكارت المفتوح */
+  if(S.live.mine){ try{ S.live.mine(); }catch(e){} }
+  S.live.mine = fb.db.collection('jobs').where('technicianUid', '==', S.user.uid).limit(50).onSnapshot(function(snap){
       var rows = [];
       snap.forEach(function(doc){ rows.push({ id: doc.id, d: doc.data() }); });
       rows.sort(function(a, b){
@@ -1584,9 +1590,8 @@ function loadMine(){
         bindJobActions(host);
         syncTechLive(full);
       });
-    })
-    .catch(function(e){
-      host.innerHTML = '<p class="empty">مش قادرين نجيب شغلك دلوقتي' + (e && e.code ? ' (' + esc(e.code) + ')' : '') + ').</p>';
+    }, function(e){
+      host.innerHTML = '<p class="empty">مش قادرين نتابع شغلك دلوقتي' + (e && e.code ? ' (' + esc(e.code) + ')' : '') + ').</p>';
     });
 }
 
