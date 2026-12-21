@@ -3033,13 +3033,22 @@ function loadTechs(){
   });
 }
 
+/* كل تخصصات الفني مش أول واحد بس — الزبون لازم يشوف إنه بيشتغل في التنين */
+function techTradesText(t){
+  var ids = (t.trades && t.trades.length) ? t.trades.slice()
+          : ((t.appliances && t.appliances.length) ? ['appliances'] : []);
+  var labels = ids.map(function(id){ return TRADE_LABEL[id] || TECH_TRADE_LABEL[id] || ''; })
+                  .filter(function(v){ return !!v; });
+  return labels.length ? labels.join('، ') : 'صنايعي';
+}
+
 function techRow(r){
   var t = r.t;
   var rate = t.ratingCount
     ? ('★ ' + ar((t.ratingSum / t.ratingCount).toFixed(1)) + ' · ' + ar(t.ratingCount) + ' تقييم')
     : 'جديد';
   var phone = normPhone(t.phone || '');
-  var lbl = TECH_TRADE_LABEL[(t.trades || [])[0]] || 'صنايعي';
+  var lbl = techTradesText(t);
   /* المسافة تقريبية بالخمسة كيلومترات — مش رقم دقيق يتقاس منه مكان بيته */
   var dist = r.dist ? (r.dist < 5 ? 'قريب منك' : ('على بعد حوالي ' + ar(Math.round(r.dist / 5) * 5) + ' كم')) : '';
   /* منطقة الفني بس — مكانه التقريبي، من غير دبوس ولا عنوان */

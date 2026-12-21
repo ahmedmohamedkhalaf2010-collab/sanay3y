@@ -57,7 +57,8 @@ var ZONES = [
   { name: 'بيت الوطن',            lat: 30.0300, lng: 31.5600 }
 ];
 
-/* التخصصات — دي اللي الفني بيختار منها */
+/* التخصصات — دي اللي الفني بيختار منها. الفني بيقدر يختار لحد ٣، وواحد على الأقل */
+var MAX_TRADES = 3;
 var TRADES = [
   { id: 'electrician', label: 'كهربائي' },
   { id: 'carpenter',   label: 'نجار' },
@@ -383,6 +384,17 @@ function loadProfile(uid){
   });
 }
 
+/* عدّاد الاختيار: بيقول للفني هو مختار كام من كام قبل ما يحفظ */
+function paintTradeCount(){
+  var el = document.getElementById('tradeCount');
+  if(!el) return;
+  var n = $$('#tradeChips input:checked').length;
+  el.textContent = n
+    ? ('مختار ' + ar(n) + ' من ' + ar(MAX_TRADES) + ' أنواع')
+    : ('اختار من نوع لـ ' + ar(MAX_TRADES) + ' أنواع — لسه مفيش حاجة مختارة');
+  el.classList.toggle('is-over', n > MAX_TRADES);
+}
+
 /* حفظ بيانات الصنايعي */
 function saveTech(){
   var name = clean($('#tName').value);
@@ -400,6 +412,7 @@ function saveTech(){
   if(phone.length < 10){ errBox(box, 'اكتب رقم موبايل صح.'); $('#tPhone').focus(); return; }
   if(chatPhoneIn(name) || chatPhoneIn(area)){ errBox(box, 'الأرقام وبيانات التواصل مش بتتكتب في الاسم أو العنوان. رقمك ليه خانته، والاتفاق على صنايعي.'); return; }
   if(!trades.length){ errBox(box, 'اختار نوع شغل واحد على الأقل.'); return; }
+  if(trades.length > MAX_TRADES){ errBox(box, 'تقدر تختار ' + ar(MAX_TRADES) + ' أنواع شغل بالكتير.'); return; }
   if(!Object.keys(avail).length){ errBox(box, 'اختار موعد واحد على الأقل من المواعيد اللي بتشتغل فيها.'); return; }
   if(!pin){ errBox(box, 'حدد مكانك على الخريطة — المسافة بتتحسب منه.'); return; }
 
@@ -1038,9 +1051,15 @@ function fillTechForm(){
     $$('#tradeChips input').forEach(function(i){
       i.addEventListener('change', function(){
         errBox($('#tErr'), '');
+        /* السقف ٣: الاختيار الرابع بيترفض واللي دُس عليه بيرجع من غير ما يتحدد */
+        if(i.checked && $$('#tradeChips input:checked').length > MAX_TRADES){
+          i.checked = false;
+          errBox($('#tErr'), 'تقدر تختار ' + ar(MAX_TRADES) + ' أنواع شغل بالكتير. شيل واحد قبل ما تختار التاني.');
+        }
         var box2 = $('#applianceBox2');
         var on = $$('#tradeChips input:checked').some(function(x){ return x.value === 'appliances'; });
         if(box2){ box2.hidden = !on; }
+        paintTradeCount();
       });
     });
   }
@@ -1070,6 +1089,7 @@ function fillTechForm(){
 
   var have = p.trades || [];
   $$('#tradeChips input').forEach(function(i){ i.checked = have.indexOf(i.value) >= 0; });
+  paintTradeCount();
   var haveApp = p.appliances || [];
   $$('#appChips input').forEach(function(i){ i.checked = haveApp.indexOf(i.value) >= 0; });
   var ab2 = $('#applianceBox2');
