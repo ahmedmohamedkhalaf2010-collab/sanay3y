@@ -1048,13 +1048,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
                 <div class="fstep" data-step="2">
                   <label class="flabel" for="problem">اكتب المشكلة في سطرين</label>
                   <textarea id="problem" rows="4" maxlength="500" placeholder="مثال: التكييف شغال بس مش بيبرّد، وصوته عالي من ساعة ما نضفناه."></textarea>
-                  <div class="chips" id="quickChips">
-                    <button class="chip" type="button" data-add="مش بيدور خالص">مش بيدور خالص</button>
-                    <button class="chip" type="button" data-add="مش بيبرّد">مش بيبرّد</button>
-                    <button class="chip" type="button" data-add="بيسرّب مياه">بيسرّب مياه</button>
-                    <button class="chip" type="button" data-add="صوته عالي">صوته عالي</button>
-                    <button class="chip" type="button" data-add="بيفصل لوحده">بيفصل لوحده</button>
-                  </div>
+                  <div class="chips" id="quickChips"></div>
 
                   <div class="upl">
                     <p class="flabel">صوّر المشكلة <span class="opt">(اختياري، بس بتفرق كتير)</span></p>
@@ -1668,6 +1662,28 @@ var TRADE_LABEL = {
   appliances: 'فني جميع الأجهزة الكهربائية بالمنزل',
   metal: 'المويتال'
 };
+/* أمثلة المشكلة لكل صنايعي بكلامه هو — مش لستة واحدة لكل التخصصات.
+   الأربعة لستة قصيرة عشان تتقرا وتتدوس بصباع واحد على الموبايل. */
+var PROBLEM_CHIPS = {
+  electrician: ['الزرار بيكهرب', 'حصل قفلة', 'النور بيقطع', 'فيشة سايبة', 'اللمبة بتنوّر وتطفي'],
+  carpenter:   ['الباب مش قافل', 'الدولاب مخلوع', 'الشيش بيزنق', 'المفصلة اتكسرت', 'الدرج مش بيدخل'],
+  plumber:     ['ماسورة مكسورة', 'المجاري بتخرج ميه', 'الحنفية بتنقط', 'السيفون بينزل ميه', 'الحوض بيسد'],
+  painter:     ['الدهان بيقشر', 'في رطوبة في الحيطة', 'اللون مش متساوي', 'الحيطة فيها شروخ', 'المعجون مش ناعم'],
+  appliances:  ['مش بيبرد', 'صوته عالي', 'بيسرّب مياه', 'مش بيدور خالص', 'بيفصل لوحده'],
+  metal:       ['الشباك مش بيقفل', 'المطبخ فيه جزء مخلوع', 'الكالون بيلفش', 'الشيشة بتزيق', 'القطعة محتاجة تتغير']
+};
+function problemChipsFor(trade){
+  return PROBLEM_CHIPS[trade] || PROBLEM_CHIPS.appliances;
+}
+/* بنرسم الشرائح على حسب التخصص المختار — وبنرسمها من الأول كل ما الاختيار يتغير */
+function renderProblemChips(trade){
+  var host = document.getElementById('quickChips');
+  if(!host) return;
+  host.innerHTML = problemChipsFor(trade).map(function(t){
+    return '<button class="chip" type="button" data-add="' + esc(t) + '">' + esc(t) + '</button>';
+  }).join('');
+}
+
 var ALL_APPLIANCES = ['ac','fridge','washer','screen','heater','oven','microwave','freezer','dishwasher'];
 var APPLIANCE_LABEL = {
   ac: 'تكييف', fridge: 'تلاجة', washer: 'غسالة', screen: 'شاشة',
@@ -2169,6 +2185,7 @@ $$('input[name="trade"]').forEach(function(input){
   input.addEventListener('change', function(){
     state.trade = input.value;
     state.svc = TRADE_LABEL[state.trade] || '';
+    renderProblemChips(state.trade);
     if(!problemTyped){ state.problem = ''; var pe = document.getElementById('problem'); if(pe){ pe.value = ''; } }
     if(state.trade !== 'appliances'){ state.appliance = ''; }
     var box = $('#applianceBox');
@@ -2191,16 +2208,18 @@ $$('input[name="appliance"]').forEach(function(input){
 var problemEl = $('#problem');
 var problemTyped = false;
 problemEl.addEventListener('input', function(){ problemTyped = true; state.problem = problemEl.value; saveDraft(); });
-$$('#quickChips .chip').forEach(function(chip){
-  chip.addEventListener('click', function(){
-    var add = chip.getAttribute('data-add');
-    var cur = problemEl.value.trim();
-    problemEl.value = cur ? cur.replace(/[.،]?$/, '') + '، ' + add : add;
-    state.problem = problemEl.value;
-    problemEl.focus();
-    saveDraft();
-  });
+/* الشرائح بتترسم من جديد مع كل تخصص، فالمستمع واحد على الأب مش على كل شريحة */
+$('#quickChips').addEventListener('click', function(e){
+  var chip = e.target.closest ? e.target.closest('.chip') : null;
+  if(!chip) return;
+  var add = chip.getAttribute('data-add');
+  var cur = problemEl.value.trim();
+  problemEl.value = cur ? cur.replace(/[.،]?$/, '') + '، ' + add : add;
+  state.problem = problemEl.value;
+  problemEl.focus();
+  saveDraft();
 });
+renderProblemChips(state.trade);
 
 /* المنطقة والعنوان */
 $('#area').addEventListener('change', function(e){
@@ -4291,6 +4310,7 @@ function applyDraft(d){
 
   state.svc = d.svc || '';
   state.trade = d.trade || '';
+  renderProblemChips(state.trade);
   state.appliance = d.appliance || '';
   state.problem = d.problem || '';
   state.area = d.area || '';
