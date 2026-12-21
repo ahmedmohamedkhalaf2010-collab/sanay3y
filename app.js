@@ -381,7 +381,8 @@ function submitEmailAuth(e){
 
 function forgotPassword(){
   var email = clean($('#authEmail').value);
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ errBox($('#authErr'), 'اكتب إيميلك الأول عشان نبعت اللينك.'); $('#authEmail').focus(); return; }
+  if(!email){ errBox($('#authErr'), 'اكتب إيميلك الأول عشان نبعت اللينك.'); $('#authEmail').focus(); return; }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ errBox($('#authErr'), 'الإيميل مش مكتوب صح — اكتبه زي example@gmail.com.'); $('#authEmail').focus(); return; }
   ensureFirebase().then(function(){ return fb.auth.sendPasswordResetEmail(email); })
     .then(function(){ errBox($('#authErr'), ''); toast('بعتنا لينك تغيير كلمة السر على ' + email); })
     .catch(function(e){ errBox($('#authErr'), authMessage((e && e.code) || '', false)); });
