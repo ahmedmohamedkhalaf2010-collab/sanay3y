@@ -494,7 +494,7 @@ service cloud.firestore {
       /* الفني بيكتب بياناته هو بس، وبالحقول دي بس */
       allow write: if signedIn() && me() == uid
         && myData().role == 'technician'
-        && request.resource.data.keys().hasOnly(['name','trades','lat','lng','radiusKm','zone','avail',
+        && request.resource.data.keys().hasOnly(['name','trades','appliances','lat','lng','radiusKm','zone','avail',
              'phone','phoneKey','status','ratingSum','ratingCount','locked','updatedAt',
              'photo','idPhoto','idPhotoPath','faceVerified'])
         && request.resource.data.name is string
