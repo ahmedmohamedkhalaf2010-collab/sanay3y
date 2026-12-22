@@ -326,7 +326,7 @@ service cloud.firestore {
            الفرع ده الأول عن قصد: كل فرع بينادي isTech() بيقرا مستندات،
            وفايربيز بيسمح بعدد قراءات محدود في الطلب الواحد — فالفرع اللي
            بيوصل متأخر بيترفض من غير ما يقول ليه. */
-        (resource.data.get('technicianUid', '') == me()
+        || (resource.data.get('technicianUid', '') == me()
             && resource.data.status in ['approved','in_progress']
             && request.resource.data.status == 'done'
             && request.resource.data.finalAmount is number
