@@ -2650,7 +2650,7 @@ function jobCardCust(job){
   } else if(st === 'final'){
     actions = '<p class="note warn pricewarn">ده السعر النهائي بعد الكشف. لو وافقت عليه، رقمك بيتفتح للفني والشغل يبدأ على المبلغ ده.</p>' +
       '<div class="actions">' +
-      '<button class="btn btn-green btn-sm" type="button" data-final-ok="' + job.id + '">موافق على السعر النهائي ' + money(d.finalAmount || 0) + '</button>' +
+      '<button class="btn btn-green btn-sm" type="button" data-final-ok="' + job.id + '">موافق على السعر النهائي ' + money(d.price || 0) + '</button>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-price-complaint="' + job.id + '">شكوى عن السعر</button></div>';
   } else if(st === 'quoted'){
     var firstQ = Number(d.firstQuote) || 0;
