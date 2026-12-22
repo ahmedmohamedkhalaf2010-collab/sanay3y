@@ -306,11 +306,9 @@ function applyJoinTechFraming(){
   if(sub){ sub.textContent = 'حساب الشغل: اسمك، حرفتك، ومنطقتك. بعد التسجيل بنراجع بياناتك ونفعّلك، وبعدها توصلك الطلبات.'; }
   var note = document.getElementById('authJoinNote');
   if(note){ note.hidden = false; }
+  /* الخطوات مكتوبة فوق في الملاحظة، فمش بنكرّرها تحت */
   var next = document.getElementById('authNextStep');
-  if(next){
-    next.textContent = 'بعد ما تعمل الحساب: اختار «صنايعي»، وكمّل حرفتك ومنطقتك وصورة وشك وصورة البطاقة.';
-    next.hidden = false;
-  }
+  if(next){ next.hidden = true; }
 }
 
 /* ======================= ٥) الدخول ======================= */
