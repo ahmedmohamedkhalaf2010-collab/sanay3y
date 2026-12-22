@@ -291,6 +291,26 @@ function preselectJoinRole(){
   if(radio && !radio.checked){ radio.checked = true; }
   var hint = document.getElementById('roleJoinHint');
   if(hint){ hint.hidden = false; }
+  var btn = document.getElementById('btnRoleNext');
+  if(btn){ btn.textContent = 'كمّل كفني'; }
+}
+
+/* اللي جاي من «سجّل كفني» وهو مش داخل: بنفتح شاشة إنشاء الحساب على طول،
+   وبنكتب فوقها إن ده حساب شغل كفني وإيه اللي جاي بعد كده. */
+function applyJoinTechFraming(){
+  if(!JOIN_TECH || S.user) return;
+  setAuthMode(true);
+  var t = document.getElementById('authTitle');
+  if(t){ t.textContent = 'سجّل كفني في صنايعي'; }
+  var sub = document.getElementById('authSub');
+  if(sub){ sub.textContent = 'حساب الشغل: اسمك، حرفتك، ومنطقتك. بعد التسجيل بنراجع بياناتك ونفعّلك، وبعدها توصلك الطلبات.'; }
+  var note = document.getElementById('authJoinNote');
+  if(note){ note.hidden = false; }
+  var next = document.getElementById('authNextStep');
+  if(next){
+    next.textContent = 'بعد ما تعمل الحساب: اختار «صنايعي»، وكمّل حرفتك ومنطقتك وصورة وشك وصورة البطاقة.';
+    next.hidden = false;
+  }
 }
 
 /* ======================= ٥) الدخول ======================= */
@@ -301,6 +321,8 @@ function setAuthMode(signup){
   b.setAttribute('data-mode', signup ? 'signup' : 'signin');
   b.textContent = signup ? 'اعمل الحساب' : 'دخول';
   $('#authTitle').textContent = signup ? 'اعمل حساب جديد' : 'ادخل على حسابك';
+  /* اللي جاي من «سجّل كفني» بيفضل شايف إنه في مسار الفني، حتى لو بدّل للدخول */
+  if(JOIN_TECH){ $('#authTitle').textContent = signup ? 'سجّل كفني في صنايعي' : 'ادخل على حسابك'; }
   $('#authSwitchHint').textContent = signup ? 'عندك حساب بالفعل؟' : 'معندكش حساب؟';
   $('#authToggle').textContent = signup ? 'ادخل بحسابك' : 'اعمل حساب جديد';
   $('#authPass').setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
@@ -814,7 +836,7 @@ function showOnly(id){
 }
 
 function route(){
-  if(!S.user){ showOnly('vAuth'); $('#who').textContent = ''; show($('#btnSignOut'), false); return; }
+  if(!S.user){ showOnly('vAuth'); $('#who').textContent = ''; show($('#btnSignOut'), false); applyJoinTechFraming(); return; }
   if(S.profile && S.profile.status === 'blocked'){
     showOnly('vAuth');
     show($('#btnSignOut'), true);
@@ -2562,6 +2584,10 @@ function loadOwnerBalances(){
 
 function renderCustShell(){
   $('#custHi').textContent = 'أهلاً ' + (S.profile.name || '');
+  /* جاي من «سجّل كفني» وهو داخل بحساب زبون: بنقوله بصراحة إن الحساب بيفضل
+     على صفة واحدة، وبنوديه على تسجيل كفني بحساب تاني. */
+  var jc = document.getElementById('joinTechCard');
+  if(jc){ jc.hidden = !JOIN_TECH; }
   /* لو الحساب ده هو المالك، بنوريه لوحة المالك */
   fb.db.collection('config').doc('owner').get().then(function(snap){
     if(snap.exists){ var tb = $('#tabOwner'); if(tb){ tb.hidden = false; } }
@@ -3242,6 +3268,11 @@ function bindStatic(){
   $('#authToggle').addEventListener('click', function(){ setAuthMode(!authModeIsSignup()); });
   $('#btnForgot').addEventListener('click', forgotPassword);
   $('#btnSignOut').addEventListener('click', signOut);
+  var jsw = document.getElementById('btnJoinTechSwitch');
+  if(jsw){ jsw.addEventListener('click', function(){
+    jsw.disabled = true;
+    fb.auth.signOut().then(function(){ location.href = 'app.html?join=tech'; });
+  }); }
   $('#btnRoleNext').addEventListener('click', pickRole);
 
   /* الزرارين اللي بيودّوا على «بياناتي» من شاشة المراجعة */
@@ -3571,6 +3602,7 @@ function bindChatUi(){
 function boot(){
   bindStatic();
   setAuthMode(false);
+  if(JOIN_TECH){ applyJoinTechFraming(); }
   showOnly('vLoading');
   ensureFirebase().then(function(){
     fb.auth.onAuthStateChanged(onAuthState);

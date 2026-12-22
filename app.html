@@ -37,7 +37,11 @@
     <div class="authbox">
       <div class="card">
         <h1 id="authTitle">ادخل على حسابك</h1>
-        <p style="color:var(--muted);font-size:.92rem">التطبيق ده للصنايعية والزبائن. حساب واحد بيفتح لك شغلك لو انت صنايعي، أو طلباتك لو انت زبون.</p>
+        <p style="color:var(--muted);font-size:.92rem" id="authSub">التطبيق ده للصنايعية والزبائن. حساب واحد بيفتح لك شغلك لو انت صنايعي، أو طلباتك لو انت زبون.</p>
+        <div class="note ok" id="authJoinNote" hidden style="margin:10px 0">
+          <b>جاي تسجّل كفني؟</b>
+          <div>١) اعمل حسابك هنا. ٢) اختار «صنايعي». ٣) كمّل حرفتك ومنطقتك وصورة وشك وصورة البطاقة. ٤) بنراجع بياناتك ونفعّل حسابك، وبعدها توصلك الطلبات.</div>
+        </div>
         <p class="next-step" id="authNextStep" hidden>بعد ما تعمل الحساب هنسألك سؤال واحد: زبون ولا صنايعي. لو صنايعي، هتكمّل بياناتك وتستنى تفعيل الحساب.</p>
 
         <button class="btn btn-gold btn-block" type="button" id="btnGoogle">
@@ -260,6 +264,12 @@
       </div>
     </div>
 
+    <div class="card" id="joinTechCard" hidden>
+      <h2 style="margin:0 0 6px">جاي تسجّل كفني؟</h2>
+      <p style="color:var(--muted);margin:0 0 10px">انت داخل بحساب زبون. الحساب الواحد بيفضل على صفة واحدة، والتسجيل كفني بيتعمل بحساب تاني. سجّل بحساب كفني، وبنراجع بياناتك ونفعّلك، وبعدها توصلك الطلبات.</p>
+      <button class="btn btn-gold btn-sm" type="button" id="btnJoinTechSwitch">اطلع وسجّل كفني</button>
+    </div>
+
     <div class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="jobs" aria-selected="true">طلباتي</button>
       <button type="button" role="tab" data-tab="profile" aria-selected="false">بياناتي</button>
@@ -404,7 +414,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="shared.js?v=1"></script>
-<script src="app.js?v=73"></script>
+<script src="app.js?v=74"></script>
 <script src="install.js" defer></script>
 </body>
 </html>
