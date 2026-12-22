@@ -508,6 +508,10 @@ function saveTech(){
         lng: pin.lng,
         radiusKm: radius,
         zone: zone.zone.name,
+        /* المفاتيح لازم تتحسب من التخصصات الحالية مش تتجمع على القديم —
+           لو الفني شال تخصص، مفاتيحه القديمة لازم تختفي معاه */
+        zoneKeys: covered,
+        poolKeys: poolKeys,
         avail: avail,
         phone: phone,
         phoneKey: phoneKeyOf(phone),
