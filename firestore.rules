@@ -496,7 +496,10 @@ service cloud.firestore {
         && myData().role == 'technician'
         && request.resource.data.keys().hasOnly(['name','trades','appliances','lat','lng','radiusKm','zone','avail',
              'phone','phoneKey','status','ratingSum','ratingCount','locked','updatedAt',
-             'photo','idPhoto','idPhotoPath','faceVerified'])
+             'photo','idPhoto','idPhotoPath','faceVerified',
+             /* الحقول دي بتتكتب من مسارات تانية (المنطقة، أقفال المواعيد، التقييم)
+                وبتفضل موجودة على المستند — من غيرها كل حفظ للفني بيترفض. */
+             'area','poolKeys','zoneKeys','createdAt','ratedJob'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 1
         && request.resource.data.trades is list
