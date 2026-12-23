@@ -1074,22 +1074,11 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
                       <option value="التجمع الخامس">التجمع الخامس</option>
                       <option value="التجمع الأول">التجمع الأول</option>
                       <option value="التجمع الثالث">التجمع الثالث</option>
+                      <option value="القاهرة الجديدة">القاهرة الجديدة</option>
                       <option value="الرحاب">الرحاب</option>
-                      <option value="مدينتي">مدينتي</option>
-                      <option value="الشروق">الشروق</option>
                       <option value="مدينة نصر">مدينة نصر</option>
                       <option value="مصر الجديدة">مصر الجديدة</option>
-                      <option value="المعادي">المعادي</option>
-                      <option value="المقطم">المقطم</option>
-                      <option value="وسط البلد">وسط البلد</option>
-                      <option value="المنيل">المنيل</option>
-                      <option value="المهندسين">المهندسين</option>
-                      <option value="الهرم">الهرم</option>
-                      <option value="الجيزة">الجيزة</option>
-                      <option value="٦ أكتوبر">٦ أكتوبر</option>
-                      <option value="الشيخ زايد">الشيخ زايد</option>
-                      <option value="حلوان">حلوان</option>
-                      <option value="منطقة تانية في مصر">منطقة تانية في مصر</option>
+                      <option value="القاهرة الجديدة - بيت الوطن">القاهرة الجديدة - بيت الوطن</option>
                     </select>
                   </div>
 
@@ -3047,7 +3036,7 @@ function techRow(r){
       '<span class="tp-main"><b>' + esc(t.name || 'صنايعي') + '</b>' +
       '<span class="tp-meta">' + esc(lbl) + (area ? ' · ' + esc(area) : '') + (dist ? ' · ' + dist : '') + '</span></span></span>' +
       '<span class="tp-side"><span class="tp-rate">' + rate + '</span>' +
-      (phone ? '<bdi class="tp-phone" dir="ltr">' + esc(phone) + '</bdi>' : '') + '</span>' +
+      '<span class="tp-phone-hint">الرقم بيظهر بعد القبول</span>' + '</span>' +
     '</button>';
 }
 

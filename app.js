@@ -525,9 +525,7 @@ function saveTech(){
     })
     .then(function(){
       show(ok, true);
-      ok.textContent = (techStatus() === 'pending' && !S.instant)
-        ? ('اتحفظت. حسابك قيد المراجعة — أول ما يتفعّل هتشوف الطلبات اللي في ' + ar(radius) + ' كم من مكانك.')
-        : ('اتحفظت. هتشوف الطلبات اللي في ' + ar(radius) + ' كم من مكانك.');
+      ok.textContent = profileStateText(S.profile || {});
       renderTechShell();
       toast('بياناتك اتحفظت');
       /* لو اختار صورة قبل الحفظ، بنرفعها دلوقتي بعد ما الملف بقى موجود */
@@ -971,6 +969,25 @@ function startPendingClock(){
   pendingTimer = setInterval(tick, 30000);
 }
 
+/* الفني لازم يعرف وقف فين: بنحسب الناقص من الحقول المطلوبة ونقوله بالاسم */
+function profileMissing(p){
+  var miss = [];
+  if(!hiName(p)){ miss.push('اسمك'); }
+  if(!p.phone || normPhone(p.phone).length < 11){ miss.push('رقم موبايل'); }
+  if(!(p.trades || []).length){ miss.push('نوع الشغل'); }
+  if(!p.avail || !Object.keys(p.avail).length){ miss.push('مواعيدك'); }
+  if(!p.photo){ miss.push('صورتك'); }
+  if(!p.idPhoto){ miss.push('صورة البطاقة'); }
+  return miss;
+}
+function profileStateText(p){
+  var miss = profileMissing(p);
+  if(miss.length){ return 'ناقص: ' + miss.join('، ') + '.'; }
+  return techStatus() === 'active'
+    ? 'بياناتك كاملة ✓'
+    : 'بياناتك كاملة ✓ — مستنيين تفعيل المالك.';
+}
+
 /* الاسم الافتراضي («صنايعي»/«زبون») مش اسم بني آدم — مبيتعرضش كإنه اسم */
 function hiName(p){
   var n = (p && p.name) || '';
@@ -991,6 +1008,12 @@ function renderTechShell(){
   var trades = (p.trades || []).map(function(t){ return TRADE_LABEL[t] || t; }).join('، ');
   $('#techSub').textContent = trades ? ('بتشتغل في: ' + trades) : 'لسه مفيش تخصصات — كمّل بياناتك';
   $('#techRadiusBadge').textContent = p.radiusKm ? (ar(p.radiusKm) + ' كم من ' + (p.zone || 'مكانك')) : 'مفيش مسافة محددة';
+  var okLine = $('#tOk');
+  if(okLine){
+    okLine.textContent = profileStateText(p);
+    show(okLine, true);
+    okLine.classList.toggle('ok', !profileMissing(p).length);
+  }
   techTabs();
 }
 
