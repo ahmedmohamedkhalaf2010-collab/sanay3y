@@ -2859,8 +2859,8 @@ function loadCustJobs(){
       $$('[data-cancel]', host).forEach(function(b){
         b.addEventListener('click', async function(){
           var id = b.getAttribute('data-cancel');
-          var row = custRow(id);
-          var d = row ? row.d : {};
+          /* custRow بترجّع بيانات الطلب نفسها، مش {id, d} */
+          var d = custRow(id) || {};
           /* قبل ما الفني يقبل: الإلغاء مجاني. بعد القبول: غرامة + وقف حجز يوم */
           var assigned = !!(d && d.technicianUid);
           var fee = assigned ? cfgNum('cancelFeeCust', 20) : 0;
@@ -2885,7 +2885,7 @@ function loadCustJobs(){
             poolKeys: [],
             updatedAt: ts
           }).then(function(){
-            return releaseSlotLock(row);
+            return releaseSlotLock(d);
           }).then(function(){
             if(!assigned){ return null; }
             return fb.db.collection('users').doc(S.user.uid).update({
