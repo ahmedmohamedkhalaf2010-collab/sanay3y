@@ -2206,7 +2206,9 @@ function custTabs(){
   show($('#paneCustProfile'), t === 'profile');
   show($('#paneOwner'), t === 'owner');
   if(t === 'jobs'){ loadCustJobs(); }
-  if(t === 'profile'){ fillCustForm(); renderCustShell(); }
+  /* بنعيد رسم سطر الغرامة بس — مش renderCustShell، لأنها بتنادي custTabs
+     وده كان بيعمل استدعاء متكرر بلا نهاية ويخلي الحفظ يقول «ما كملش» بعد ما ينجح. */
+  if(t === 'profile'){ fillCustForm(); paintCustFeeNote(); }
   if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); loadOwnerJobs(); loadOwnerUnconfirmed(); loadOwnerAdvanceMismatch(); loadOwnerSettings(); loadOwnerBalances(); loadOwnerCash(); loadOwnerLive(); bindOwnerGateReset(); }
 }
 
