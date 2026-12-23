@@ -3577,8 +3577,14 @@ function bindStatic(){
     if(!el || !hint){ return; }
     var typed = clean(el.value);
     if(!typed || !zoneName){ return; }
-    var z = zoneByName(typed);
-    if(z && z.name !== zoneName){
+    /* بنطابق النص المكتوب مع أسماء المناطق — مفيش دالة zoneByName في التطبيق،
+       واللي كانت بتتنادى هنا كانت بترمي خطأ وبتخلي الرسالة تقول «البحث مش شغال». */
+    var typedZone = '';
+    for(var zi = 0; zi < ZONES.length; zi++){
+      var zn = ZONES[zi].name;
+      if(typed.indexOf(zn) >= 0 || zn.indexOf(typed) >= 0){ typedZone = zn; break; }
+    }
+    if(typedZone && typedZone !== zoneName){
       hint.textContent = 'المنطقة اللي كتبتها («' + typed + '») مش هي اللي الدبوس عليها («' + zoneName + '»). الدبوس هو اللي بيتحسب في المسافة — حرّكه أو غيّر المكتوب.';
       show(hint, true);
     }
