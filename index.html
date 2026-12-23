@@ -1016,7 +1016,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
                       <label class="tile" data-trade="plumber"><input class="sr-only" type="radio" name="trade" value="plumber"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-plumb"/></svg><b>سباك</b><small>تسريبات، مواسير، وأدوات صحية</small><em class="tile-from" data-trade-from="plumber">من ١٥٠ جنيه</em><em class="tile-na" hidden>غير متاح الآن</em></span></label>
                       <label class="tile" data-trade="painter"><input class="sr-only" type="radio" name="trade" value="painter"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-paint"/></svg><b>نقاش</b><small>دهانات ومعجون وتشطيبات</small><em class="tile-from" data-trade-from="painter">من ١٥٠ جنيه</em><em class="tile-na" hidden>غير متاح الآن</em></span></label>
                       <label class="tile" data-trade="appliances"><input class="sr-only" type="radio" name="trade" value="appliances"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-ac"/></svg><b>فني جميع الأجهزة الكهربائية بالمنزل</b><small>تكييف، تلاجة، غسالة، وأكتر</small><em class="tile-from" data-trade-from="appliances">من ١٥٠ جنيه</em><em class="tile-na" hidden>غير متاح الآن</em></span></label>
-                      <label class="tile" data-trade="metal"><input class="sr-only" type="radio" name="trade" value="metal"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-metal"/></svg><b>المويتال</b><small>مطبخ وشبابيك</small><em class="tile-from" data-trade-from="metal">من ١٥٠ جنيه</em><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="metal"><input class="sr-only" type="radio" name="trade" value="metal"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-metal"/></svg><b>الألوميتال</b><small>مطبخ وشبابيك</small><em class="tile-from" data-trade-from="metal">من ١٥٠ جنيه</em><em class="tile-na" hidden>غير متاح الآن</em></span></label>
                     </div>
                     <div id="applianceBox" hidden style="margin-top:14px">
                       <p class="flabel">الجهاز إيه؟</p>
@@ -1347,7 +1347,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
         <article class="card" data-trade="plumber"><svg width="32" height="32" aria-hidden="true"><use href="#i-plumb"/></svg><h3>سباك</h3><p>تسريبات، مواسير، وأدوات صحية.</p><span class="card-na" hidden>غير متاح الآن</span></article>
         <article class="card" data-trade="painter"><svg width="32" height="32" aria-hidden="true"><use href="#i-paint"/></svg><h3>نقاش</h3><p>دهانات ومعجون وتشطيبات.</p><span class="card-na" hidden>غير متاح الآن</span></article>
         <article class="card" data-trade="appliances"><svg width="32" height="32" aria-hidden="true"><use href="#i-ac"/></svg><h3>فني جميع الأجهزة الكهربائية بالمنزل</h3><p>تكييف، تلاجة، غسالة، شاشة، سخان، فرن، ميكروويف، ديب فريزر، غسالة أطباق.</p><span class="card-na" hidden>غير متاح الآن</span></article>
-        <article class="card" data-trade="metal"><svg width="32" height="32" aria-hidden="true"><use href="#i-metal"/></svg><h3>المويتال</h3><p>مطبخ وشبابيك.</p><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="metal"><svg width="32" height="32" aria-hidden="true"><use href="#i-metal"/></svg><h3>الألوميتال</h3><p>مطبخ وشبابيك.</p><span class="card-na" hidden>غير متاح الآن</span></article>
       </div>
       <p class="trade-note" id="tradeNote" hidden>إحنا بنضيف الصنايعية دلوقتي. لو نوع شغلك لسه مش متاح، <span>استنى شوية</span> ونقولك أول ما يبقى فيه فني للشغل ده.</p>
     </div>
@@ -1627,7 +1627,7 @@ var TRADE_LABEL = {
   plumber: 'سباك',
   painter: 'نقاش',
   appliances: 'فني جميع الأجهزة الكهربائية بالمنزل',
-  metal: 'المويتال'
+  metal: 'الألوميتال'
 };
 /* أمثلة المشكلة لكل صنايعي بكلامه هو — مش لستة واحدة لكل التخصصات.
    الأربعة لستة قصيرة عشان تتقرا وتتدوس بصباع واحد على الموبايل. */
@@ -3436,7 +3436,7 @@ if($('#dogSend')) $('#dogSend').addEventListener('click', function(){
   var box = $('#dogErr');
   var loc = clean($('#dogLoc').value);
   var notes = clean($('#dogNotes').value);
-  var type = ($('input[name="dogtype"]:checked') || {}).value || 'بلاغ عن كلب ضال في الشارع';
+  var type = ($('input[name="dogtype"]:checked') || {}).value || '';
   if(!loc && !dogGeo){ err(box, 'اكتب المكان، أو دوس «استخدم موقعي».'); $('#dogLoc').focus(); return; }
   if(dogPhotoState === 'uploading'){ err(box, 'استنى الصورة تترفع ثانية.'); return; }
 
