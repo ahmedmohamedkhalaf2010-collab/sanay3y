@@ -2054,7 +2054,10 @@ function bindJobActions(scope){
       if(v > agreedNow + priceTolerance(agreedNow)){ showPriceStrip(id, v, agreedNow); }
       busy(b, true, 'بنحفظ…');
       confirmPaid(id, v, fin).then(function(){
-        toast(v === fin ? 'تم التأكيد — الطلب اتقفل' : 'المبلغ مش مطابق، الطلب فاضل مفتوح لحد ما يتظبط');
+        /* لو المبلغ مش مطابق، الطلب بيفضل مفتوح — والتوست لوحده بيطير في ٣ ثواني،
+           فالزبون بيلاقي الطلب مفتوح ومش فاهم ليه. بنسيب السبب مكتوب في كارت الطلب. */
+        payMismatchNote(id, v, fin, v !== fin);
+        toast(v === fin ? 'تم التأكيد — الطلب اتقفل' : 'المبلغ مش زي اللي الفني سجله — الطلب فاضل مفتوح، والسبب مكتوب في الطلب');
         loadCustJobs();
       }).catch(function(){ busy(b, false); toast('ما كملش.'); });
     });
@@ -3170,6 +3173,16 @@ function releaseSlotLock(d){
   return ref.delete().then(function(){ return true; }).catch(function(){
     return ref.delete().then(function(){ return true; }).catch(function(){ return false; });
   });
+}
+/* سبب إن الطلب فاضل مفتوح بعد ما الزبون أكد مبلغ مختلف — بيفضل مكتوب في الكارت */
+function payMismatchNote(id, paid, fin, show){
+  var card = document.querySelector('article.job[data-job="' + id + '"]');
+  if(!card){ return; }
+  var el = card.querySelector('.pay-miss');
+  if(!show){ if(el){ el.remove(); } return; }
+  if(!el){ el = document.createElement('p'); el.className = 'note err pay-miss'; card.appendChild(el); }
+  el.textContent = 'المبلغ اللي كتبته (' + money(paid) + ') مش زي اللي الفني سجله (' + money(fin) + '). '
+    + 'الطلب هيفضل مفتوح لحد ما تتفقوا — كلّم الفني أو اكتب المبلغ الصح.';
 }
 function custRow(id){
   var rows = S.custRows || [];
