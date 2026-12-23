@@ -104,6 +104,13 @@ service cloud.firestore {
     function cancelFeeOwed() {
       return hasProfile() && myData().get('cancelFeeDue', 0) > 0;
     }
+    /* الزبون اللي ألغى بعد ما الفني قبل الطلب: الحجز متوقف عليه يوم كامل.
+       التاريخ محفوظ على حسابه، فالحظر بيرفع لوحده من غير ما حد يفتح حاجة. */
+    function bookingBlocked() {
+      return hasProfile()
+        && myData().get('bookingBlockUntil', null) != null
+        && myData().get('bookingBlockUntil') > request.time;
+    }
     /* الفني اللي عدّى الحد واستنى أكتر من المهلة، أو الموقوف، مينفعش يتعين على طلب.
        بنقرا سجل الرقم بتاعه وقت التعيين نفسه — مش بنعتمد على الملف العام بس،
        عشان محدش يقدر يعدّل الصفحة ويعيّن فني موقوف. */
@@ -205,6 +212,7 @@ service cloud.firestore {
 
       allow create: if isCustomer()
         && !cancelFeeOwed()
+        && !bookingBlocked()
         && !disputeOwed()
         && request.resource.data.customerUid == me()
         && request.resource.data.status == 'open'
@@ -253,6 +261,7 @@ service cloud.firestore {
          الفني لازم يكون فني نشط، وتخصصه يطابق الطلب، وقفله هو اللي بيتكتب. */
       allow create: if isCustomer()
         && !cancelFeeOwed()
+        && !bookingBlocked()
         && !disputeOwed()
         && request.resource.data.customerUid == me()
         && request.resource.data.status == 'accepted'
@@ -439,6 +448,15 @@ service cloud.firestore {
             && request.resource.data.cancelRequest.reason.size() >= 5
             && request.resource.data.cancelRequest.by == me()
             && !('cancelRequest' in resource.data))
+        /* الفني بيلغي طلب قبله: بيتحسب عليه ٥٠ جنيه، والطلب بيرجع للسوق.
+           الفاعل والسبب بيتسجلوا على الطلب نفسه عشان الحساب يبان. */
+        || (isTech() && resource.data.get('technicianUid', '') == me()
+            && resource.data.status in ['accepted','inspected','final','agreed','parts','working','quoted','approved','in_progress']
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.cancelBy == 'technician'
+            && request.resource.data.cancelReason is string
+            && request.resource.data.cancelReason.size() >= 3
+            && request.resource.data.poolKeys.size() == 0)
         /* الفني بيعلّم إن الزبون مادفعش: الطلب بيدخل نزاع والمالك بيفصل */
         || (isTech() && resource.data.get('technicianUid', '') == me()
             && resource.data.status == 'done'

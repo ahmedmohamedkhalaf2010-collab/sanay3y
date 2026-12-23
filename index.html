@@ -36,8 +36,7 @@
   ==========================================================
   قبل النشر، غيّر التلات حاجات دول وبس:
   1) الاسم: العنصر id="brand" — مكتوب "صنايعي" مؤقتًا (مش علامة مسجلة).
-  2) رقم الواتساب: 201026765998 — موجود في متغير WA_NUMBER في السكريبت
-     وكمان في روابط الواتساب الثابتة (ابحث عن 201026765998).
+  2) الصفحات العامة مش بتحمل رقم تليفون ولا لينك واتساب — التواصل من داخل التطبيق.
   3) منطقة التغطية: ابحث عن "coverage" — نص مؤقت.
 
   ملاحظة على الخط: خط Cairo مضمّن جوه الملف نفسه (woff2 base64)،
@@ -410,6 +409,7 @@ section[id]{scroll-margin-top:14px}
 .tile-in svg{color:var(--gold);margin-bottom:2px}
 .tile-in b{font-size:.95rem;font-weight:800;line-height:1.4}
 .tile-in small{color:var(--muted);font-size:.78rem;line-height:1.55}
+.tile-from{margin-top:2px;font-size:.74rem;font-weight:800;color:#d8bf8a;letter-spacing:.2px}
 .tile input:checked + .tile-in{
   border-color:var(--gold);background:rgba(201,168,106,.10);
   box-shadow:inset 0 0 0 1px var(--gold-line);
@@ -934,10 +934,6 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
       <a href="app.html?join=tech" class="nav-join">سجّل كفني</a>
       <a href="#services">الخدمات</a>
     </nav>
-    <a class="header-phone" href="https://wa.me/201026765998" target="_blank" rel="noopener">
-      <svg width="18" height="18" aria-hidden="true"><use href="#i-wa"/></svg>
-      <b>كلّمنا على واتساب</b>
-    </a>
   </div>
 </header>
 
@@ -946,7 +942,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
     <div class="wrap">
       <p class="eyebrow">صيانة منزلية بمعاد انت بتختاره</p>
       <h1>تكييفك أو غسالتك <span class="accent">بايظة؟</span> اختار الميعاد والفني، والسعر بعد الكشف وقبل ما الشغل يبدأ.</h1>
-      <p class="lede">اختار الخدمة، اكتب المشكلة، حدد مكانك على الخريطة، واختار الميعاد. في آخر خطوة هتشوف الفنيين الفاضيين في الميعاد ده، بالاسم والتقييم والرقم، وتختار واحد بنفسك. السعر بيتفق عليه <strong>قبل الزيارة</strong>، واللي بتدفعه هو اللي وافقت عليه بالظبط.</p>
+      <p class="lede">اختار الخدمة، اكتب المشكلة، حدد مكانك على الخريطة، واختار الميعاد. في آخر خطوة هتشوف الفنيين الفاضيين في الميعاد ده، بالاسم والتقييم والرقم، وتختار واحد بنفسك. السعر النهائي بيتقال <strong>بعد الكشف</strong>، ومش بتدفع حاجة غير اللي وافقت عليه قبل ما الشغل يبدأ.</p>
       <div class="hero-actions">
         <a class="btn btn-wa" href="#book">
           <svg width="22" height="22" aria-hidden="true"><use href="#i-cal"/></svg>
@@ -955,10 +951,6 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
         <a class="btn btn-gold" href="app.html?join=tech">
           <svg width="20" height="20" aria-hidden="true"><use href="#i-user"/></svg>
           سجّل كفني
-        </a>
-        <a class="hero-link" href="https://wa.me/201026765998" target="_blank" rel="noopener">
-          <svg width="18" height="18" aria-hidden="true"><use href="#i-wa"/></svg>
-          أو كلّمنا على واتساب
         </a>
       </div>
       <p class="coverage">
@@ -1019,12 +1011,12 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
                   <fieldset class="fset">
                     <legend class="flabel">إيه اللي محتاج صيانة؟</legend>
                     <div class="tiles" id="tradeTiles">
-                      <label class="tile" data-trade="electrician"><input class="sr-only" type="radio" name="trade" value="electrician"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-elec"/></svg><b>كهربائي</b><small>أعطال الكهرباء والتوصيلات</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
-                      <label class="tile" data-trade="carpenter"><input class="sr-only" type="radio" name="trade" value="carpenter"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-wood"/></svg><b>نجار</b><small>أبواب، مطابخ، وأثاث</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
-                      <label class="tile" data-trade="plumber"><input class="sr-only" type="radio" name="trade" value="plumber"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-plumb"/></svg><b>سباك</b><small>تسريبات، مواسير، وأدوات صحية</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
-                      <label class="tile" data-trade="painter"><input class="sr-only" type="radio" name="trade" value="painter"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-paint"/></svg><b>نقاش</b><small>دهانات ومعجون وتشطيبات</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
-                      <label class="tile" data-trade="appliances"><input class="sr-only" type="radio" name="trade" value="appliances"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-ac"/></svg><b>فني جميع الأجهزة الكهربائية بالمنزل</b><small>تكييف، تلاجة، غسالة، وأكتر</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
-                      <label class="tile" data-trade="metal"><input class="sr-only" type="radio" name="trade" value="metal"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-metal"/></svg><b>المويتال</b><small>مطبخ وشبابيك</small><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="electrician"><input class="sr-only" type="radio" name="trade" value="electrician"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-elec"/></svg><b>كهربائي</b><small>أعطال الكهرباء والتوصيلات</small><em class="tile-from" data-trade-from="electrician">من ١٥٠ جنيه</em><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="carpenter"><input class="sr-only" type="radio" name="trade" value="carpenter"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-wood"/></svg><b>نجار</b><small>أبواب، مطابخ، وأثاث</small><em class="tile-from" data-trade-from="carpenter">من ١٥٠ جنيه</em><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="plumber"><input class="sr-only" type="radio" name="trade" value="plumber"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-plumb"/></svg><b>سباك</b><small>تسريبات، مواسير، وأدوات صحية</small><em class="tile-from" data-trade-from="plumber">من ١٥٠ جنيه</em><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="painter"><input class="sr-only" type="radio" name="trade" value="painter"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-paint"/></svg><b>نقاش</b><small>دهانات ومعجون وتشطيبات</small><em class="tile-from" data-trade-from="painter">من ١٥٠ جنيه</em><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="appliances"><input class="sr-only" type="radio" name="trade" value="appliances"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-ac"/></svg><b>فني جميع الأجهزة الكهربائية بالمنزل</b><small>تكييف، تلاجة، غسالة، وأكتر</small><em class="tile-from" data-trade-from="appliances">من ١٥٠ جنيه</em><em class="tile-na" hidden>غير متاح الآن</em></span></label>
+                      <label class="tile" data-trade="metal"><input class="sr-only" type="radio" name="trade" value="metal"><span class="tile-in"><svg width="26" height="26" aria-hidden="true"><use href="#i-metal"/></svg><b>المويتال</b><small>مطبخ وشبابيك</small><em class="tile-from" data-trade-from="metal">من ١٥٠ جنيه</em><em class="tile-na" hidden>غير متاح الآن</em></span></label>
                     </div>
                     <div id="applianceBox" hidden style="margin-top:14px">
                       <p class="flabel">الجهاز إيه؟</p>
@@ -1164,10 +1156,10 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
                 <div class="fstep" data-step="5">
                   <p class="flabel">راجع الطلب قبل ما تبعته</p>
                   <dl class="review" id="review"></dl>
-                  <p class="review-cap">هتشوف الصنايعية الفاضيين في الميعاد اللي اخترته، شغلهم زي طلبك وفي مسافتك، وتختار واحد بنفسك. رقمه بيظهر لك عشان تكلمه لو حبيت. السعر بيتفق عليه قبل الزيارة.</p>
+                  <p class="review-cap">هتشوف الصنايعية الفاضيين في الميعاد اللي اخترته، شغلهم زي طلبك وفي مسافتك، وتختار واحد بنفسك. رقمه بيظهر لك عشان تكلمه لو حبيت. السعر النهائي بيتقال بعد الكشف، وانت اللي توافق عليه قبل الشغل.</p>
                   <div id="flowTech" style="margin-top:18px"></div>
                   <div class="paybox">
-                    <div class="payline"><span>السعر</span><b>بيتفق عليه قبل الزيارة</b></div>
+                    <div class="payline"><span>السعر</span><b id="reviewPriceLine">بعد الكشف — مش أقل من ١٥٠ جنيه</b></div>
                     <p>الشغل مش بيبدأ غير لما توافق على السعر.</p>
                     <div class="payline"><span>الدفع</span><b>حسب اللي اخترته</b></div>
                     <p>الصفحة مش بتاخد أي دفع. الكارت والمحفظة حسب اتفاقك مع الفني.</p>
@@ -1191,12 +1183,8 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
               <div class="okbox">
                 <span class="okic"><svg width="34" height="34" aria-hidden="true"><use href="#i-check"/></svg></span>
                 <h3>وصلنا طلبك</h3>
-                <p>رقم الطلب <b id="okRef">—</b>. الطلب راح لـ <b id="okTech">الصنايعي</b> واسمه ورقمه في «طلباتي». السعر بيتفق عليه قبل الزيارة.</p>
-                <p class="okhint">تابع الحالة من <a href="app.html?v=66">حسابي ← طلباتي</a>. ولو محتاج تعدّل حاجة أو تستعجل، كلّمنا واذكر رقم الطلب.</p>
-                <div class="oknav">
-                  <a class="btn btn-green" id="okWa" href="#" target="_blank" rel="noopener">كلّمنا على واتساب</a>
-                  <a class="btn btn-ghost" id="okCall" href="#">اتصل بينا</a>
-                </div>
+                <p>رقم الطلب <b id="okRef">—</b>. الطلب راح لـ <b id="okTech">الصنايعي</b> واسمه ورقمه في «طلباتي». هيكشف الأول ويبعتلك سعر نهائي واحد، ومش هتبدأ قبل ما توافق.</p>
+                <p class="okhint">تابع الحالة من <a href="app.html?v=66">حسابي ← طلباتي</a>. ولو محتاج تعدّل حاجة، كلّم الفني من الطلب نفسه.</p>
                 <button class="btn btn-ghost btn-sm" id="okAgain" type="button">اطلب حاجة تانية</button>
               </div>
             </div>
@@ -1372,7 +1360,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
         <article class="card" data-trade="appliances"><svg width="32" height="32" aria-hidden="true"><use href="#i-ac"/></svg><h3>فني جميع الأجهزة الكهربائية بالمنزل</h3><p>تكييف، تلاجة، غسالة، شاشة، سخان، فرن، ميكروويف، ديب فريزر، غسالة أطباق.</p><span class="card-na" hidden>غير متاح الآن</span></article>
         <article class="card" data-trade="metal"><svg width="32" height="32" aria-hidden="true"><use href="#i-metal"/></svg><h3>المويتال</h3><p>مطبخ وشبابيك.</p><span class="card-na" hidden>غير متاح الآن</span></article>
       </div>
-      <p class="trade-note" id="tradeNote" hidden>إحنا بنضيف الصنايعية دلوقتي. لو نوع شغلك لسه مش متاح، <a id="tradeNoteWa" href="https://wa.me/201026765998" target="_blank" rel="noopener">كلّمنا على واتساب</a> ونقولك أول ما يبقى فيه فني للشغل ده.</p>
+      <p class="trade-note" id="tradeNote" hidden>إحنا بنضيف الصنايعية دلوقتي. لو نوع شغلك لسه مش متاح، <span>استنى شوية</span> ونقولك أول ما يبقى فيه فني للشغل ده.</p>
     </div>
   </section>
 
@@ -1433,10 +1421,6 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
           <summary>الضمان؟</summary>
           <p class="answer">الضمان على الشغل بيتفق عليه مع الفني قبل ما يبدأ، وبيتكتب في السعر اللي بتوافق عليه. ولو حصلت مشكلة بعد الزيارة، ابعت شكوى من الفورم تحت وهتوصل للإدارة.</p>
         </details>
-        <details>
-          <summary>بلّغت عن كلب ضال، بيحصل إيه؟</summary>
-          <p class="answer">البلاغ بيتسجل عندنا بمكانه، وبننسّق مع الناس اللي بتساعد في الحي. مفيش جهة رسمية بترد من الصفحة، ومش بنوعد إن الكلب هيتشال.</p>
-        </details>
       </div>
 
       <div class="complaint-strip">
@@ -1456,9 +1440,9 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
     <div class="wrap">
       <h2>اختار ميعادك والفني، والسعر بعد الكشف.</h2>
       <p>بتشوف الفنيين الفاضيين في ميعادك وتختار واحد. الفني يكشف على العطل ويبعتلك سعر نهائي واحد، وتوافق عليه قبل أي شغل.</p>
-      <a class="btn btn-wa" href="https://wa.me/201026765998?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%B3%D8%B9%D8%B1%20%D8%A7%D9%84%D8%B5%D9%8A%D8%A7%D9%86%D8%A9%20%D9%82%D8%A8%D9%84%20%D8%A7%D9%84%D8%B4%D8%BA%D9%84." target="_blank" rel="noopener">
-        <svg width="22" height="22" aria-hidden="true"><use href="#i-wa"/></svg>
-        كلّمنا على واتساب
+      <a class="btn btn-wa" href="#book">
+        <svg width="22" height="22" aria-hidden="true"><use href="#i-cal"/></svg>
+        احجز في دقيقة
       </a>
       <p class="btn-note">سعر نهائي واحد توافق عليه قبل الشغل، ومفيش أي زيادة عليه.</p>
     </div>
@@ -1468,14 +1452,10 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 <footer class="site-footer">
   <div class="wrap footer-inner">
     <div>
-      <a class="footer-phone" href="https://wa.me/201026765998" target="_blank" rel="noopener">
-        <svg width="20" height="20" aria-hidden="true"><use href="#i-wa"/></svg>
-        <span>كلّمنا على واتساب</span>
-      </a>
       <p class="footer-meta" style="margin-top:10px">
         <span class="cov coverage-text">القاهرة الجديدة والتجمع والرحاب ومدينة نصر ومصر الجديدة</span><br>
         السعر النهائي بيتقال بعد الكشف والزبون بيوافق عليه قبل الشغل. الكاش بيتدفع بعد إتمام الشغل، والكارت أو المحفظة حسب الفني.<br>
-        السعر بيتفق عليه قبل الشغل، ومفيش أي زيادة على اللي بتدفعه.
+        السعر النهائي بيتقال بعد الكشف وتوافق عليه قبل الشغل، ومفيش أي زيادة على اللي بتدفعه.
       </p>
     </div>
     <div class="footer-side">
@@ -1529,7 +1509,6 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
       <p class="okline" id="cmpOk" hidden></p>
 
       <button class="btn btn-green" id="cmpSend" type="button">ابعت الشكوى</button>
-      <p class="modal-alt">أو كلّمنا على واتساب من زرار «كلّمنا على واتساب» اللي فوق.</p>
     </div>
   </dialog>
 
@@ -1610,7 +1589,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 
 <noscript>
   <div class="wrap" style="padding-block:20px">
-    <p class="proto">الفورمات محتاجة JavaScript. لو مش شغال، ابعتلنا على واتساب على <a href="https://wa.me/201026765998">واتساب</a> وقولنا الجهاز والمشكلة والمنطقة.</p>
+    <p class="proto">الفورمات محتاجة JavaScript. فعّل الجافاسكريبت في المتصفح عشان تقدر تحجز وتتابع طلبك.</p>
   </div>
 </noscript>
 
@@ -1626,7 +1605,6 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 
 /* ======================= ١) الإعدادات ======================= */
 var CONFIG = {
-  PHONE_INTL: '201026765998',
   PHONE_LOCAL: '01026765998',
   RADIUS_KM: 40,               /* أقصى مسافة نقبل فيها الطلب من المنطقة اللي اختارها الزبون */
   ZONE_OFF_KM: 6,              /* الدبوس أبعد من كده عن مركز المنطقة المختارة = تحذير واضح */
@@ -1715,16 +1693,16 @@ var AVAIL_KEYS = ['sun','mon','tue','wed','thu','fri','sat'];
    بيقول للزبون إن الخدمة مش متاحة هناك وبيوريه المسافة.
    =============================================================== */
 var ZONES = [
-  { name: 'التجمع الخامس',        lat: 30.0086, lng: 31.4913, r: 7 },
-  { name: 'التجمع الأول',         lat: 30.0550, lng: 31.4300, r: 5 },
-  { name: 'التجمع الثالث',        lat: 29.9950, lng: 31.4300, r: 5 },
-  { name: 'القاهرة الجديدة',      lat: 30.0200, lng: 31.4700, r: 12 },
+  { name: 'التجمع الخامس',        lat: 30.0086, lng: 31.4913, r: 7 , served: 1},
+  { name: 'التجمع الأول',         lat: 30.0550, lng: 31.4300, r: 5 , served: 1},
+  { name: 'التجمع الثالث',        lat: 29.9950, lng: 31.4300, r: 5 , served: 1},
+  { name: 'القاهرة الجديدة',      lat: 30.0200, lng: 31.4700, r: 12 , served: 1},
   { name: 'مدينتي',               lat: 30.0880, lng: 31.6360, r: 5 },
-  { name: 'الرحاب',               lat: 30.0600, lng: 31.4900, r: 4 },
+  { name: 'الرحاب',               lat: 30.0600, lng: 31.4900, r: 4 , served: 1},
   { name: 'الشروق',               lat: 30.1400, lng: 31.6200, r: 6 },
   { name: 'بدر',                  lat: 30.1300, lng: 31.7100, r: 6 },
-  { name: 'مدينة نصر',            lat: 30.0580, lng: 31.3300, r: 7 },
-  { name: 'مصر الجديدة',          lat: 30.0900, lng: 31.3400, r: 5 },
+  { name: 'مدينة نصر',            lat: 30.0580, lng: 31.3300, r: 7 , served: 1},
+  { name: 'مصر الجديدة',          lat: 30.0900, lng: 31.3400, r: 5 , served: 1},
   { name: 'المعادي',              lat: 29.9600, lng: 31.2500, r: 5 },
   { name: 'حلوان',                lat: 29.8500, lng: 31.3300, r: 6 },
   { name: 'المقطم',               lat: 30.0100, lng: 31.3000, r: 5 },
@@ -1745,7 +1723,6 @@ var ZONES = [
 /* ======================= ٣) أدوات صغيرة ======================= */
 /* $ و$$ وar وesc وclean وshow وmoney وnormPhone وdistanceKm بقت في shared.js */
 function err(el, msg){ if(!el) return; if(msg){ el.textContent = msg; el.hidden = false; } else { el.hidden = true; el.textContent = ''; } }
-function wa(text){ return 'https://wa.me/' + CONFIG.PHONE_INTL + '?text=' + encodeURIComponent(text); }
 function km(n){ return ar((Math.round(n * 10) / 10).toFixed(1).replace('.', '٫')); }
 
 /* الأرقام العربي والفارسي بتتحوّل لاتيني عشان الرقم يتقبل من أي كيبورد */
@@ -1867,7 +1844,7 @@ function loadScript(src){
     var s = document.createElement('script');
     s.src = src; s.async = true;
     var done = false;
-    var timer = setTimeout(function(){ if(!done){ done = true; reject(new Error('timeout')); } }, LOAD_TIMEOUT);
+    var timer = setTimeout(function(){ if(!done){ done = true; reject(new Error('timeout')); } , served: 1}, LOAD_TIMEOUT);
     s.onload = function(){ if(done) return; done = true; clearTimeout(timer); resolve(); };
     s.onerror = function(){ if(done) return; done = true; clearTimeout(timer); reject(new Error('load')); };
     document.head.appendChild(s);
@@ -2110,7 +2087,7 @@ function validateStep(n){
   if(n === 3 && state.area === 'منطقة تانية في مصر'){
     var cb = document.getElementById('coverBox');
     if(cb){ cb.hidden = true; cb.innerHTML = ''; }
-    return 'الخدمة مش متاحة بره المناطق اللي بنشتغل فيها لسه. اختار منطقتك من القائمة، أو كلّمنا على واتساب.';
+    return 'الخدمة مش متاحة بره المناطق اللي بنشتغل فيها لسه. اختار منطقتك من القائمة.';
   }
   if(n === 3 && (state.lat === null || state.lng === null) && clean(state.addr).length < 8){
     return mapFailed
@@ -2131,7 +2108,18 @@ function validateStep(n){
   return '';
 }
 
+/* الوعد اللي في الصفحة: «لو مكانك بره النطاق، الصفحة هتقولك قبل ما تكمّل».
+   الفحص بيحصل في خطوة المكان، والمناطق اللي بنشتغل فيها متعلمة في ZONES. */
+function zoneGate(){
+  if(step !== 3 || !state.area){ return ''; }
+  var z = zoneByName(state.area);
+  if(z && z.served){ return ''; }
+  var names = ZONES.filter(function(x){ return x.served; }).map(function(x){ return x.name; });
+  return 'إحنا لسه بنشتغل في ' + names.join('، ') + ' بس. «' + state.area + '» بره النطاق دلوقتي — اختار منطقة من دول، أو استنى لما نوصلها.';
+}
 flowNext.addEventListener('click', function(){
+  var g = zoneGate();
+  if(g){ err(flowErr, g); return; }
   var m = validateStep(step);
   if(m){ err(flowErr, m); return; }
   setStep(step + 1);
@@ -2286,8 +2274,9 @@ function buildTimes(){
     var dd = new Date(today.getTime() + di * 86400000);
     var pre = di === 0 ? 'النهاردة' : (di === 1 ? 'بكرة' : '');
     if(di === 0){
-      if(h < 19){ opts.push(mk(pre, dd, 'pm', 'بعد العصر')); }
-      if(h < 22){ opts.push(mk(pre, dd, 'eve', 'بالليل')); }
+      /* مفيش ميعاد النهاردة لو مفيش وقت معقول للفني يستلم ويوصل */
+      if(h < 15){ opts.push(mk(pre, dd, 'pm', 'بعد العصر')); }
+      if(h < 18){ opts.push(mk(pre, dd, 'eve', 'بالليل')); }
       continue;
     }
     opts.push(mk(pre, dd, 'am', 'الصبح'));
@@ -2653,7 +2642,7 @@ $('#mapGeoBtn').addEventListener('click', function(){
 /* ---------- المراجعة والإرسال ---------- */
 function renderReview(){
   var where = state.lat !== null
-    ? ('دبوس على الخريطة — ' + km(state.distanceKm || 0) + ' كم من ' + (state.zone || 'أقرب منطقة'))
+    ? ('دبوس على الخريطة — جوه نطاق ' + (state.area || state.zone || 'المنطقة'))
     : 'مفيش دبوس — المكان من العنوان';
   var rows = [
     ['الخدمة', state.svc || '—'],
@@ -3013,13 +3002,13 @@ function loadTechs(){
         } else if(why.slot > 0 && why.app === 0){
           line = 'في صنايعية في تخصصك ومنطقتك، بس مش فاضيين في الميعاد ده. ارجع خطوة واختار ميعاد تاني.';
         } else if(why.far > 0 && why.slot === 0 && why.app === 0){
-          line = 'في صنايعية في تخصصك، بس مكانهم بعيد عنك. جرّب تغيّر المنطقة أو كلّمنا على واتساب.';
+          line = 'في صنايعية في تخصصك، بس مكانهم بعيد عنك. جرّب تغيّر المنطقة.';
         } else if(why.busy > 0 && why.trade === 0 && why.app === 0 && why.far === 0){
           line = 'في صنايعي بيشتغل الشغل ده، بس مش فاضي في الميعاد اللي اختارته. ارجع خطوة واختار ميعاد تاني — غالباً هتلاقيه فاضي.';
         } else if(why.trade === 0 && why.app === 0 && why.slot === 0 && why.far === 0){
-          line = 'مفيش صنايعي مسجل في التخصص ده لسه. كلّمنا على واتساب ونشوف مين يقدر يخدمك.';
+          line = 'مفيش صنايعي مسجل في التخصص ده لسه — بنضيف صنايعية كل أسبوع.';
         } else {
-          line = 'مفيش صنايعي فاضي في الميعاد ده دلوقتي. ارجع خطوة وجرّب ميعاد تاني، أو كلّمنا على واتساب.';
+          line = 'مفيش صنايعي فاضي في الميعاد ده دلوقتي. ارجع خطوة وجرّب ميعاد تاني.';
         }
         list.innerHTML = '<p class="empty">' + line + '</p>';
         return;
@@ -3243,7 +3232,7 @@ function submitBooking(){
       techNote('الصنايعي اللي اخترته بقى مش فاضي في الميعاد ده — حد حجزه قبلك بلحظات. اللستة اتحدّثت، اختار غيره أو غيّر الميعاد.');
       return;
     }
-    if(code === 'permission-denied'){ msg = 'السيرفر رفض الطلب. كلّمنا على واتساب.'; }
+    if(code === 'permission-denied'){ msg = 'السيرفر رفض الطلب. جرّب تاني بعد شوية.'; }
     else if(e && e.message === 'timeout'){ msg = 'الطلب خد وقت طويل والنت شكله ضعيف. دوس «ابعت الطلب» تاني، وكل حاجة كتبتها موجودة.'; }
     else { msg = 'الطلب ما اتبعتش. اتأكد من النت ودوس «ابعت الطلب» تاني — كل اللي كتبته لسه موجود.'; }
     err(flowErr, msg);
@@ -3255,8 +3244,6 @@ function showSuccess(id){
   var ref = 'SN-' + String(id).slice(-6).toUpperCase();
   $('#okRef').textContent = ref;
   if(state.tech){ $('#okTech').textContent = state.tech.name || 'الصنايعي'; }
-  $('#okWa').href = wa('استفسار عن طلب صيانة، رقم الطلب: ' + ref);
-  $('#okCall').href = 'tel:+' + CONFIG.PHONE_INTL;
   show(flowWrap, false);
   show(bookOk, true);
   try{ history.replaceState({ s: 5 }, ''); }catch(e){}
@@ -3401,8 +3388,28 @@ $('#rateAgain').addEventListener('click', function(){
   err(rateErr, '');
 });
 
+/* أقل سعر للشغل — الرقم الحقيقي من إعدادات المنصة، مش رقم مكتوب في الصفحة */
+var MIN_JOB_PRICE = 150;
+function paintTradeFrom(p){
+  var n = (typeof p === 'number' && p > 0) ? p : MIN_JOB_PRICE;
+  var label = 'من ' + ar(n) + ' جنيه';
+  $$('[data-trade-from]').forEach(function(el){ el.textContent = label; });
+  var line = document.getElementById('reviewPriceLine');
+  if(line){ line.textContent = 'بعد الكشف — مش أقل من ' + ar(n) + ' جنيه'; }
+}
+function loadBookingConfig(){
+  return ensureFirebase().then(function(){
+    return fb.db.collection('config').doc('app').get();
+  }).then(function(snap){
+    var c = (snap && snap.exists) ? snap.data() : {};
+    MIN_JOB_PRICE = (typeof c.minJobPrice === 'number' && c.minJobPrice > 0) ? c.minJobPrice : 150;
+    paintTradeFrom(MIN_JOB_PRICE);
+  }).catch(function(){ paintTradeFrom(MIN_JOB_PRICE); });
+}
+paintTradeFrom(MIN_JOB_PRICE);
+
 /* توفر الأنواع أول ما الصفحة تفتح، وكمان أول ما يفتح الحجز */
-setTimeout(function(){ markTradeAvailability(); }, 1200);
+setTimeout(function(){ markTradeAvailability(); loadBookingConfig(); }, 1200);
 
 /* ======================= ١١) بلاغ الكلاب ======================= */
 var dogGeo = null;
@@ -3718,7 +3725,24 @@ function afterGateSignIn(){
     return;
   }
   if(!fb.role){
-    err($('#authErr'), 'كمّل اختيار صفتك الأول من «حسابي» (صنايعي ولا زبون)، وبعدها ارجع احجز.');
+    /* اللي بيعمل حساب من جوه الحجز زبون — مفيش داعي نوقفه ونبعته لـ«حسابي» */
+    fb.db.collection('users').doc(fb.user.uid).set({
+      role: 'customer',
+      name: (fb.user.displayName || '').trim() || 'زبون',
+      status: 'active',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }).then(function(){
+      fb.role = 'customer';
+      closeAuthGate();
+      prefillFromProfile();
+      err(flowErr, '');
+      submitting = false;
+      if(step === TOTAL && !state.tech){ loadTechs(); return; }
+      submitBooking();
+    }).catch(function(e){
+      err($('#authErr'), 'الحساب اتعمل بس مش قادرين نكمل الحجز' + (e && e.code ? ' (' + e.code + ')' : '') + '.');
+    });
     return;
   }
   closeAuthGate();

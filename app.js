@@ -1211,7 +1211,10 @@ function jobCardTech(job, opts){
     var advBtn = (Number(d.advancePaid) > 0 && !d.advanceReceivedByTech && (st === 'approved' || st === 'in_progress'))
       ? '<button class="btn btn-ghost btn-sm" type="button" data-advance-ok="' + job.id + '">استلمت المقدّم</button>' : '';
     var chatBtnT = chatAllowed(d) ? '<button class="btn btn-ghost btn-sm" type="button" data-chat="' + esc(job.id) + '">الرسايل</button>' : '';
-    actions = '<div class="actions">' + chatBtnT +
+    /* الفني بيلغي طلب قبله: الغرامة بتتحسب عليه، والطلب بيرجع للسوق */
+    var cancelBtnT = (['accepted','inspected','final','quoted','agreed','parts','working','approved','in_progress'].indexOf(st) >= 0)
+      ? '<button class="btn btn-red btn-sm" type="button" data-tech-cancel="' + job.id + '">ألغِ الطلب</button>' : '';
+    actions = '<div class="actions">' + chatBtnT + cancelBtnT +
       '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + d.lat + ',' + d.lng + '">الموقع</a>' +
       step + advBtn + (extraBtn || '') +
       ((d.onTheWay && (st === 'approved' || st === 'in_progress'))
@@ -1807,6 +1810,31 @@ function bindJobActions(scope){
         .catch(function(){ busy(b, false); toast('ما كملش.'); });
     });
   });
+  $$('[data-tech-cancel]', scope).forEach(function(b){
+    b.addEventListener('click', async function(){
+      var id = b.getAttribute('data-tech-cancel');
+      var fee = cfgNum('cancelFeeTech', 50);
+      var why = await askText('تلغي الطلب اللي قبلته؟',
+        'لو أكدت الإلغاء، بيتحسب عليك ' + money(fee) + ' على حسابك، والطلب بيرجع للسوق والزبون يدور على فني تاني. اكتب السبب.',
+        'سبب الإلغاء (إجباري)');
+      if(why === null) return;
+      why = String(why).trim();
+      if(!why){ toast('اكتب سبب الإلغاء.'); return; }
+      var ts = firebase.firestore.FieldValue.serverTimestamp();
+      busy(b, true, 'بنلغي…');
+      fb.db.collection('jobs').doc(id).update({
+        status: 'cancelled', cancelBy: 'technician', cancelReason: why.slice(0, 200),
+        cancelledAt: ts, poolKeys: [], updatedAt: ts
+      }).then(function(){
+        return fb.db.collection('users').doc(S.user.uid).update({
+          cancelFeeDue: fee, cancelFeeJobId: id, cancelFeeAt: ts
+        });
+      }).then(function(){
+        toast('الطلب اتلغى، واتحسب عليك ' + money(fee));
+        loadMine();
+      }).catch(function(){ busy(b, false); toast('الإلغاء ما كملش. جرّب تاني.'); });
+    });
+  });
   $$('[data-final-send]', scope).forEach(function(b){
     b.addEventListener('click', async function(){
       var id = b.getAttribute('data-final-send');
@@ -2356,7 +2384,10 @@ var CFG_FIELDS = [
   ['advancePct','نسبة المقدّم','%','المقدّم اللي الزبون بيدفعه كاش قبل بداية الشغل'],
   ['lockDays','مدة الإيقاف','يوم','مدة إيقاف الحساب بعد الغرامة أو المخالفة'],
   ['unlockLimit','مرات فتح الحساب','مرة','أقصى عدد مرات فتح الحساب الموقوف'],
-  ['cancelFee','غرامة الإلغاء','جنيه','غرامة على الزبون لو ألغى بعد ما الفني يتحرك']
+  ['cancelFee','غرامة الإلغاء (قديمة)','جنيه','بتتستخدم لو الرقمين اللي تحت مش متسجلين'],
+  ['cancelFeeCust','غرامة إلغاء الزبون','جنيه','بتتحسب على الزبون لو ألغى بعد ما الفني قبل الطلب'],
+  ['cancelFeeTech','غرامة إلغاء الفني','جنيه','بتتحسب على الفني لو ألغى طلب قبله'],
+  ['custBlockDays','وقف حجز الزبون','يوم','كام يوم الحجز بيتوقف على الزبون بعد إلغاء بعد القبول']
 ];
 function loadOwnerSettings(){
   var host = $('#ownerSettings');
@@ -2585,7 +2616,8 @@ function loadOwnerBalances(){
 }
 
 function renderCustShell(){
-  $('#custHi').textContent = 'أهلاً ' + (S.profile.name || '');
+  var cn = String((S.profile && S.profile.name) || '').trim();
+  $('#custHi').textContent = (cn && cn !== 'زبون') ? ('أهلاً ' + cn) : 'أهلاً بيك';
   /* جاي من «سجّل كفني» وهو داخل بحساب زبون: بنقوله بصراحة إن الحساب بيفضل
      على صفة واحدة، وبنوديه على تسجيل كفني بحساب تاني. */
   var jc = document.getElementById('joinTechCard');
@@ -2766,7 +2798,8 @@ function loadCustJobs(){
         return;
       }
       S.custRows = rows;
-      host.innerHTML = rows.map(jobCardCust).join('');
+      var blk = blockNote();
+      host.innerHTML = (blk ? '<p class="note warn" style="margin:0 0 10px">' + blk + '</p>' : '') + rows.map(jobCardCust).join('');
       rows.forEach(function(r){ if(r.d.status !== 'cancelled' && r.d.status !== 'open'){ hydrateExtras(host, r.id, r.d.price); } });
       hydrateTechFace(host, rows);
       hydrateLive(host, rows);
@@ -2803,26 +2836,49 @@ function loadCustJobs(){
       $$('[data-cancel]', host).forEach(function(b){
         b.addEventListener('click', async function(){
           var id = b.getAttribute('data-cancel');
-          var why = await askText('تلغي الطلب؟', 'لو فني قبل الطلب، كلّمه الأول. اكتب سبب الإلغاء.', 'سبب الإلغاء');
+          var row = custRow(id);
+          var d = row ? row.d : {};
+          /* قبل ما الفني يقبل: الإلغاء مجاني. بعد القبول: غرامة + وقف حجز يوم */
+          var assigned = !!(d && d.technicianUid);
+          var fee = assigned ? cfgNum('cancelFeeCust', 20) : 0;
+          var days = cfgNum('custBlockDays', 1);
+          var until = new Date(Date.now() + days * 86400000);
+          var hint = assigned
+            ? ('الفني ' + (d.technicianName || '') + ' قبل الطلب. لو أكدت الإلغاء بيتحسب عليك ' + money(fee) +
+               ' على حسابك، والحجز بيتوقف عليك لحد ' + until.toLocaleDateString('ar-EG') +
+               '. لو مش عايز تدفعها، كلّم الفني الأول.')
+            : 'لو فني قبل الطلب، كلّمه الأول. اكتب سبب الإلغاء.';
+          var why = await askText(assigned ? 'تلغي الطلب بعد ما الفني قبله؟' : 'تلغي الطلب؟', hint, 'سبب الإلغاء');
           if(why === null) return;
           why = String(why).trim();
           if(!/[A-Za-z\u0600-\u06FF]/.test(why)){ why = 'إلغاء من الزبون'; }
           busy(b, true, 'بنلغي…');
+          var ts = firebase.firestore.FieldValue.serverTimestamp();
           fb.db.collection('jobs').doc(id).update({
             status: 'cancelled',
             cancelReason: why,
-            cancelledAt: firebase.firestore.FieldValue.serverTimestamp(),
+            cancelBy: 'customer',
+            cancelledAt: ts,
             poolKeys: [],
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            updatedAt: ts
           }).then(function(){
-            return releaseSlotLock(custRow(id));
+            return releaseSlotLock(row);
           }).then(function(){
-            toast('الطلب اتلغى');
-            loadCustJobs();
-          }).catch(function(){
-            busy(b, false);
-            toast('الالغاء ما كملش. جرّب تاني.');
-          });
+            if(!assigned){ return null; }
+            return fb.db.collection('users').doc(S.user.uid).update({
+              cancelFeeDue: fee,
+              cancelFeeJobId: id,
+              cancelFeeAt: ts,
+              bookingBlockUntil: firebase.firestore.Timestamp.fromDate(until)
+            });
+          }).then(function(){
+            toast(assigned ? ('الطلب اتلغى، واتحسب عليك ' + money(fee)) : 'الطلب اتلغى');
+            return loadProfile(S.user.uid);
+          }).then(function(){ loadCustJobs(); })
+            .catch(function(){
+              busy(b, false);
+              toast('الالغاء ما كملش. جرّب تاني.');
+            });
         });
       });
     }, function(e){
@@ -2889,6 +2945,21 @@ function asciiDigits(s){
     .replace(/[\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); })
     .replace(/[\u066B]/g, '.').replace(/[\u066C]/g, '');
 }
+/* حظر الحجز بعد إلغاء بعد القبول: التاريخ محفوظ على حساب الزبون نفسه */
+function blockUntilMs(){
+  var b = S.profile && S.profile.bookingBlockUntil;
+  if(!b){ return 0; }
+  if(typeof b.toMillis === 'function'){ return b.toMillis(); }
+  if(b.seconds){ return b.seconds * 1000; }
+  return 0;
+}
+function blockNote(){
+  var until = blockUntilMs();
+  if(until <= Date.now()){ return ''; }
+  return 'الحجز متوقف على حسابك لحد ' + new Date(until).toLocaleDateString('ar-EG') +
+    ' — ده بعد إلغاء طلب بعد ما الفني قبله.';
+}
+
 function readAmt(){
   var v = asciiDigits($('#amtInput').value).replace(/[^0-9.]/g, '');
   if(!v){ errBox($('#amtErr'), 'اكتب المبلغ.'); return null; }
@@ -3285,6 +3356,13 @@ function bindStatic(){
     fb.auth.signOut().then(function(){ location.href = 'app.html?join=tech'; });
   }); }
   $('#btnRoleNext').addEventListener('click', pickRole);
+  /* الزرار بيمشي على اللي مختار: «كمّل» للزبون، «كمّل كفني» للصنايعي */
+  $$('#roleChoice input[name=role]').forEach(function(r){
+    r.addEventListener('change', function(){
+      var b = $('#btnRoleNext');
+      if(b){ b.textContent = r.value === 'technician' ? 'كمّل كفني' : 'كمّل'; }
+    });
+  });
 
   /* الزرارين اللي بيودّوا على «بياناتي» من شاشة المراجعة */
   function goProfileTab(){
