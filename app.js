@@ -1924,8 +1924,13 @@ function bindJobActions(scope){
       }).then(function(){
         return releaseSlotLock(jobData);
       }).then(function(){
-        return fb.db.collection('users').doc(S.user.uid).update({
-          cancelFeeDue: fee, cancelFeeJobId: id, cancelFeeAt: ts
+        /* الغرامة بتتجمع: كل إلغاء بغرامته. زمان كانت بتتكتب فوق القديمة،
+           فالفني كان يقدر يلغي كذا مرة بـ٥٠ جنيه بس. */
+        return fb.db.collection('users').doc(S.user.uid).get().then(function(snap){
+          var now = snap.exists ? (Number(snap.data().cancelFeeDue) || 0) : 0;
+          return fb.db.collection('users').doc(S.user.uid).update({
+            cancelFeeDue: now + fee, cancelFeeJobId: id, cancelFeeAt: ts
+          });
         });
       }).then(function(){
         toast('الطلب اتلغى، واتحسب عليك ' + money(fee));
