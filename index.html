@@ -1582,7 +1582,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
   </div>
 </noscript>
 
-<script src="shared.js?v=1"></script>
+<script src="shared.js?v=2"></script>
 <script>
 /* =======================================================================
    صنايعي — سكربت الصفحة
@@ -2546,23 +2546,30 @@ function updateCoverage(){
   box.innerHTML = '<b>تمام، الخدمة متاحة عندك.</b> ' + line + '.';
 }
 /* بحث بالاسم: بندوّر على المكان ونحرّك الدبوس عليه — عشان الزبون يلاقي بيته */
+/* الضغط بالماوس على كارت الخدمة لازم يحددها، مش بس الضغط على الـinput المخفي */
+document.addEventListener('click', function(e){
+  var tile = e.target && e.target.closest ? e.target.closest('.tile[data-trade]') : null;
+  if(!tile){ return; }
+  var inp = tile.querySelector('input[name=trade]');
+  if(inp && !inp.checked){ inp.checked = true; inp.dispatchEvent(new Event('change', { bubbles: true })); }
+});
 function addrSearch(){
   var q = clean($('#addrSearch').value);
   var hint = $('#addrSearchHint');
   if(!q || q.length < 3){ if(hint){ hint.textContent = 'اكتب ٣ حروف على الأقل.'; show(hint, true); } return; }
   var btn = $('#addrSearchBtn');
   if(btn){ btn.disabled = true; btn.textContent = 'بندوّر…'; }
-  var u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ar&q=' + encodeURIComponent(q + '، مصر');
-  fetch(u, { headers: { 'Accept': 'application/json' } }).then(function(r){ return r.json(); }).then(function(list){
+  /* البحث بيمر على نوميناتيم، ولو فشل أو رجّع فاضي بنجرّب فوتون — عشان البحث
+     ما يقفش لو واحد منهم رفض الطلب أو عمل rate limit */
+  SY.findPlace(q).then(function(hit){
     if(btn){ btn.disabled = false; btn.textContent = 'دوّر على المكان'; }
-    if(!list || !list.length){
+    if(!hit){
       if(hint){ hint.textContent = 'مفيش نتيجة للاسم ده. جرّب اسم الكومباوند أو الشارع بشكل تاني، أو حرّك الدبوس بإيدك.'; show(hint, true); }
       return;
     }
-    var hit = list[0];
-    if(map){ try{ map.setView([+hit.lat, +hit.lon], 15); }catch(e){} }
-    setPin(+hit.lat, +hit.lon);
-    if(hint){ hint.textContent = 'لقيناه: ' + clean(hit.display_name || '').slice(0, 90) + ' — حرّك الدبوس لو محتاج.'; show(hint, true); }
+    if(map){ try{ map.setView([hit.lat, hit.lon], 15); }catch(e){} }
+    setPin(hit.lat, hit.lon);
+    if(hint){ hint.textContent = 'لقيناه: ' + clean(hit.label || '').slice(0, 90) + ' — حرّك الدبوس لو محتاج.'; show(hint, true); }
   }).catch(function(){
     if(btn){ btn.disabled = false; btn.textContent = 'دوّر على المكان'; }
     if(hint){ hint.textContent = 'البحث مش شغال دلوقتي. حرّك الدبوس بإيدك أو اكتب العنوان.'; show(hint, true); }

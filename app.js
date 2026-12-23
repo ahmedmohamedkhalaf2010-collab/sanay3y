@@ -1214,6 +1214,7 @@ function fillTechForm(){
     var z = nearestZone(pt);
     $('#tPinOut').textContent = 'أقرب منطقة: ' + z.zone.name + ' (' + km(z.d) + ' كم)';
     errBox($('#tErr'), '');
+    if(typeof window.techAreaConflict === 'function'){ window.techAreaConflict(z.zone.name); }
   });
   if(start){ $('#tPinOut').textContent = 'أقرب منطقة: ' + (p.zone || nearestZone(start).zone.name); }
 }
@@ -3569,6 +3570,44 @@ function bindStatic(){
   $('#tRadius').addEventListener('input', function(){
     $('#tRadiusOut').textContent = ar($('#tRadius').value) + ' كم من مكانك';
   });
+  /* بحث بالاسم في بيانات الفني — نفس اللي في ويزارد الزبون.
+     من غيره الفني بيسيب الدبوس على الجيزة ويكتب «التجمع الخامس» والمسافة تطلع ٢٢ كم. */
+  function techAreaConflict(zoneName){
+    var el = $('#tArea'), hint = $('#tPlaceHint');
+    if(!el || !hint){ return; }
+    var typed = clean(el.value);
+    if(!typed || !zoneName){ return; }
+    var z = zoneByName(typed);
+    if(z && z.name !== zoneName){
+      hint.textContent = 'المنطقة اللي كتبتها («' + typed + '») مش هي اللي الدبوس عليها («' + zoneName + '»). الدبوس هو اللي بيتحسب في المسافة — حرّكه أو غيّر المكتوب.';
+      show(hint, true);
+    }
+  }
+  window.techAreaConflict = techAreaConflict;
+  var tpb = $('#tPlaceBtn');
+  if(tpb && !tpb.__bound){
+    tpb.__bound = true;
+    var doPlaceSearch = function(){
+      var q = clean(($('#tPlaceSearch') || {}).value || '');
+      var hint = $('#tPlaceHint');
+      if(q.length < 3){ if(hint){ hint.textContent = 'اكتب ٣ حروف على الأقل.'; show(hint, true); } return; }
+      busy(tpb, true, 'بندوّر…');
+      SY.findPlace(q).then(function(hit){
+        busy(tpb, false);
+        if(!hit){ if(hint){ hint.textContent = 'مفيش نتيجة للاسم ده. جرّب اسم تاني، أو علّم على الخريطة بإيدك.'; show(hint, true); } return; }
+        S.maps.techPin = { lat: hit.lat, lng: hit.lon };
+        if(S.maps.tech){ S.maps.tech.set(S.maps.techPin); }
+        var z = nearestZone(S.maps.techPin);
+        $('#tPinOut').textContent = 'لقيناه: ' + String(hit.label || '').slice(0, 55) + ' — أقرب منطقة: ' + z.zone.name + ' (' + km(z.d) + ' كم)';
+        errBox($('#tErr'), '');
+        if(hint){ hint.hidden = true; }
+        techAreaConflict(z.zone.name);
+      }).catch(function(){ busy(tpb, false); if(hint){ hint.textContent = 'البحث مش شغال دلوقتي. علّم على الخريطة بإيدك.'; show(hint, true); } });
+    };
+    tpb.addEventListener('click', doPlaceSearch);
+    var tpi = $('#tPlaceSearch');
+    if(tpi){ tpi.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); doPlaceSearch(); } }); }
+  }
   $('#tGeo').addEventListener('click', function(){
     useGeo($('#tGeo'), function(p){
       S.maps.techPin = p;
