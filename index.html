@@ -3791,16 +3791,38 @@ $('#authGoogle').addEventListener('click', function(){
   ensureFirebase().then(function(){
     var provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
-    return fb.auth.signInWithPopup(provider).catch(function(e){
+    var pop = fb.auth.signInWithPopup(provider).catch(function(e){
       var code = (e && e.code) || '';
       if(code === 'auth/operation-not-supported-in-this-environment'){
         return fb.auth.signInWithRedirect(provider);
       }
       throw e;
     });
+    /* النافذة لو اتقفلت من غير رد، الوعد ممكن يفضل معلق — بنحط سقف للانتظار */
+    var hung = new Promise(function(res){ setTimeout(function(){ res('hung'); }, 20000); });
+    return Promise.race([pop, hung]).then(function(v){
+      if(v === 'hung'){ throw { code: 'auth/popup-no-answer' }; }
+      return v;
+    });
   }).then(function(){ setBusy(btn, false); })
     .catch(function(e){ setBusy(btn, false); err($('#authErr'), SY.authErrText((e && e.code) || '')); });
 });
+
+/* ولو رجع للصفحة بعد ما قفل نافذة جوجل، الزرار ميفضلش عالق على «بنفتح جوجل…» */
+(function watchGoogleReturn(){
+  var t = null;
+  window.addEventListener('focus', function(){
+    clearTimeout(t);
+    t = setTimeout(function(){
+      var btn = $('#authGoogle');
+      if(!btn || !btn.disabled){ return; }
+      if(fb.auth && fb.auth.currentUser){ return; }
+      setBusy(btn, false);
+      var e = $('#authErr');
+      if(e && !(e.textContent || '').trim()){ err(e, 'مكملتش الدخول بجوجل — جرّب تاني، أو ادخل بالإيميل.'); }
+    }, 1200);
+  });
+})();
 $('#authForm').addEventListener('submit', function(e){
   e.preventDefault();
   var email = clean($('#authEmail').value);

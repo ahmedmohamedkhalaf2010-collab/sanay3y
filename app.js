@@ -357,6 +357,23 @@ function signInGoogle(){
   });
 }
 
+/* لو المستخدم قفل نافذة جوجل من غير ما يكمّل، الوعد ممكن ميرجعش خالص —
+   والزرار يفضل عالق على «بنفتح جوجل…». أول ما الصفحة ترجع للتركيز، بنرجّعه. */
+(function watchGoogleReturn(){
+  var t = null;
+  window.addEventListener('focus', function(){
+    clearTimeout(t);
+    t = setTimeout(function(){
+      var btn = document.getElementById('btnGoogle');
+      if(!btn || !btn.disabled){ return; }
+      if(fb.auth && fb.auth.currentUser){ return; }
+      busy(btn, false);
+      var e = document.getElementById('authErr');
+      if(e && !(e.textContent || '').trim()){ errBox(e, 'مكملتش الدخول بجوجل — جرّب تاني، أو ادخل بالإيميل.'); }
+    }, 1200);
+  });
+})();
+
 function submitEmailAuth(e){
   if(e) e.preventDefault();
   var email = clean($('#authEmail').value);
@@ -1288,6 +1305,7 @@ function jobCardTech(job, opts){
       contact +
     '</dl>' +
     (photos ? '<div class="photos">' + photos + '</div>' : '') +
+    payMissLine(d, true) +
     actions +
   '</article>';
 }
@@ -2056,7 +2074,6 @@ function bindJobActions(scope){
       confirmPaid(id, v, fin).then(function(){
         /* لو المبلغ مش مطابق، الطلب بيفضل مفتوح — والتوست لوحده بيطير في ٣ ثواني،
            فالزبون بيلاقي الطلب مفتوح ومش فاهم ليه. بنسيب السبب مكتوب في كارت الطلب. */
-        payMismatchNote(id, v, fin, v !== fin);
         toast(v === fin ? 'تم التأكيد — الطلب اتقفل' : 'المبلغ مش زي اللي الفني سجله — الطلب فاضل مفتوح، والسبب مكتوب في الطلب');
         loadCustJobs();
       }).catch(function(){ busy(b, false); toast('ما كملش.'); });
@@ -2830,6 +2847,7 @@ function jobCardCust(job){
       tech +
     '</dl>' +
     (photos ? '<div class="photos">' + photos + '</div>' : '') +
+    payMissLine(d, false) +
     liveBox + hint + actions +
   '</article>';
 }
@@ -3174,15 +3192,15 @@ function releaseSlotLock(d){
     return ref.delete().then(function(){ return true; }).catch(function(){ return false; });
   });
 }
-/* سبب إن الطلب فاضل مفتوح بعد ما الزبون أكد مبلغ مختلف — بيفضل مكتوب في الكارت */
-function payMismatchNote(id, paid, fin, show){
-  var card = document.querySelector('article.job[data-job="' + id + '"]');
-  if(!card){ return; }
-  var el = card.querySelector('.pay-miss');
-  if(!show){ if(el){ el.remove(); } return; }
-  if(!el){ el = document.createElement('p'); el.className = 'note err pay-miss'; card.appendChild(el); }
-  el.textContent = 'المبلغ اللي كتبته (' + money(paid) + ') مش زي اللي الفني سجله (' + money(fin) + '). '
-    + 'الطلب هيفضل مفتوح لحد ما تتفقوا — كلّم الفني أو اكتب المبلغ الصح.';
+/* سبب إن الطلب فاضل مفتوح بعد ما الزبون أكد مبلغ مختلف.
+   السطر بيتقري من الطلب نفسه (paidExpected/paidAmount) — مش من متغير في الصفحة،
+   عشان يفضل ظاهر بعد الريفريش وعند الفني كمان. */
+function payMissLine(d, forTech){
+  if(!d || typeof d.paidExpected !== 'number' || typeof d.paidAmount !== 'number'){ return ''; }
+  if(d.paidAmount === d.paidExpected){ return ''; }
+  return '<p class="note err pay-miss">' + (forTech
+    ? ('الزبون كتب إنه دفع ' + money(d.paidAmount) + ' وإنت سجلت ' + money(d.paidExpected) + '. الطلب فاضل مفتوح لحد ما تتفقوا.')
+    : ('المبلغ اللي كتبته (' + money(d.paidAmount) + ') مش زي اللي الفني سجله (' + money(d.paidExpected) + '). الطلب هيفضل مفتوح لحد ما تتفقوا — كلّم الفني أو اكتب المبلغ الصح.')) + '</p>';
 }
 function custRow(id){
   var rows = S.custRows || [];
@@ -3193,6 +3211,9 @@ function confirmPaid(id, amount, finalAmount){
   var settled = amount === finalAmount;
   return jobRef(id).update({
     paidAmount: amount,
+    /* اللي الفني سجله بيتحفظ مع اللي الزبون كتبه — السطر اللي بيشرح ليه الطلب
+       لسه مفتوح بيتقري من الحقلين دول، فبيفضل ظاهر بعد أي ريفريش */
+    paidExpected: finalAmount,
     paidBy: S.user.uid,
     paidAt: firebase.firestore.FieldValue.serverTimestamp(),
     settled: settled,
