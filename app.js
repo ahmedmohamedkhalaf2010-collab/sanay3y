@@ -1298,7 +1298,10 @@ function loadFeed(){
   showLockBanner();
   var p = S.profile;
   if(techStatus() === 'pending' && !S.instant){
-    host.innerHTML = '<p class="empty"><span class="big">⏳</span>حسابك قيد المراجعة.<br><small>كمّل بياناتك الأول من «بياناتي» — التخصص، المنطقة، المسافة، صورة شخصية، وصورة البطاقة. أول ما تخلصها بنراجعها، وأول ما يتفعّل حسابك الشغل هيظهر هنا.</small><br><button class="btn btn-gold btn-sm" type="button" id="feedGoProfile">كمّل بياناتك</button></p>';
+    /* لو مفيش حاجة ناقصة، مينفعش نقوله «كمّل بياناتك» — البانر والتاب لازم يقولوا نفس الكلام */
+    host.innerHTML = profileMissing(p || {}).length
+      ? '<p class="empty"><span class="big">⏳</span>حسابك قيد المراجعة.<br><small>كمّل بياناتك الأول من «بياناتي» — التخصص، المنطقة، المسافة، صورة شخصية، وصورة البطاقة. أول ما تخلصها بنراجعها، وأول ما يتفعّل حسابك الشغل هيظهر هنا.</small><br><button class="btn btn-gold btn-sm" type="button" id="feedGoProfile">كمّل بياناتك</button></p>'
+      : '<p class="empty"><span class="big">⏳</span>بروفايلك كامل ✓ — مستني تفعيل صاحب الموقع.<br><small>مفيش حاجة ناقصة من ناحيتك. بنراجع الحساب بأيدينا، وأول ما يتفعّل الشغل هيظهر هنا.</small></p>';
     $('#feedCount').textContent = '٠';
     return;
   }
