@@ -955,7 +955,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
       </div>
       <p class="coverage">
         <svg width="16" height="16" aria-hidden="true"><use href="#i-pin"/></svg>
-        <span class="coverage-text">بنشتغل في القاهرة الجديدة والتجمع والرحاب ومدينة نصر ومصر الجديدة — ولو مكانك بره النطاق، الصفحة هتقولك قبل ما تكمّل</span>
+        <span class="coverage-text">بنشتغل في القاهرة الجديدة والتجمع (الخامس والأول والثالث) وبيت الوطن والرحاب ومدينة نصر ومصر الجديدة — ولو الدبوس طلع بره المناطق دي، الصفحة هتقولك قبل ما تكمّل</span>
       </p>
     </div>
   </section>
@@ -1442,7 +1442,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
   <div class="wrap footer-inner">
     <div>
       <p class="footer-meta" style="margin-top:10px">
-        <span class="cov coverage-text">القاهرة الجديدة والتجمع والرحاب ومدينة نصر ومصر الجديدة</span><br>
+        <span class="cov coverage-text">القاهرة الجديدة والتجمع (الخامس والأول والثالث) وبيت الوطن والرحاب ومدينة نصر ومصر الجديدة</span><br>
         السعر النهائي بيتقال بعد الكشف والزبون بيوافق عليه قبل الشغل. الكاش بيتدفع بعد إتمام الشغل، والكارت أو المحفظة حسب الفني.<br>
         السعر النهائي بيتقال بعد الكشف وتوافق عليه قبل الشغل، ومفيش أي زيادة على اللي بتدفعه.
       </p>
@@ -2013,6 +2013,8 @@ function setStep(n, fromHistory){
   show(flowNext, step < TOTAL);
   show(flowSubmit, step === TOTAL);
   err(flowErr, '');
+  /* بيانات الزبون موجودة أصلاً في حسابه — مش لازم يكتبها كل مرة */
+  if(step >= 4){ try{ prefillFromProfile(); }catch(e){} }
   if(step === 3){ setTimeout(function(){ initMap(); if(map){ try{ map.invalidateSize(); }catch(e){} } }, 60); }
   if(step === 4){ buildTimes(); }
   if(step === TOTAL){ renderReview(); loadTechs(); }
@@ -3758,6 +3760,7 @@ function onAuthChanged(user){
   return loadAuthProfile().then(function(){
     var d = $('#authModal');
     if(d && d.hasAttribute('open')){ afterGateSignIn(); }
+    else { try{ prefillFromProfile(); }catch(e){} }
     /* الحساب بيوصل بعد أول رسم للصفحة، فلازم نعيد تحميل لستة الصنايعية
        لو كانت ظهرت بوابة «سجّل دخولك الأول» قبل ما الجلسة تتقري. */
     try{
