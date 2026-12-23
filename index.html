@@ -1706,7 +1706,7 @@ var ZONES = [
   { name: '٦ أكتوبر',             lat: 29.9300, lng: 30.9200, r: 14 },
   { name: 'الشيخ زايد',           lat: 30.0100, lng: 30.9700, r: 6 },
   { name: 'حدائق أكتوبر',         lat: 29.9500, lng: 30.9000, r: 6 },
-  { name: 'القاهرة الجديدة - بيت الوطن', lat: 30.0300, lng: 31.5600, r: 3 }
+  { name: 'القاهرة الجديدة - بيت الوطن', lat: 30.0300, lng: 31.5600, r: 3, served: 1 }
 ];
 
 /* ======================= ٣) أدوات صغيرة ======================= */
@@ -1833,7 +1833,7 @@ function loadScript(src){
     var s = document.createElement('script');
     s.src = src; s.async = true;
     var done = false;
-    var timer = setTimeout(function(){ if(!done){ done = true; reject(new Error('timeout')); } , served: 1}, LOAD_TIMEOUT);
+    var timer = setTimeout(function(){ if(!done){ done = true; reject(new Error('timeout')); }}, LOAD_TIMEOUT);
     s.onload = function(){ if(done) return; done = true; clearTimeout(timer); resolve(); };
     s.onerror = function(){ if(done) return; done = true; clearTimeout(timer); reject(new Error('load')); };
     document.head.appendChild(s);
