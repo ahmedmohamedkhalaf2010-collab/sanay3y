@@ -586,10 +586,10 @@ function saveCust(){
   if(name.length < 2){ errBox(box, 'اكتب اسمك.'); $('#cName').focus(); return; }
   if(phone.length < 10){ errBox(box, 'اكتب رقم موبايل صح.'); $('#cPhone').focus(); return; }
   if(chatPhoneIn(name) || chatPhoneIn(addr)){ errBox(box, 'الأرقام وبيانات التواصل مش بتتكتب في الاسم أو العنوان. رقمك ليه خانته، والاتفاق على صنايعي.'); return; }
-  if(!pin){ errBox(box, 'حدد مكانك على الخريطة.'); return; }
+  if(!pin){ errBox(box, ''); }   /* الدبوس مش شرط للحفظ — شرط للحجز بس */
 
-  var zone = nearestZone(pin);
-  if(zone.d > 40){ errBox(box, 'المكان ده بره مناطق الخدمة (' + km(zone.d) + ' كم من أقرب منطقة).'); return; }
+  var zone = pin ? nearestZone(pin) : null;
+  if(pin && zone.d > 40){ errBox(box, 'المكان ده بره مناطق الخدمة (' + km(zone.d) + ' كم من أقرب منطقة).'); return; }
 
   var uid = S.user.uid;
   var btn = $('#cSave');
@@ -597,12 +597,14 @@ function saveCust(){
   var doc = {
     role: 'customer',
     name: name.slice(0, 60),
-    lat: pin.lat,
-    lng: pin.lng,
-    zone: zone.zone.name,
     area: addr.slice(0, 140),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
+  if(pin){
+    doc.lat = pin.lat;
+    doc.lng = pin.lng;
+    doc.zone = zone.zone.name;
+  }
   if(!S.profile || !S.profile.createdAt){ doc.createdAt = firebase.firestore.FieldValue.serverTimestamp(); }
 
   fb.db.collection('users').doc(uid).set(doc, { merge:true })
@@ -616,13 +618,18 @@ function saveCust(){
     .then(function(){ busy(btn, false); return loadProfile(uid); })
     .then(function(){
       show(ok, true);
-      ok.textContent = 'اتحفظت. تاني مرة تحجز، العنوان بيبقى جاهز.';
+      ok.textContent = pin
+        ? 'اتحفظت. تاني مرة تحجز، العنوان بيبقى جاهز.'
+        : 'اسمك ورقمك وعنوانك اتحفظوا. ناقص تحدد مكانك على الخريطة قبل ما تحجز.';
       renderCustShell();
       toast('بياناتك اتحفظت');
+      if(ok.scrollIntoView){ ok.scrollIntoView({ block: 'center' }); }
     })
     .catch(function(e){
       busy(btn, false);
       errBox(box, 'الحفظ ما كملش' + (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني.');
+      if(window.console && console.error){ console.error('saveCust failed', e && (e.code || e.message || e)); }
+      if(box && box.scrollIntoView){ box.scrollIntoView({ block: 'center' }); }
     });
 }
 
@@ -2762,6 +2769,13 @@ function loadOwnerBalances(){
 
 /* سطر اللي عليه للزبون: الغرامة وتاريخ فك المنع، لو فيه حاجة */
 function paintCustFeeNote(){
+  /* سطر الغرامة لازم يبان في تاب «بياناتي» كمان، مش في «طلباتي» بس.
+     العنصر القديم كان مستقر في كارت بيانات الفني، فالزبون ما كانش بيشوفه في بياناتي. */
+  var b2 = document.getElementById('custFeeNote2');
+  if(b2){
+    var line2 = (typeof blockNote === 'function') ? blockNote() : '';
+    if(line2){ b2.textContent = line2; show(b2, true); } else { show(b2, false); }
+  }
   var feeBoxC = document.getElementById('custFeeNote');
   if(!feeBoxC){ return; }
   var pf = S.profile || {};

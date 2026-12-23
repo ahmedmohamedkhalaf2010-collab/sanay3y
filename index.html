@@ -1081,6 +1081,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
                       <option value="القاهرة الجديدة - بيت الوطن">القاهرة الجديدة - بيت الوطن</option>
                     </select>
                   </div>
+                  <p class="addr-hint" id="areaMovedHint" hidden></p>
 
                   <p class="flabel">حدد مكانك على الخريطة <span class="opt">(اسحب الدبوس على بيتك بالظبط)</span></p>
                   <div class="mapwrap">
@@ -2108,7 +2109,7 @@ function validateStep(n){
 function zoneGate(){
   if(step !== 3){ return ''; }
   var names = ZONES.filter(function(x){ return x.served; }).map(function(x){ return x.name; });
-  var msg = 'إحنا لسه بنشتغل في ' + names.join('، ') + ' بس — اختار منطقة من دول، أو استنى لما نوصلها.';
+  var msg = 'إحنا لسه بنشتغل في نطاق ' + names.join('، ') + ' بس — اختار منطقة من دول، أو استنى لما نوصلها.';
   /* ١) المنطقة المختارة نفسها لازم تكون مخدومة */
   if(state.area){
     var z = zoneByName(state.area);
@@ -2118,7 +2119,7 @@ function zoneGate(){
   if(state.area && typeof state.distanceKm === 'number'){
     var ch = zoneByName(state.area);
     if(ch && ch.served && state.distanceKm > (CONFIG.ZONE_OFF_KM || 6)){
-      return 'الدبوس بره منطقة ' + ch.name + ' (' + km(state.distanceKm) + ' كم من مركزها). حرّك الدبوس جوه المنطقة اللي اخترتها، أو اختار المنطقة اللي فيها الدبوس من القائمة — إحنا مش بنغيّرها عنك.';
+      return 'الدبوس بره نطاق «' + ch.name + '» (' + km(state.distanceKm) + ' كم من مركزها). حرّك الدبوس جوه المنطقة اللي اخترتها، أو اختار المنطقة اللي فيها الدبوس من القائمة — إحنا مش بنغيّرها عنك.';
     }
   }
   /* ٣) والدبوس نفسه: لو الزبون حطه بره المناطق المخدومة، مفيش فني هيوصله */
@@ -2255,6 +2256,12 @@ $('#area').addEventListener('change', function(e){
   if(map){
     try{ map.setView([z.lat, z.lng], 13); }catch(e2){}
     setPin(z.lat, z.lng);
+    /* نقل الدبوس لمركز المنطقة يبان بالكلام — مش سر بين السطور */
+    var amh = document.getElementById('areaMovedHint');
+    if(amh){
+      amh.textContent = 'اخترت «' + z.name + '» — الدبوس اتحرك على مركزها. اسحبه على مكانك بالظبط لو مش هو.';
+      show(amh, true);
+    }
   } else {
     state.lat = z.lat; state.lng = z.lng;
     updateCoverage();
