@@ -2100,11 +2100,21 @@ function validateStep(n){
 /* الوعد اللي في الصفحة: «لو مكانك بره النطاق، الصفحة هتقولك قبل ما تكمّل».
    الفحص بيحصل في خطوة المكان، والمناطق اللي بنشتغل فيها متعلمة في ZONES. */
 function zoneGate(){
-  if(step !== 3 || !state.area){ return ''; }
-  var z = zoneByName(state.area);
-  if(z && z.served){ return ''; }
+  if(step !== 3){ return ''; }
   var names = ZONES.filter(function(x){ return x.served; }).map(function(x){ return x.name; });
-  return 'إحنا لسه بنشتغل في ' + names.join('، ') + ' بس. «' + state.area + '» بره النطاق دلوقتي — اختار منطقة من دول، أو استنى لما نوصلها.';
+  var msg = 'إحنا لسه بنشتغل في ' + names.join('، ') + ' بس — اختار منطقة من دول، أو استنى لما نوصلها.';
+  /* ١) المنطقة المختارة نفسها لازم تكون مخدومة */
+  if(state.area){
+    var z = zoneByName(state.area);
+    if(z && !z.served){ return msg; }
+  }
+  /* ٢) والدبوس نفسه: لو الزبون حطه بره المناطق المخدومة، مفيش فني هيوصله */
+  if(typeof state.lat === 'number' && typeof state.lng === 'number'){
+    var near = nearestZone({ lat: state.lat, lng: state.lng });
+    if(near && near.zone && !near.zone.served){ return msg; }
+    if(near && near.inside === false && !(near.zone && near.zone.served)){ return msg; }
+  }
+  return '';
 }
 flowNext.addEventListener('click', function(){
   var g = zoneGate();

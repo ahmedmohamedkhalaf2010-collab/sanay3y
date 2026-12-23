@@ -53,14 +53,21 @@
           '<h2 style="margin:0;font-size:1.12rem">حمّل صنايعي على جهازك</h2>' +
           '<button type="button" id="dlClose" aria-label="اقفل" style="background:transparent;border:1px solid rgba(244,241,234,.25);color:#f4f1ea;border-radius:10px;width:34px;height:34px;font-size:1rem;cursor:pointer">✕</button>' +
         '</div>' +
-        '<p style="margin:0 0 12px;color:#a9a49a;font-size:.88rem">التطبيق بياخد مساحة صغيرة جداً، وبيشتغل من غير نت بعد أول فتح.</p>' +
+        '<p style="margin:0 0 6px;color:#a9a49a;font-size:.88rem">التطبيق بياخد مساحة صغيرة جداً، وبيشتغل من غير نت بعد أول فتح.</p>' +
+        '<p id="dlVer" style="margin:0 0 12px;color:#c9a86a;font-size:.82rem;font-weight:700"></p>' +
         apkLine +
-        (deferred ? '<button type="button" id="dlInstall" style="display:block;width:100%;margin:0 0 14px;padding:14px 16px;border-radius:14px;border:0;background:#c9a86a;color:#151517;font-weight:800;font-family:inherit;font-size:1rem;cursor:pointer">ثبّت التطبيق دلوقتي</button>' : '') +
+        '<button type="button" id="dlInstall" style="display:block;width:100%;margin:0 0 10px;padding:14px 16px;border-radius:14px;border:0;background:#c9a86a;color:#151517;font-weight:800;font-family:inherit;font-size:1rem;cursor:pointer">ثبّت التطبيق دلوقتي</button>' +
+        '<p id="dlInstallNote" style="margin:0 0 12px;font-size:.84rem;color:#a9a49a;min-height:1em"></p>' +
         '<ol style="margin:0;padding-inline-start:20px;line-height:1.9;font-size:.92rem">' + steps + '</ol>' +
       '</div>';
     document.body.appendChild(wrap);
     wrap.addEventListener('click', function(e){ if(e.target === wrap){ wrap.parentNode.removeChild(wrap); } });
     document.getElementById('dlClose').addEventListener('click', function(){ wrap.parentNode.removeChild(wrap); });
+    checkVersion().then(function(v){
+      if(!v) return;
+      var line = document.getElementById('dlVer');
+      if(line){ line.textContent = 'آخر إصدار: ' + (v.apk || v.version || '—'); }
+    });
     var apkA = document.getElementById('dlApk');
     if(apkA){ apkA.addEventListener('click', function(){ checkVersion().then(function(v){ if(v) localStorage.setItem('sanay3y_apk_v', v); }); }); }
     var upd = document.getElementById('dlUpdate');
@@ -68,14 +75,34 @@
 
     var inst = document.getElementById('dlInstall');
     if(inst){
+      /* البانل ميقفلش غير لما التثبيت يتم فعلاً. لو المتصفح مش بيسمح،
+         بنقول للمستخدم يعمل إيه بدل ما الزرار يبقى ميت. */
       inst.addEventListener('click', function(){
-        wrap.parentNode.removeChild(wrap);
-        if(!deferred) return;
-        deferred.prompt();
-        deferred.userChoice.then(function(choice){
-          if(choice && choice.outcome === 'accepted'){ if(btn){ btn.hidden = true; } }
+        var note = document.getElementById('dlInstallNote');
+        function say(t){ if(note){ note.textContent = t; } }
+        if(!deferred){
+          say('المتصفح ده مش بيعرض تثبيت تلقائي — اتبع الخطوات اللي تحت، وهتلاقي الأيقونة على شاشتك.');
+          return;
+        }
+        var d = deferred;
+        try{
+          d.prompt();
+        }catch(e){
+          say('التثبيت التلقائي مش متاح دلوقتي — اتبع الخطوات اللي تحت.');
+          return;
+        }
+        say('بنسأل المتصفح…');
+        d.userChoice.then(function(choice){
+          if(choice && choice.outcome === 'accepted'){
+            if(btn){ btn.hidden = true; }
+            if(wrap.parentNode){ wrap.parentNode.removeChild(wrap); }
+          } else {
+            say('مثبتش — تقدر تكمل بالخطوات اللي تحت في أي وقت.');
+          }
           deferred = null;
-        }).catch(function(){});
+        }).catch(function(){
+          say('التثبيت التلقائي مش متاح دلوقتي — اتبع الخطوات اللي تحت.');
+        });
       });
     }
     return wrap;
