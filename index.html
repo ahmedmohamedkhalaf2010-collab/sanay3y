@@ -1106,8 +1106,9 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 
                   <div class="frow">
                     <label class="flabel" for="addrSearch">مش لاقي بيتك على الخريطة؟ <span class="opt">(اكتب اسم الكومباوند أو الشارع)</span></label>
-                    <input id="addrSearch" type="text" maxlength="120" placeholder="مثال: الرحاب، أو شارع التسعين">
+                    <input id="addrSearch" type="text" maxlength="120" placeholder="مثال: الرحاب، أو شارع التسعين" autocomplete="off">
                     <button type="button" class="btn btn-ghost btn-sm" id="addrSearchBtn">دوّر على المكان</button>
+                    <div id="addrSug" class="addr-sug" hidden></div>
                     <p class="addr-hint" id="addrSearchHint" hidden></p>
                   </div>
                 </div>
@@ -1503,6 +1504,9 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 
   <!-- ================= لوحة الطلبات ================= -->
   <style>
+    .addr-sug{display:flex;flex-direction:column;gap:6px;margin:8px 0 0}
+    .addr-sug .sug{text-align:start;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);color:inherit;padding:10px 12px;border-radius:10px;font:inherit;cursor:pointer}
+    .addr-sug .sug:hover{background:rgba(255,255,255,.09)}
   /* حساب الحجز */
   #authModal .modal-in{max-width:420px}
   .auth-sub{color:var(--muted,#a9a39b);font-size:.92rem;margin-top:-4px}
@@ -1582,7 +1586,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
   </div>
 </noscript>
 
-<script src="shared.js?v=2"></script>
+<script src="shared.js?v=3"></script>
 <script>
 /* =======================================================================
    صنايعي — سكربت الصفحة
@@ -2610,7 +2614,38 @@ function reverseGeocode(){
   var b = document.getElementById('addrSearchBtn');
   if(b){ b.addEventListener('click', addrSearch); }
   var i = document.getElementById('addrSearch');
-  if(i){ i.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); addrSearch(); } }); }
+  if(i){
+    i.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); addrSearch(); } });
+    /* اقتراحات وإنت بتكتب — مش لازم تدوس Enter */
+    var sugTimer = null;
+    i.addEventListener('input', function(){
+      var box = document.getElementById('addrSug');
+      if(!box){ return; }
+      var q = clean(i.value);
+      clearTimeout(sugTimer);
+      if(q.length < 3){ box.hidden = true; box.innerHTML = ''; return; }
+      sugTimer = setTimeout(function(){
+        SY.findPlaces(q, 5).then(function(list){
+          if(!list || !list.length){ box.hidden = true; box.innerHTML = ''; return; }
+          box.innerHTML = list.map(function(h, idx){
+            return '<button type="button" class="sug" data-i="' + idx + '">' + esc(String(h.label || '').slice(0, 90)) + '</button>';
+          }).join('');
+          box.hidden = false;
+          Array.prototype.forEach.call(box.querySelectorAll('.sug'), function(b){
+            b.addEventListener('click', function(){
+              var hit = list[+b.getAttribute('data-i')];
+              if(!hit){ return; }
+              if(map){ try{ map.setView([hit.lat, hit.lon], 15); }catch(e){} }
+              setPin(hit.lat, hit.lon);
+              var hint = document.getElementById('addrSearchHint');
+              if(hint){ hint.textContent = 'لقيناه: ' + clean(hit.label || '').slice(0, 90) + ' — حرّك الدبوس لو محتاج.'; show(hint, true); }
+              box.hidden = true; box.innerHTML = '';
+            });
+          });
+        }).catch(function(){});
+      }, 450);
+    });
+  }
 })();
 function geoOffState(){
   var b = $('#mapGeoBtn');
@@ -3056,7 +3091,7 @@ function techRow(r){
       '<span class="tp-main"><b>' + esc(t.name || 'صنايعي') + '</b>' +
       '<span class="tp-meta">' + esc(lbl) + (area ? ' · ' + esc(area) : '') + (dist ? ' · ' + dist : '') + '</span></span></span>' +
       '<span class="tp-side"><span class="tp-rate">' + rate + '</span>' +
-      '<span class="tp-phone-hint">الرقم بيظهر بعد القبول</span>' + '</span>' +
+      '<span class="tp-phone-hint">رقمه ظاهر في «طلباتي»</span>' + '</span>' +
     '</button>';
 }
 
@@ -3098,8 +3133,27 @@ function setBusy(btn, busy, label){
 }
 
 var submitting = false;
+/* الزبون الموقوف بيتقاله السبب بالظبط بدل «السيرفر رفض» اللي بيخليه يحاول تاني */
+function blockReasonText(){
+  var p = fb.profile || {};
+  var until = p.bookingBlockUntil && p.bookingBlockUntil.seconds ? p.bookingBlockUntil.seconds * 1000 : 0;
+  var fee = Number(p.cancelFeeDue) || 0;
+  if(until && until > Date.now()){
+    var d = new Date(until);
+    var when = d.getDate() + '/' + (d.getMonth() + 1);
+    return 'الحجز موقوف على حسابك لحد ' + when + ' بسبب إلغاء طلب بعد ما الفني قبله.'
+      + (fee > 0 ? ' وعليك غرامة ' + money(fee) + ' — كلّم الفني أو تواصل معانا.' : ' كلّمنا لو محتاج توضيح.');
+  }
+  if(fee > 0){
+    return 'عليك غرامة إلغاء ' + money(fee) + ' — لازم تتسدد قبل ما تحجز تاني. كلّمنا لو محتاج توضيح.';
+  }
+  return '';
+}
+
 function submitBooking(){
   if(submitting) return;
+  var blockedNow = blockReasonText();
+  if(blockedNow){ err(flowErr, blockedNow); return; }
   var bad = 0, badMsg = '';
   for(var n = 1; n <= 4; n++){ var mm = validateStep(n); if(mm){ bad = n; badMsg = mm; break; } }
   if(bad){ setStep(bad); err(flowErr, badMsg); return; }
@@ -3241,7 +3295,9 @@ function submitBooking(){
       techNote('الصنايعي اللي اخترته بقى مش فاضي في الميعاد ده — حد حجزه قبلك بلحظات. اللستة اتحدّثت، اختار غيره أو غيّر الميعاد.');
       return;
     }
-    if(code === 'permission-denied'){ msg = 'السيرفر رفض الطلب. جرّب تاني بعد شوية.'; }
+    if(code === 'permission-denied'){
+      msg = blockReasonText() || 'الطلب ما اتبعتش — فيه حاجة على حسابك موقفة الحجز. كلّمنا على ' + CONFIG.PHONE_LOCAL + ' ونظبطها.';
+    }
     else if(e && e.message === 'timeout'){ msg = 'الطلب خد وقت طويل والنت شكله ضعيف. دوس «ابعت الطلب» تاني، وكل حاجة كتبتها موجودة.'; }
     else { msg = 'الطلب ما اتبعتش. اتأكد من النت ودوس «ابعت الطلب» تاني — كل اللي كتبته لسه موجود.'; }
     err(flowErr, msg);
@@ -3718,8 +3774,14 @@ function loadAuthProfile(){
 function prefillFromProfile(){
   if(!fb.user || !fb.profile || fb.profile.role !== 'customer') return;
   var changed = false;
-  if(!clean(state.name) && fb.profile.name){ state.name = fb.profile.name; $('#cname').value = state.name; changed = true; }
-  if(!clean(state.phone) && fb.contact && fb.contact.phone){ state.phone = fb.contact.phone; $('#cphone').value = state.phone; changed = true; }
+  /* «زبون» اسم افتراضي مش اسم بني آدم — لو مفيش اسم حقيقي بنسيب الخانة فاضية */
+  var realName = clean(fb.profile.name);
+  if(realName === 'زبون' || realName === 'صنايعي'){ realName = ''; }
+  if(!clean(state.name) || state.name === 'زبون'){
+    if(realName){ state.name = realName; $('#cname').value = state.name; changed = true; }
+  }
+  var savedPhone = (fb.contact && fb.contact.phone) || '';
+  if(!phoneOk(state.phone) && savedPhone){ state.phone = savedPhone; $('#cphone').value = state.phone; changed = true; }
   if(!clean(state.addr) && fb.contact && fb.contact.address){ state.addr = fb.contact.address; $('#addr').value = state.addr; changed = true; }
   if(state.lat === null && typeof fb.profile.lat === 'number' && typeof fb.profile.lng === 'number'){
     setPin(fb.profile.lat, fb.profile.lng, true);

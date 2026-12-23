@@ -110,31 +110,38 @@ function writeRating(fb, o){
 
 /* بحث عن مكان بالاسم: نوميناتيم الأول، ولو فشل أو رجّع فاضي بنجرّب فوتون.
    الاتنين بيرجعوا { lat, lon, label } أو null. الصفحتين بيستخدموه. */
+/* نفس البحث بس بيرجّع لحد ٥ اقتراحات — بيستخدمه الاقتراحات اللي بتظهر وإنت بتكتب */
+function findPlaces(q, n){
+  var query = String(q == null ? '' : q).trim();
+  if(query.length < 3){ return Promise.resolve([]); }
+  var limit = n || 5;
+  var nom = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=' + limit + '&accept-language=ar&q=' + encodeURIComponent(query + '، مصر');
+  var pho = 'https://photon.komoot.io/api/?limit=' + limit + '&lang=ar&q=' + encodeURIComponent(query + ' مصر');
+  function mapNom(j){
+    if(!Array.isArray(j)){ return []; }
+    return j.map(function(h){ return { lat:+h.lat, lon:+h.lon, label: h.display_name || h.name || query }; });
+  }
+  function mapPho(j){
+    if(!j || !j.features){ return []; }
+    return j.features.map(function(f){
+      var pr = f.properties || {};
+      return { lat:+f.geometry.coordinates[1], lon:+f.geometry.coordinates[0], label: [pr.name, pr.street, pr.city].filter(Boolean).join('، ') || query };
+    });
+  }
+  var tryPho = function(){ return fetch(pho, { headers: { 'Accept': 'application/json' } }).then(function(r){ return r.json(); }).then(mapPho).catch(function(){ return []; }); };
+  return fetch(nom, { headers: { 'Accept': 'application/json' } })
+    .then(function(r){ return r.json(); })
+    .then(function(j){ var a = mapNom(j); return a.length ? a : tryPho(); })
+    .catch(tryPho);
+}
 function findPlace(q){
   var query = String(q == null ? '' : q).trim();
   if(query.length < 3){ return Promise.resolve(null); }
-  var nom = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ar&q=' + encodeURIComponent(query + '، مصر');
-  var pho = 'https://photon.komoot.io/api/?limit=1&lang=ar&q=' + encodeURIComponent(query + ' مصر');
-  function pickNom(j){
-    if(Array.isArray(j) && j.length){ return { lat: +j[0].lat, lon: +j[0].lon, label: j[0].display_name || j[0].name || query }; }
-    return null;
-  }
-  function pickPho(j){
-    if(j && j.features && j.features.length){
-      var f = j.features[0], pr = f.properties || {};
-      return { lat: +f.geometry.coordinates[1], lon: +f.geometry.coordinates[0], label: [pr.name, pr.street, pr.city].filter(Boolean).join('، ') || query };
-    }
-    return null;
-  }
-  var tryPho = function(){ return fetch(pho, { headers: { 'Accept': 'application/json' } }).then(function(r){ return r.json(); }).then(pickPho).catch(function(){ return null; }); };
-  return fetch(nom, { headers: { 'Accept': 'application/json' } })
-    .then(function(r){ return r.json(); })
-    .then(function(j){ var h = pickNom(j); return h || tryPho(); })
-    .catch(tryPho);
+  return findPlaces(query, 1).then(function(list){ return (list && list[0]) || null; });
 }
 
 /* بنصدّرهم كمتغيرات عامة عشان كل كود الصفحات القديم يلاقيهم زي ما هو */
 window.$ = $; window.$$ = $$; window.ar = ar; window.esc = esc; window.clean = clean;
 window.show = show; window.money = money; window.normPhone = normPhone; window.distanceKm = distanceKm;
-window.SY = { emailOk: emailOk, authErrText: authErrText, signInEmail: signInEmail, sendResetEmail: sendResetEmail, writeRating: writeRating, findPlace: findPlace, ar: ar, esc: esc, clean: clean };
+window.SY = { emailOk: emailOk, authErrText: authErrText, signInEmail: signInEmail, sendResetEmail: sendResetEmail, writeRating: writeRating, findPlace: findPlace, findPlaces: findPlaces, ar: ar, esc: esc, clean: clean };
 })();

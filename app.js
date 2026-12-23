@@ -2765,6 +2765,22 @@ function renderCustShell(){
      على صفة واحدة، وبنوديه على تسجيل كفني بحساب تاني. */
   var jc = document.getElementById('joinTechCard');
   if(jc){ jc.hidden = !JOIN_TECH; }
+  /* الزبون لازم يشوف اللي عليه — الفني شايفه في أرباحي والزبون لأ */
+  var feeBoxC = document.getElementById('custFeeNote');
+  if(feeBoxC){
+    var pf = S.profile || {};
+    var feeC = Number(pf.cancelFeeDue) || 0;
+    var untilC = pf.bookingBlockUntil && pf.bookingBlockUntil.seconds ? pf.bookingBlockUntil.seconds * 1000 : 0;
+    var msgC = '';
+    if(untilC && untilC > Date.now()){
+      var dC = new Date(untilC);
+      msgC = 'الحجز موقوف على حسابك لحد ' + dC.getDate() + '/' + (dC.getMonth() + 1) + ' بسبب إلغاء طلب بعد ما الفني قبله.';
+    }
+    if(feeC > 0){
+      msgC += (msgC ? ' ' : '') + 'عليك غرامة إلغاء ' + money(feeC) + ' — بتتسدد بالتواصل معانا، والحجز بيرجع بعد ما تتظبط.';
+    }
+    if(msgC){ feeBoxC.textContent = msgC; show(feeBoxC, true); } else { show(feeBoxC, false); }
+  }
   /* لو الحساب ده هو المالك، بنوريه لوحة المالك */
   fb.db.collection('config').doc('owner').get().then(function(snap){
     if(snap.exists){ var tb = $('#tabOwner'); if(tb){ tb.hidden = false; } }
