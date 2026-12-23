@@ -2114,7 +2114,14 @@ function zoneGate(){
     var z = zoneByName(state.area);
     if(z && !z.served){ return msg; }
   }
-  /* ٢) والدبوس نفسه: لو الزبون حطه بره المناطق المخدومة، مفيش فني هيوصله */
+  /* ٢) الدبوس بره المنطقة اللي اختارها — أي طريقة تحريك (سحب، كليك، موقعي، بحث) */
+  if(state.area && typeof state.distanceKm === 'number'){
+    var ch = zoneByName(state.area);
+    if(ch && ch.served && state.distanceKm > (CONFIG.ZONE_OFF_KM || 6)){
+      return 'الدبوس بره منطقة ' + ch.name + ' (' + km(state.distanceKm) + ' كم من مركزها). حرّك الدبوس جوه المنطقة اللي اخترتها، أو اختار المنطقة اللي فيها الدبوس من القائمة — إحنا مش بنغيّرها عنك.';
+    }
+  }
+  /* ٣) والدبوس نفسه: لو الزبون حطه بره المناطق المخدومة، مفيش فني هيوصله */
   if(typeof state.lat === 'number' && typeof state.lng === 'number'){
     var near = nearestZone({ lat: state.lat, lng: state.lng });
     if(near && near.zone && !near.zone.served){ return msg; }
@@ -3140,7 +3147,7 @@ function blockReasonText(){
   var fee = Number(p.cancelFeeDue) || 0;
   if(until && until > Date.now()){
     var d = new Date(until);
-    var when = d.getDate() + '/' + (d.getMonth() + 1);
+    var when = ar(d.getDate()) + '/' + ar(d.getMonth() + 1);
     return 'الحجز موقوف على حسابك لحد ' + when + ' بسبب إلغاء طلب بعد ما الفني قبله.'
       + (fee > 0 ? ' وعليك غرامة ' + money(fee) + ' — كلّم الفني أو تواصل معانا.' : ' كلّمنا لو محتاج توضيح.');
   }
@@ -3780,7 +3787,7 @@ function prefillFromProfile(){
   if(!clean(state.name) || state.name === 'زبون'){
     if(realName){ state.name = realName; $('#cname').value = state.name; changed = true; }
   }
-  var savedPhone = (fb.contact && fb.contact.phone) || '';
+  var savedPhone = (fb.contact && fb.contact.phone) || (fb.profile && fb.profile.phone) || '';
   if(!phoneOk(state.phone) && savedPhone){ state.phone = savedPhone; $('#cphone').value = state.phone; changed = true; }
   if(!clean(state.addr) && fb.contact && fb.contact.address){ state.addr = fb.contact.address; $('#addr').value = state.addr; changed = true; }
   if(state.lat === null && typeof fb.profile.lat === 'number' && typeof fb.profile.lng === 'number'){

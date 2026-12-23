@@ -2206,7 +2206,7 @@ function custTabs(){
   show($('#paneCustProfile'), t === 'profile');
   show($('#paneOwner'), t === 'owner');
   if(t === 'jobs'){ loadCustJobs(); }
-  if(t === 'profile'){ fillCustForm(); }
+  if(t === 'profile'){ fillCustForm(); renderCustShell(); }
   if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); loadOwnerJobs(); loadOwnerUnconfirmed(); loadOwnerAdvanceMismatch(); loadOwnerSettings(); loadOwnerBalances(); loadOwnerCash(); loadOwnerLive(); bindOwnerGateReset(); }
 }
 
@@ -2758,6 +2758,23 @@ function loadOwnerBalances(){
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الأرصدة دلوقتي.</p>'; });
 }
 
+/* سطر اللي عليه للزبون: الغرامة وتاريخ فك المنع، لو فيه حاجة */
+function paintCustFeeNote(){
+  var feeBoxC = document.getElementById('custFeeNote');
+  if(!feeBoxC){ return; }
+  var pf = S.profile || {};
+  var feeC = Number(pf.cancelFeeDue) || 0;
+  var untilC = pf.bookingBlockUntil && pf.bookingBlockUntil.seconds ? pf.bookingBlockUntil.seconds * 1000 : 0;
+  var msgC = '';
+  if(untilC && untilC > Date.now()){
+    var dC = new Date(untilC);
+    msgC = 'الحجز موقوف على حسابك لحد ' + ar(dC.getDate()) + '/' + ar(dC.getMonth() + 1) + ' بسبب إلغاء طلب بعد ما الفني قبله.';
+  }
+  if(feeC > 0){
+    msgC += (msgC ? ' ' : '') + 'عليك غرامة إلغاء ' + money(feeC) + ' — بتتسدد بالتواصل معانا، والحجز بيرجع بعد ما تتظبط.';
+  }
+  if(msgC){ feeBoxC.textContent = msgC; show(feeBoxC, true); } else { show(feeBoxC, false); }
+}
 function renderCustShell(){
   var cn = String((S.profile && S.profile.name) || '').trim();
   $('#custHi').textContent = (cn && cn !== 'زبون') ? ('أهلاً ' + cn) : 'أهلاً بيك';
@@ -2766,21 +2783,7 @@ function renderCustShell(){
   var jc = document.getElementById('joinTechCard');
   if(jc){ jc.hidden = !JOIN_TECH; }
   /* الزبون لازم يشوف اللي عليه — الفني شايفه في أرباحي والزبون لأ */
-  var feeBoxC = document.getElementById('custFeeNote');
-  if(feeBoxC){
-    var pf = S.profile || {};
-    var feeC = Number(pf.cancelFeeDue) || 0;
-    var untilC = pf.bookingBlockUntil && pf.bookingBlockUntil.seconds ? pf.bookingBlockUntil.seconds * 1000 : 0;
-    var msgC = '';
-    if(untilC && untilC > Date.now()){
-      var dC = new Date(untilC);
-      msgC = 'الحجز موقوف على حسابك لحد ' + dC.getDate() + '/' + (dC.getMonth() + 1) + ' بسبب إلغاء طلب بعد ما الفني قبله.';
-    }
-    if(feeC > 0){
-      msgC += (msgC ? ' ' : '') + 'عليك غرامة إلغاء ' + money(feeC) + ' — بتتسدد بالتواصل معانا، والحجز بيرجع بعد ما تتظبط.';
-    }
-    if(msgC){ feeBoxC.textContent = msgC; show(feeBoxC, true); } else { show(feeBoxC, false); }
-  }
+  paintCustFeeNote();
   /* لو الحساب ده هو المالك، بنوريه لوحة المالك */
   fb.db.collection('config').doc('owner').get().then(function(snap){
     if(snap.exists){ var tb = $('#tabOwner'); if(tb){ tb.hidden = false; } }
