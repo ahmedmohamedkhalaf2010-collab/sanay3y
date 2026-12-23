@@ -119,11 +119,17 @@ service cloud.firestore {
       let path = /databases/$(database)/documents/phones/$(key);
       return exists(path) ? get(path).data : null;
     }
+    /* غرامة الإلغاء فلوس على الفني زي العمولة — لازم تتعدّ في السقف،
+       وإلا الفني يلغي عشرين مرة ومحدش بيوقفه. */
+    function techCancelFeeOf(uid) {
+      let path = /databases/$(database)/documents/users/$(uid);
+      return exists(path) ? get(path).data.get('cancelFeeDue', 0) : 0;
+    }
     function techWorkAllowed(uid) {
       let p = techPhoneOf(uid);
       return p == null
         || ((!('lockUntil' in p) || request.time > p.lockUntil)
-            && (p.get('debt', 0) < debtCap()
+            && (p.get('debt', 0) + techCancelFeeOf(uid) < debtCap()
                 || !('warnedAt' in p)
                 || request.time <= p.warnedAt + duration.value(cfgNum('graceHours', 24), 'h')));
     }

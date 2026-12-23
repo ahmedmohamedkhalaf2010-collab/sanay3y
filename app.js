@@ -1551,11 +1551,12 @@ function hydrateExtras(scope, jobId, price){
   }).catch(function(){});
 }
 
-function acctState(d){
+function acctState(d, cancelFee){
   var now = Date.now();
   var cap = cfgNum('debtCap', 400);
   var graceH = cfgNum('graceHours', 24);
-  var debt = typeof d.debt === 'number' ? d.debt : 0;
+  /* العمولة + غرامة الإلغاء = اللي عليه. السقف بيتقارن بالمجموع. */
+  var debt = (typeof d.debt === 'number' ? d.debt : 0) + (Number(cancelFee) || 0);
   var lockUntil = d.lockUntil && d.lockUntil.seconds ? d.lockUntil.seconds * 1000 : 0;
   var warnedAt = d.warnedAt && d.warnedAt.seconds ? d.warnedAt.seconds * 1000 : 0;
   var deadline = warnedAt ? warnedAt + graceH * 3600000 : 0;
@@ -1596,7 +1597,7 @@ function showLockBanner(){
     var d = snap.exists ? snap.data() : {};
     var box = $('#lockBanner');
     if(!box){ return; }
-    var st = acctState(d);
+    var st = acctState(d, S.profile && S.profile.cancelFeeDue);
     var fine = cfgNum('fine', 200);
     var lockDays = cfgNum('lockDays', 7);
     if(st.state === 'clear'){
@@ -1940,6 +1941,23 @@ function bindJobActions(scope){
           renderTechShell();
           loadMine();
           loadMoney();
+          /* لو الغرامة وصلت بيه للسقف، بنفتح له مهلة ٢٤ ساعة وبنحذّره —
+             نفس مسار العمولة بالظبط، عشان القاعدة واحدة في القواعد والتطبيق */
+          var key = S.profile && S.profile.phoneKey;
+          var capNow = cfgNum('debtCap', 400);
+          var feeNow = Number(S.profile && S.profile.cancelFeeDue) || 0;
+          if(key && feeNow > 0){
+            return fb.db.collection('phones').doc(key).get().then(function(ps){
+              var pd = ps.exists ? ps.data() : {};
+              var debtNow = typeof pd.debt === 'number' ? pd.debt : 0;
+              if(debtNow + feeNow >= capNow && !pd.warnedAt){
+                return fb.db.collection('phones').doc(key).update({
+                  warnedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                  warnCount: (typeof pd.warnCount === 'number' ? pd.warnCount : 0) + 1
+                }).catch(function(){});
+              }
+            }).catch(function(){});
+          }
         });
       }).catch(function(){ busy(b, false); toast('الإلغاء ما كملش. جرّب تاني.'); });
     });
