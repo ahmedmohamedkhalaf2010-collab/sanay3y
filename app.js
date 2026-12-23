@@ -1008,6 +1008,20 @@ function renderTechShell(){
   var trades = (p.trades || []).map(function(t){ return TRADE_LABEL[t] || t; }).join('، ');
   $('#techSub').textContent = trades ? ('بتشتغل في: ' + trades) : 'لسه مفيش تخصصات — كمّل بياناتك';
   $('#techRadiusBadge').textContent = p.radiusKm ? (ar(p.radiusKm) + ' كم من ' + (p.zone || 'مكانك')) : 'مفيش مسافة محددة';
+  /* اللي عليه فلوس لازم يشوفها في شاشته الأساسية مش مدفونة في تاب */
+  var fee = Number(p.cancelFeeDue) || 0;
+  var feeBox = document.getElementById('techFeeNote');
+  if(fee > 0){
+    if(!feeBox){
+      feeBox = document.createElement('p');
+      feeBox.id = 'techFeeNote';
+      feeBox.className = 'note err';
+      feeBox.style.margin = '0 0 12px';
+      var hostT = document.getElementById('vTech');
+      if(hostT){ hostT.insertBefore(feeBox, hostT.firstChild); }
+    }
+    if(feeBox){ feeBox.textContent = 'عليك غرامة إلغاء ' + money(fee) + ' — بتتسدد من «أرباحي».'; show(feeBox, true); }
+  } else if(feeBox){ show(feeBox, false); }
   var okLine = $('#tOk');
   if(okLine){
     okLine.textContent = profileStateText(p);
@@ -2978,9 +2992,14 @@ function blockUntilMs(){
 }
 function blockNote(){
   var until = blockUntilMs();
-  if(until <= Date.now()){ return ''; }
-  return 'الحجز متوقف على حسابك لحد ' + new Date(until).toLocaleDateString('ar-EG') +
-    ' — ده بعد إلغاء طلب بعد ما الفني قبله.';
+  var fee = Number(S.profile && S.profile.cancelFeeDue) || 0;
+  var parts = [];
+  if(fee > 0){ parts.push('عليك غرامة إلغاء ' + money(fee) + '.'); }
+  if(until > Date.now()){
+    parts.push('الحجز متوقف على حسابك لحد ' + new Date(until).toLocaleDateString('ar-EG') + '.');
+  }
+  if(!parts.length){ return ''; }
+  return parts.join(' ') + ' ده بعد إلغاء طلب بعد ما الفني قبله.';
 }
 
 function readAmt(){
@@ -3243,7 +3262,9 @@ function loadMoney(){
             '<div><dt>الصافي ليك</dt><dd>' + money(m.earned - m.commission) + '</dd></div>' +
           '</dl></article>';
       }).join('');
-      var owed = totalOwed;
+      /* الغرامة جزء من اللي عليه — من غيرها الشاشة بتقول صفر وهو عليه فلوس */
+      var cancelFee = Number(S.profile && S.profile.cancelFeeDue) || 0;
+      var owed = totalOwed + cancelFee;
       S.earnOwed = owed;
       var cap = cfgNum('debtCap', 400);
       host.innerHTML =
@@ -3252,6 +3273,7 @@ function loadMoney(){
           (owed > cap
             ? 'المستحق عدّى الحد (' + money(cap) + '). لازم تسدد قبل ما تقدر تقبل شغل جديد.'
             : 'الحد المسموح ' + money(cap) + '. كل شغلانة مقفولة بتتضاف عليها العمولة على طول.') +
+          (cancelFee > 0 ? '<br><b>غرامة إلغاء: ' + money(cancelFee) + '</b> — بتتحسب لما تلغي طلب قبلته.' : '') +
         '</div>' +
         (html || '<p class="empty"><span class="big">💵</span>لسه مفيش شغل مقفول.<br><small>أول ما تقفل شغلانة وتتأكد، هتظهر هنا.</small></p>') +
         '<div class="note ok" style="margin-top:14px">' +
