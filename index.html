@@ -3788,6 +3788,9 @@ function prefillFromProfile(){
     changed = true;
   }
   if(changed){ saveDraft(); }
+  /* الزبون الموقوف يعرف من أول ما الحساب يتحمّل — مش بعد ما يملا الخمس خطوات */
+  var blk = blockReasonText();
+  if(blk){ try{ err(flowErr, blk); }catch(e){} }
 }
 
 function afterGateSignIn(){
