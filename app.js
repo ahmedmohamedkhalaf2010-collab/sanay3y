@@ -1080,6 +1080,7 @@ function bindPhotoInputs(){
         return saveTechPhoto('selfie', url).then(function(){
           var prev = $('#tSelfiePrev'); if(prev){ prev.src = url; prev.style.display = 'block'; }
           toast('صورتك اتحفظت');
+          return loadProfile(S.user.uid).then(function(){ renderTechShell(); });
         });
       }).catch(function(e){
         toast((e && e.code === 'permission-denied')
@@ -1100,8 +1101,12 @@ function bindPhotoInputs(){
           photoData: r.data, w: r.w, h: r.h, bytes: r.data.length,
           at: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true }).then(function(){
+          /* علم على المستند العام إن البطاقة اترفعت — الصورة نفسها تفضل في private */
+          return fb.db.collection('users').doc(S.user.uid).set({ idPhoto: true }, { merge: true });
+        }).then(function(){
           var prev = $('#tIdPrev'); if(prev){ prev.style.display = 'none'; prev.removeAttribute('src'); }
           toast('البطاقة اتحفظت — الإدارة بس اللي بتشوفها.');
+          return loadProfile(S.user.uid).then(function(){ renderTechShell(); });
         });
       }).catch(function(e){ toast((e && e.message) || 'ما اترفعتش.'); });
     });
@@ -1493,13 +1498,24 @@ function compressToFit(file){
 }
 
 /* حفظ السيلفي في ملف الفني (بيظهر للزبون)، والبطاقة في مكان المالك بس */
+/* الصورتين كانوا بيتكتبوا في مكان غير اللي البروفايل بيقروا منه:
+   السيلفي كان بيروح على techs بس (والبروفايل بيقرا users)،
+   والبطاقة كانت بتتحفظ في private/id من غير أي علم على المستند العام.
+   فالتوست كان بيقول «اتحفظت» والبروفايل بيفضل ناقص للأبد. */
 function saveTechPhoto(kind, url){
   var uid = S.user.uid;
   if(kind === 'selfie'){
-    return fb.db.collection('techs').doc(uid).set({ photo: url }, { merge: true });
+    return fb.db.collection('users').doc(uid).set({
+      photo: url,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }).then(function(){
+      /* نسخة العرض العام للزبون */
+      return fb.db.collection('techs').doc(uid).set({ photo: url }, { merge: true });
+    });
   }
-  return fb.db.collection('users').doc(uid).collection('private').doc('id').set({
-    idPhoto: url, at: firebase.firestore.FieldValue.serverTimestamp()
+  return fb.db.collection('users').doc(uid).set({
+    idPhoto: true,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   }, { merge: true });
 }
 
