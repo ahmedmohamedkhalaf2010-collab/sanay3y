@@ -1597,8 +1597,21 @@ function showLockBanner(){
     var d = snap.exists ? snap.data() : {};
     var box = $('#lockBanner');
     if(!box){ return; }
-    var st = acctState(d, S.profile && S.profile.cancelFeeDue);
+    var feeNow = Number(S.profile && S.profile.cancelFeeDue) || 0;
+    var st = acctState(d, feeNow);
     var fine = cfgNum('fine', 200);
+    /* لو الفلوس عدّت السقف ولسه مفيش تحذير مسجّل، بنفتح المهلة من هنا —
+       من غير كده القواعد بتسمح له بالشغل للأبد لأن شرط السماح معلّق على warnedAt. */
+    var capNow = cfgNum('debtCap', 400);
+    var owedNow = (typeof d.debt === 'number' ? d.debt : 0) + feeNow;
+    if(owedNow >= capNow && !d.warnedAt && !d.lockUntil){
+      fb.db.collection('phones').doc(key).update({
+        warnedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        warnCount: (typeof d.warnCount === 'number' ? d.warnCount : 0) + 1
+      }).then(function(){
+        setTimeout(function(){ showLockBanner(); }, 1200);
+      }).catch(function(){});
+    }
     var lockDays = cfgNum('lockDays', 7);
     if(st.state === 'clear'){
       box.hidden = true; box.innerHTML = ''; box.className = 'note err';
