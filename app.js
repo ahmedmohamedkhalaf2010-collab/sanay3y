@@ -457,16 +457,23 @@ function saveTech(){
   var box = $('#tErr'), ok = $('#tOk');
   errBox(box, ''); show(ok, false);
 
-  if(name.length < 2){ errBox(box, 'اكتب اسمك.'); $('#tName').focus(); return; }
-  if(phone.length < 10){ errBox(box, 'اكتب رقم موبايل صح.'); $('#tPhone').focus(); return; }
+  /* الحفظ لو وقف، لازم الزبون/الفني يعرف — مش بس سطر أحمر تحت الفورم */
+  var stop = function(el, msg){
+    errBox(box, msg);
+    if(el && el.focus){ try{ el.focus(); }catch(e){} }
+    if(el && el.scrollIntoView){ try{ el.scrollIntoView({ block:'center' }); }catch(e){} }
+    toast(msg);
+  };
+  if(name.length < 2){ stop($('#tName'), 'اكتب اسمك.'); return; }
+  if(phone.length < 10){ stop($('#tPhone'), 'اكتب رقم موبايل صح.'); return; }
   if(chatPhoneIn(name) || chatPhoneIn(area)){ errBox(box, 'الأرقام وبيانات التواصل مش بتتكتب في الاسم أو العنوان. رقمك ليه خانته، والاتفاق على صنايعي.'); return; }
-  if(!trades.length){ errBox(box, 'اختار نوع شغل واحد على الأقل.'); return; }
-  if(trades.length > MAX_TRADES){ errBox(box, 'تقدر تختار ' + ar(MAX_TRADES) + ' أنواع شغل بالكتير.'); return; }
-  if(!Object.keys(avail).length){ errBox(box, 'اختار موعد واحد على الأقل من المواعيد اللي بتشتغل فيها.'); return; }
-  if(!pin){ errBox(box, 'حدد مكانك على الخريطة — المسافة بتتحسب منه.'); return; }
+  if(!trades.length){ stop(null, 'اختار نوع شغل واحد على الأقل.'); return; }
+  if(trades.length > MAX_TRADES){ stop(null, 'تقدر تختار ' + ar(MAX_TRADES) + ' أنواع شغل بالكتير.'); return; }
+  if(!Object.keys(avail).length){ stop(null, 'اختار موعد واحد على الأقل من المواعيد اللي بتشتغل فيها.'); return; }
+  if(!pin){ stop($('#tGeo'), 'حدد مكانك الأول (دوس «استخدم موقعي» أو علّم على الخريطة) — من غيره مفيش حفظ.'); return; }
 
   var zone = nearestZone(pin);
-  if(zone.d > 40){ errBox(box, 'المكان ده بعيد عن مناطق الخدمة (' + km(zone.d) + ' كم من أقرب منطقة).'); return; }
+  if(zone.d > 40){ stop(null, 'المكان ده بعيد عن مناطق الخدمة (' + km(zone.d) + ' كم من أقرب منطقة).'); return; }
 
   var covered = zonesNear(pin, radius + CONFIG.ZONE_PAD_KM, CONFIG.MAX_ZONES_PER_TECH);
   if(covered.indexOf(zone.zone.name) < 0){ covered.unshift(zone.zone.name); }
@@ -990,7 +997,10 @@ function startPendingClock(){
 function profileMissing(p){
   var miss = [];
   if(!hiName(p)){ miss.push('اسمك'); }
-  if(!p.phone || normPhone(p.phone).length < 11){ miss.push('رقم موبايل'); }
+  /* الرقم بيتحفظ في private/contact مش في المستند العام — من غيره البانر
+     بيفضل يقول «ناقص رقم موبايل» والفني حاطه من زمان. */
+  var ph = (p && p.phone) || (S && S.contact && S.contact.phone) || '';
+  if(!ph || normPhone(ph).length < 11){ miss.push('رقم موبايل'); }
   if(!(p.trades || []).length){ miss.push('نوع الشغل'); }
   if(!p.avail || !Object.keys(p.avail).length){ miss.push('مواعيدك'); }
   if(!p.photo){ miss.push('صورتك'); }
