@@ -2127,8 +2127,11 @@ flowNext.addEventListener('click', function(){
 });
 flowPrev.addEventListener('click', function(){
   if(step <= 1) return;
-  if(window.history && history.state && history.state.s === step){ try{ history.back(); return; }catch(e){} }
+  /* «السابق» بيمشي خطوة واحدة. زمان كان بيعتمد على history.back()،
+     ولو الويزارد اترجع من مسودة، الهيستوري فيه مدخل واحد بس (الخطوة اللي
+     وقفنا عندها) فالرجوع كان بيطير للخطوة ١. */
   setStep(step - 1);
+  if(window.history && history.replaceState){ try{ history.replaceState({ s: step }, ''); }catch(e){} }
 });
 
 /* توفر كل نوع شغل: لو مفيش فني نشط بيغطيه، الكارت والاختيار بيقولوا «غير متاح الآن» قبل ما الزبون يبدأ */
@@ -4462,7 +4465,16 @@ $$('input, textarea, select').forEach(function(el){
   if(d){
     try{ restored = applyDraft(d); }catch(e){ restored = false; }
   }
-  setStep(restored ? Math.min(5, Math.max(1, +d.step || 1)) : 1);
+  var restoreTo = restored ? Math.min(5, Math.max(1, +d.step || 1)) : 1;
+  setStep(restoreTo);
+  /* بنبني سلسلة الهيستوري كاملة (١ ← ٢ ← … ← الخطوة المسترجعة)،
+     عشان زرار رجوع المتصفح كمان ينزل خطوة خطوة بدل ما يقفز للأول */
+  if(window.history && history.replaceState){
+    try{
+      history.replaceState({ s: 1 }, '');
+      for(var hs = 2; hs <= restoreTo; hs++){ history.pushState({ s: hs }, ''); }
+    }catch(e){}
+  }
   if(restored){ show($('#draftBar'), true); }
 
   /* بنحمّل الحساب في الخلفية بعد ما الصفحة تخلص — عشان الحجز يبقى سريع */

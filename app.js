@@ -1929,7 +1929,13 @@ function bindJobActions(scope){
         });
       }).then(function(){
         toast('الطلب اتلغى، واتحسب عليك ' + money(fee));
-        loadMine();
+        /* البروفايل في الصفحة لسه فيه الغرامة القديمة — بنقراه من السيرفر
+           عشان البكرة الحمرا و«أرباحي» يقولوا الرقم الصح على طول */
+        return loadProfile(S.user.uid).then(function(){
+          renderTechShell();
+          loadMine();
+          loadMoney();
+        });
       }).catch(function(){ busy(b, false); toast('الإلغاء ما كملش. جرّب تاني.'); });
     });
   });
@@ -3307,6 +3313,11 @@ function loadMoney(){
   var host = $('#moneyList');
   if(!host) return;
   host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  /* الغرامة بتتكتب على المستند بعد الإلغاء، وS.profile في الصفحة بيفضل قديم
+     لحد الريفريش — فالشاشة كانت بتقول صفر وهو عليه فلوس. بنقرا البروفايل
+     من السيرفر الأول، وبعدها بنحسب. */
+  var fresh = loadProfile(S.user.uid).catch(function(){ return S; });
+  fresh.then(function(){
   fb.db.collection('jobs').where('technicianUid', '==', S.user.uid).limit(200).get()
     .then(function(snap){
       var rows = [];
@@ -3368,6 +3379,7 @@ function loadMoney(){
       bindCashClaim();
     })
     .catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب أرباحك دلوقتي.</p>'; });
+  });
 }
 
 /* ======================= ١١ب) أجندة الصنايعي ======================= */
