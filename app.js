@@ -1859,9 +1859,16 @@ function bindJobActions(scope){
       if(!why){ toast('اكتب سبب الإلغاء.'); return; }
       var ts = firebase.firestore.FieldValue.serverTimestamp();
       busy(b, true, 'بنلغي…');
-      fb.db.collection('jobs').doc(id).update({
-        status: 'cancelled', cancelBy: 'technician', cancelReason: why.slice(0, 200),
-        cancelledAt: ts, poolKeys: [], updatedAt: ts
+      /* بنقرا الطلب الأول عشان نعرف ميعاده ونفكّه — الطلب الملغي ميفضلش واخد الميعاد */
+      var jobData = null;
+      fb.db.collection('jobs').doc(id).get().then(function(snap){
+        jobData = snap && snap.exists ? snap.data() : null;
+        return fb.db.collection('jobs').doc(id).update({
+          status: 'cancelled', cancelBy: 'technician', cancelReason: why.slice(0, 200),
+          cancelledAt: ts, poolKeys: [], updatedAt: ts
+        });
+      }).then(function(){
+        return releaseSlotLock(jobData);
       }).then(function(){
         return fb.db.collection('users').doc(S.user.uid).update({
           cancelFeeDue: fee, cancelFeeJobId: id, cancelFeeAt: ts

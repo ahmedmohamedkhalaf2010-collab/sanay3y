@@ -2890,13 +2890,10 @@ function loadTechs(){
   if(!fb.db){ try{ ensureFirebase().then(function(){ loadTechs(); }).catch(function(){}); }catch(e){} return; }
   /* الاختيار بيفضل موجود: لو الزبون اختار عرض أو صنايعي، رجوعه للخطوة ٥ مش بيمسحه */
   if(!state.pickUid){ state.tech = null; }
+  /* «طلب عروض» اتشال من الإصدار: الفني كان بيبعت عرضه والزبون عمره ما شافه.
+     المسار الوحيد دلوقتي إن الزبون يختار بنفسه من اللي فاضيين في الميعاد. */
   host.innerHTML = '<p class="flabel">اختار الصنايعي</p>' +
-    '<div class="reqpaths">' +
-      '<button type="button" class="btn btn-gold btn-block" id="btnAskOffers">طلب عروض</button>' +
-      '<button type="button" class="btn btn-ghost btn-block" id="btnPickSelf">دور بنفسك</button>' +
-    '</div>' +
-    '<p class="fhint" id="reqHint">«طلب عروض» بيبعت طلبك للصنايعية اللي بيشتغلوا في تخصصك ومنطقتك، وهم بيبعتوا سعر مبدئي وانت تختار. «دور بنفسك» بتختار من اللي فاضيين في الميعاد بنفسك.</p>' +
-    '<div id="reqPanel" hidden></div>' +
+    '<p class="fhint" id="reqHint">دول الصنايعية الفاضيين في الميعاد اللي اخترته. اختار واحد بنفسك وكمّل.</p>' +
     '<div id="selfBox">' +
       '<div id="techList"><p class="fhint">بندوّر على اللي فاضي في الميعاد ده…</p></div>' +
     '</div>' +
@@ -3116,7 +3113,7 @@ function submitBooking(){
         } else {
           try{ localStorage.removeItem('sanay3yReq'); }catch(e){}
           state.requestId = '';
-          err(flowErr, 'مفيش طلب مفتوح بالرقم اللي محفوظ على الجهاز — دوس «طلب عروض» عشان يتبعت من جديد، أو اختار صنايعي من «دور بنفسك».');
+          err(flowErr, 'اختار صنايعي من اللستة اللي تحت وكمّل.');
         }
       }).catch(function(){
         err(flowErr, 'مش قادرين نتأكد من طلبك دلوقتي. جرّب تاني، أو اختار صنايعي من «دور بنفسك».');
