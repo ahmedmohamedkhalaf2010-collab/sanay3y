@@ -2907,7 +2907,8 @@ function loadCustJobs(){
             updatedAt: ts
           }).then(function(){
             return releaseSlotLock(d);
-          }).then(function(){
+          }).then(function(released){
+            if(released === false){ toast('الميعاد لسه محجوز — كلّمنا لو حصلت مشكلة.'); }
             if(!assigned){ return null; }
             return fb.db.collection('users').doc(S.user.uid).update({
               cancelFeeDue: fee,
@@ -3153,8 +3154,12 @@ function rejectPrice(id){
 /* قفل الميعاد بيتفتح تاني أول ما الشغل يتقفل أو يتلغي.
    من غير كده ميعاد الفني يفضل محجوز للأبد ومحدش يقدر يحجزه تاني. */
 function releaseSlotLock(d){
-  if(!d || !d.technicianUid || !d.slotId){ return Promise.resolve(); }
-  return fb.db.collection('slotLocks').doc(d.technicianUid + '_' + d.slotId).delete().catch(function(){});
+  if(!d || !d.technicianUid || !d.slotId){ return Promise.resolve(false); }
+  var ref = fb.db.collection('slotLocks').doc(d.technicianUid + '_' + d.slotId);
+  /* الميعاد لازم يتفك فعلًا: لو الفك فشل مرة، بنجرّب تاني وبعدها بنقول للمستخدم */
+  return ref.delete().then(function(){ return true; }).catch(function(){
+    return ref.delete().then(function(){ return true; }).catch(function(){ return false; });
+  });
 }
 function custRow(id){
   var rows = S.custRows || [];
