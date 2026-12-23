@@ -984,8 +984,8 @@ function profileStateText(p){
   var miss = profileMissing(p);
   if(miss.length){ return 'ناقص: ' + miss.join('، ') + '.'; }
   return techStatus() === 'active'
-    ? 'بياناتك كاملة ✓'
-    : 'بياناتك كاملة ✓ — مستنيين تفعيل المالك.';
+    ? 'بروفايلك كامل ✓'
+    : 'بروفايلك كامل ✓ — مستني تفعيل صاحب الموقع.';
 }
 
 /* الاسم الافتراضي («صنايعي»/«زبون») مش اسم بني آدم — مبيتعرضش كإنه اسم */
@@ -998,6 +998,13 @@ function renderTechShell(){
   var p = S.profile;
   var pending = techStatus() === 'pending' && !S.instant;
   show($('#techPending'), pending);
+  /* البانر بيقول «اللي محتاجينه منك» — ولما مفيش حاجة ناقصة لازم يتغيّر،
+     وإلا بيفضل يوعد بحاجة خلصت. */
+  var complete = !profileMissing(p || {}).length;
+  var pendNeeds = $('#pendNeeds'), pendDone = $('#pendDone'), pendBtn = $('#pendingGoProfile');
+  if(pendNeeds){ pendNeeds.hidden = complete; }
+  if(pendDone){ pendDone.hidden = !complete; }
+  if(pendBtn){ pendBtn.hidden = complete; }
   if(pending){ startPendingClock(); }
   if(techStatus() === 'blocked'){
     var b = $('#techBlocked');
