@@ -373,7 +373,7 @@
   <h2 id="amtTitle" style="margin-top:0">المبلغ</h2>
   <p style="color:var(--muted);font-size:.9rem" id="amtHint"></p>
   <label class="field"><span>المبلغ بالجنيه</span>
-    <input type="number" id="amtInput" inputmode="numeric" min="0" step="1">
+    <input type="text" id="amtInput" inputmode="numeric" autocomplete="off" dir="auto">
   </label>
   <p class="note err" id="amtErr" hidden></p>
   <div style="display:flex;gap:8px">
@@ -414,7 +414,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="shared.js?v=1"></script>
-<script src="app.js?v=76"></script>
+<script src="app.js?v=77"></script>
 <script src="install.js" defer></script>
 </body>
 </html>

@@ -2880,8 +2880,17 @@ function closeAmt(val){
   var r = amtResolve; amtResolve = null;
   if(r) r(val);
 }
+/* الفني بيكتب زي ما هو متعوّد: «١٥٠» أو «۱۵۰» أو «150».
+   بنحوّل الأرقام العربي والفارسي لإنجليزي، والفاصلة العشرية العربية لنقطة،
+   قبل أي حساب — وأي حاجة مش رقم بتترفض زي الأول. */
+function asciiDigits(s){
+  return String(s == null ? '' : s)
+    .replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); })
+    .replace(/[\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); })
+    .replace(/[\u066B]/g, '.').replace(/[\u066C]/g, '');
+}
 function readAmt(){
-  var v = String($('#amtInput').value || '').replace(/[^0-9]/g, '');
+  var v = asciiDigits($('#amtInput').value).replace(/[^0-9.]/g, '');
   if(!v){ errBox($('#amtErr'), 'اكتب المبلغ.'); return null; }
   var n = Math.round(Number(v));
   if(!n || isNaN(n)){ errBox($('#amtErr'), 'المبلغ مش صح.'); return null; }

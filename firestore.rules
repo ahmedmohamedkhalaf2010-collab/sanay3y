@@ -242,6 +242,10 @@ service cloud.firestore {
         && !('paidAmount' in request.resource.data)
         && !('commission' in request.resource.data)
         && !('finalAmount' in request.resource.data)
+        /* الطلب بيتولد من غير سعر خالص: السعر بيتكتب بعد الكشف بس،
+           والحد الأدنى بيتفحص ساعتها. لو سمحنا بسعر وقت الإنشاء،
+           طلب مكتوب بإيد بسعر ١٠٠ يعدّي من تحت الحد. */
+        && !('price' in request.resource.data)
         && request.resource.data.createdAt == request.time;
 
       /* الطلب المباشر: الزبون بيختار الفني، والطلب بيتكتب «متعيّن» في نفس
@@ -274,6 +278,10 @@ service cloud.firestore {
         && !('paidAmount' in request.resource.data)
         && !('commission' in request.resource.data)
         && !('finalAmount' in request.resource.data)
+        /* الطلب بيتولد من غير سعر خالص: السعر بيتكتب بعد الكشف بس،
+           والحد الأدنى بيتفحص ساعتها. لو سمحنا بسعر وقت الإنشاء،
+           طلب مكتوب بإيد بسعر ١٠٠ يعدّي من تحت الحد. */
+        && !('price' in request.resource.data)
         && request.resource.data.createdAt == request.time;
 
       /* الترتيب مهم: فايربيز بيسمح بعدد محدود من قراءات المستندات في الطلب الواحد،
