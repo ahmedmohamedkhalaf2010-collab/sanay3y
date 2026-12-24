@@ -191,6 +191,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
           </label>
           <input type="file" id="tSelfie" accept="image/*" class="sr-only">
           <img id="tSelfiePrev" alt="" style="display:none;width:96px;height:96px;object-fit:cover;border-radius:12px;margin-top:8px">
+          <button class="btn btn-ghost btn-sm" type="button" id="tSelfieClear" hidden style="margin-top:8px">امسح صورتي</button>
         </div>
 
         <div class="field">
@@ -205,6 +206,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
           </label>
           <input type="file" id="tIdPhoto" accept="image/*" class="sr-only">
           <img id="tIdPrev" alt="" style="display:none;width:96px;height:96px;object-fit:cover;border-radius:12px;margin-top:8px">
+          <button class="btn btn-ghost btn-sm" type="button" id="tIdClear" hidden style="margin-top:8px">امسح بطاقتي</button>
         </div>
 
         <label class="field"><span>الاسم اللي الزبون يشوفه</span>
@@ -426,7 +428,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="shared.js?v=3"></script>
-<script src="app.js?v=99"></script>
+<script src="app.js?v=100"></script>
 <script src="install.js?v=2" defer></script>
 </body>
 </html>

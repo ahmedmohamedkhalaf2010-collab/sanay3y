@@ -15,8 +15,6 @@ var CONFIG = {
     appId: '1:521868637431:web:30606aa643631b14a9cff2'
   },
   ADMIN_EMAIL: 'ahmedmohamedkhalaf2010@gmail.com',
-  CLOUDINARY_CLOUD: 'juikx4xz',
-  CLOUDINARY_PRESET: 'sanay3y_unsigned',
   PHONE_LOCAL: '01026765998',
   DEFAULT_RADIUS: 20,
   MIN_RADIUS: 5,
@@ -556,16 +554,12 @@ function saveTech(){
       var sf = $('#tSelfie');
       if(sf && sf.files && sf.files[0] && !(S.profile && S.profile.photo)){
         var f0 = sf.files[0];
-        uploadPhoto(f0).then(function(url){
-          return saveTechPhoto('selfie', url).then(function(){
-            var prev = $('#tSelfiePrev');
-            if(prev){ prev.src = url; prev.style.display = 'block'; }
-          });
-        })
-          .then(function(){
-            toast('صورتك اتحفظت');
-            return loadProfile(uid);
-          }).catch(function(){});
+        saveSelfie(f0).then(function(r){
+          var prev = $('#tSelfiePrev');
+          if(prev){ prev.src = r.data; prev.style.display = 'block'; }
+          toast('صورتك اتحفظت');
+          return loadProfile(uid);
+        }).catch(function(){});
       }
     })
     .catch(function(e){
@@ -1072,6 +1066,34 @@ function renderTechShell(){
   techTabs();
 }
 
+/* مسح الصور: الفني لازم يقدر يشيل صورته وبطاقته، مش يستبدلهم بس */
+function clearSelfie(){
+  var uid = S.user.uid;
+  var del = firebase.firestore.FieldValue.delete();
+  fb.db.collection('users').doc(uid).set({ photo: del, photoW: del, photoH: del,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+    .then(function(){ return fb.db.collection('techs').doc(uid).set({ photo: del }, { merge: true }); })
+    .then(function(){ return loadProfile(uid); })
+    .then(function(){
+      var prev = $('#tSelfiePrev'); if(prev){ prev.style.display = 'none'; prev.removeAttribute('src'); }
+      renderTechShell();
+      toast('صورتك اتمسحت — الزبون مش هيشوفها.');
+    })
+    .catch(function(){ toast('الصورة ما اتمسحتش. جرّب تاني.'); });
+}
+function clearIdPhoto(){
+  var uid = S.user.uid;
+  fb.db.collection('users').doc(uid).collection('private').doc('id').delete()
+    .then(function(){ return fb.db.collection('users').doc(uid).set(
+      { idPhoto: firebase.firestore.FieldValue.delete() }, { merge: true }); })
+    .then(function(){ return loadProfile(uid); })
+    .then(function(){
+      renderTechShell();
+      toast('بطاقتك اتمسحت — البروفايل رجع ناقص لحد ما ترفعها تاني.');
+    })
+    .catch(function(){ toast('البطاقة ما اتمسحتش. جرّب تاني.'); });
+}
+
 /* رفع الصور من صفحة بيانات الفني */
 function bindPhotoInputs(){
   var selfie = $('#tSelfie');
@@ -1082,13 +1104,11 @@ function bindPhotoInputs(){
       var f = selfie.files && selfie.files[0];
       if(!f) return;
       var nmS = $('#tSelfieName'); if(nmS){ nmS.textContent = f.name + ' · ' + Math.max(1, Math.round(f.size / 1024)) + ' كيلو'; }
-      toast('بنرفع الصورة…');
-      uploadPhoto(f).then(function(url){
-        return saveTechPhoto('selfie', url).then(function(){
-          var prev = $('#tSelfiePrev'); if(prev){ prev.src = url; prev.style.display = 'block'; }
-          toast('صورتك اتحفظت');
-          return loadProfile(S.user.uid).then(function(){ renderTechShell(); });
-        });
+      toast('بنضغط الصورة…');
+      saveSelfie(f).then(function(r){
+        var prev = $('#tSelfiePrev'); if(prev){ prev.src = r.data; prev.style.display = 'block'; }
+        toast('صورتك اتحفظت');
+        return loadProfile(S.user.uid).then(function(){ renderTechShell(); });
       }).catch(function(e){
         toast((e && e.code === 'permission-denied')
           ? 'احفظ بياناتك الأول (زرار «حفظ البيانات») وبعدين ارفع الصورة.'
@@ -1143,12 +1163,14 @@ function fillTechForm(){
     var p = snap.exists ? snap.data() : {};
     var prev = $('#tSelfiePrev');
     if(prev && p.photo){ prev.src = p.photo; prev.style.display = 'block'; }
+    var clr = $('#tSelfieClear'); if(clr){ clr.hidden = !p.photo; }
   }).catch(function(){});
   fb.db.collection('users').doc(S.user.uid).collection('private').doc('id').get().then(function(snap){
     var d = snap.exists ? snap.data() : {};
     var prev = $('#tIdPrev');
     /* الفني مش بيشوف بطاقته بعد الرفع — المالك بس */
     if(prev){ prev.style.display = 'none'; prev.removeAttribute('src'); }
+    var clrI = $('#tIdClear'); if(clrI){ clrI.hidden = !(snap.exists && snap.data().photoData); }
   }).catch(function(){});
   var p = S.profile || {};
   $('#tName').value = p.name || '';
@@ -1436,26 +1458,17 @@ function approveExtra(jobId, lineId, btn){
 }
 
 /* رفع صورة (سيلفي / بطاقة) على Cloudinary */
-function uploadPhoto(file){
-  return new Promise(function(resolve, reject){
-    if(!file){ reject(new Error('nofile')); return; }
-    if(file.size > 8 * 1024 * 1024){ reject(new Error('الصورة كبيرة — خليها أقل من ٨ ميجا.')); return; }
-    var fd = new FormData();
-    fd.append('file', file);
-    fd.append('upload_preset', CONFIG.CLOUDINARY_PRESET);
-    var xhr = new XMLHttpRequest();
-    xhr.open('POST', 'https://api.cloudinary.com/v1_1/' + CONFIG.CLOUDINARY_CLOUD + '/image/upload', true);
-    xhr.timeout = 120000;
-    xhr.onload = function(){
-      try{
-        var r = JSON.parse(xhr.responseText);
-        if(xhr.status >= 200 && xhr.status < 300 && r.secure_url){ resolve(r.secure_url); }
-        else { reject(new Error((r && r.error && r.error.message) || 'فشل الرفع.')); }
-      }catch(e){ reject(new Error('فشل الرفع.')); }
-    };
-    xhr.onerror = function(){ reject(new Error('النت فصل أثناء الرفع.')); };
-    xhr.ontimeout = function(){ reject(new Error('الرفع خد وقت طويل.')); };
-    xhr.send(fd);
+/* السيلفي بقى زي البطاقة: صورة مضغوطة جوه فايرستور، مش لينك عام على Cloudinary.
+   بنخزنها في users (للفني نفسه) وفي techs (عشان أي مسجّل دخول يشوفها وهو بيختار الفني). */
+function saveSelfie(file){
+  return compressToFit(file).then(function(r){
+    var uid = S.user.uid;
+    return fb.db.collection('users').doc(uid).set({
+      photo: r.data, photoW: r.w, photoH: r.h,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }).then(function(){
+      return fb.db.collection('techs').doc(uid).set({ photo: r.data }, { merge: true });
+    }).then(function(){ return r; });
   });
 }
 
@@ -1505,27 +1518,6 @@ function compressToFit(file){
   return next();
 }
 
-/* حفظ السيلفي في ملف الفني (بيظهر للزبون)، والبطاقة في مكان المالك بس */
-/* الصورتين كانوا بيتكتبوا في مكان غير اللي البروفايل بيقروا منه:
-   السيلفي كان بيروح على techs بس (والبروفايل بيقرا users)،
-   والبطاقة كانت بتتحفظ في private/id من غير أي علم على المستند العام.
-   فالتوست كان بيقول «اتحفظت» والبروفايل بيفضل ناقص للأبد. */
-function saveTechPhoto(kind, url){
-  var uid = S.user.uid;
-  if(kind === 'selfie'){
-    return fb.db.collection('users').doc(uid).set({
-      photo: url,
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-    }, { merge: true }).then(function(){
-      /* نسخة العرض العام للزبون */
-      return fb.db.collection('techs').doc(uid).set({ photo: url }, { merge: true });
-    });
-  }
-  return fb.db.collection('users').doc(uid).set({
-    idPhoto: true,
-    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-  }, { merge: true });
-}
 
 function hydrateExtras(scope, jobId, price){
   var card = scope.querySelector('[data-job="' + jobId + '"]');
@@ -3679,6 +3671,8 @@ function bindStatic(){
   $('#amtCancel').addEventListener('click', function(){ closeAmt(null); });
   $('#amtModal').addEventListener('click', function(e){ if(e.target === $('#amtModal')){ closeAmt(null); } });
   $('#tSave').addEventListener('click', saveTech);
+  var cSelfie = $('#tSelfieClear'); if(cSelfie){ cSelfie.addEventListener('click', clearSelfie); }
+  var cId = $('#tIdClear'); if(cId){ cId.addEventListener('click', clearIdPhoto); }
   $('#cSave').addEventListener('click', saveCust);
   $('#cPhone').addEventListener('input', function(e){
     var v = normDigits(e.target.value);
