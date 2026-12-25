@@ -270,3 +270,15 @@ input,textarea,select{min-height:46px;border-radius:var(--radius-sm);font-size:1
 .next-step{margin:10px 0 14px;padding:10px 12px;border-radius:12px;border:1px solid rgba(201,168,106,.4);background:rgba(201,168,106,.08);font-size:.86rem;line-height:1.75;color:var(--ink)}
 /* زرار مقفول لازم يبان مقفول: مفيش أمل إنه يتدوس */
 .btn.is-off,.btn[disabled]{opacity:.45;cursor:not-allowed;filter:saturate(.35)}
+
+
+/* ===== طلب مستني رد الفني ===== */
+.pendwrap{margin:0 0 16px;padding:14px;border-radius:18px;border:1px solid rgba(201,168,106,.55);
+  background:linear-gradient(180deg,rgba(201,168,106,.12),rgba(201,168,106,.03))}
+.pend-h{margin:0 0 4px;font-size:1.02rem;color:var(--gold-bright)}
+.pend-sub{margin:0 0 12px;color:var(--muted);font-size:.84rem;line-height:1.7}
+.pendwrap .job{background:#151517}
+.job.is-new{border-color:rgba(201,168,106,.6);box-shadow:0 0 0 1px rgba(201,168,106,.35)}
+.pend-note{margin:0 0 10px}
+.pend-note b{color:var(--gold-bright)}
+.badge.pending{background:rgba(201,168,106,.18);color:var(--gold-bright);border:1px solid rgba(201,168,106,.5)}

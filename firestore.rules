@@ -270,7 +270,13 @@ service cloud.firestore {
         && !bookingBlocked()
         && !disputeOwed()
         && request.resource.data.customerUid == me()
-        && request.resource.data.status == 'accepted'
+        /* الطلب المباشر بيتولد «مستني رد الفني» — مش مقبول من الأول.
+           الفني هو اللي بيقبل أو يرفض، والدقيقتين مكتوبين كطوابع زمنية. */
+        && request.resource.data.status == 'pending'
+        && request.resource.data.requestedAt is number
+        && request.resource.data.expiresAt is number
+        && request.resource.data.expiresAt > request.resource.data.requestedAt
+        && request.resource.data.expiresAt - request.resource.data.requestedAt <= 300000
         && request.resource.data.technicianUid is string
         && request.resource.data.technicianUid.size() > 5
         && get(/databases/$(database)/documents/techs/$(request.resource.data.technicianUid)).data.status == 'active'
@@ -285,7 +291,8 @@ service cloud.firestore {
              'updatedAt','acceptedAt','doneAt','cancelledAt','cancelReason',
              'price','priceAt','priceApprovedAt','priceApprovedBy','extras',
              'startedAt','finalAmount','finalAt','paidAmount','paidAt','paidBy','settled',
-             'commission','commissionAt'])
+             'commission','commissionAt',
+             'requestedAt','expiresAt','releasedAt','releaseReason'])
         && request.resource.data.technicianName is string
         && request.resource.data.technicianPhone is string
         && request.resource.data.slotId is string
@@ -302,6 +309,30 @@ service cloud.firestore {
       /* الترتيب مهم: فايربيز بيسمح بعدد محدود من قراءات المستندات في الطلب الواحد،
          فبنحط مسارات الفني والزبون الأول وبنحط isAdmin في الآخر. */
       allow update: if
+        /* ===== طلب مستني رد الفني: قبول، رفض، أو رجوع للسوق بعد الوقت ===== */
+        (resource.data.get('technicianUid', '') == me()
+            && resource.data.status == 'pending'
+            && request.resource.data.status == 'accepted'
+            && request.resource.data.technicianUid == resource.data.technicianUid
+            && isTech())
+        || (resource.data.get('technicianUid', '') == me()
+            && resource.data.status == 'pending'
+            && request.resource.data.status == 'open'
+            && request.resource.data.technicianUid == ''
+            && request.resource.data.poolKeys == resource.data.poolKeys
+            && isTech())
+        || (resource.data.get('technicianUid', '') == me()
+            && resource.data.status == 'pending'
+            && request.resource.data.status == 'open'
+            && request.resource.data.technicianUid == ''
+            && request.time.toMillis() >= resource.data.get('expiresAt', 0)
+            && isTech())
+        || (signedIn() && resource.data.customerUid == me()
+            && resource.data.status == 'pending'
+            && request.resource.data.status == 'open'
+            && request.resource.data.technicianUid == ''
+            && request.time.toMillis() >= resource.data.get('expiresAt', 0))
+        
         /* ===== السلسلة الحالية: مقبول ← كشف ← سعر نهائي ← موافقة ← قطع غيار ← شغل ← قفل =====
            سعر واحد بس، وبيتبعت بعد الكشف. مفيش سعر مبدئي ولا مقدّم. */
         (resource.data.get('technicianUid', '') == me()
@@ -426,7 +457,7 @@ service cloud.firestore {
                     : request.resource.data.commission >= cfgNum('minCommission', 10))))
         /* الزبون بيلغي طلبه (قبل ما الفني يبدأ) */
         || (signedIn() && resource.data.customerUid == me()
-            && resource.data.status in ['open','accepted']
+            && resource.data.status in ['open','pending','accepted']
             && request.resource.data.status == 'cancelled'
             && request.resource.data.customerUid == resource.data.customerUid
             && request.resource.data.problem == resource.data.problem

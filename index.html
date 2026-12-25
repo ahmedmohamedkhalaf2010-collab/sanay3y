@@ -921,7 +921,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v110';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v111';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -1216,7 +1216,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
               <div class="okbox">
                 <span class="okic"><svg width="34" height="34" aria-hidden="true"><use href="#i-check"/></svg></span>
                 <h3>وصلنا طلبك</h3>
-                <p>رقم الطلب <b id="okRef">—</b>. الطلب راح لـ <b id="okTech">الصنايعي</b> — اسمه ورقمه هيظهروا في «طلباتي» أول ما يقبل. هيكشف الأول ويبعتلك سعر نهائي واحد، ومش هتبدأ قبل ما توافق.</p>
+                <p>رقم الطلب <b id="okRef">—</b>. بعتنا الطلب لـ <b id="okTech">الصنايعي</b> ومستنيين رده — عنده دقيقتين يوافق أو يعتذر، ولو مردش بيرجعلك تختار فني تاني ومش بيتحسب عليه حاجة. أول ما يقبل هيظهر في «طلباتي» به اسمه، وبعدها هيكشف ويبعتلك سعر نهائي واحد توافق عليه قبل ما يبدأ.</p>
                 <p class="okhint">تابع الحالة من <a href="app.html">حسابي ← طلباتي</a>. ولو محتاج تعدّل حاجة، كلّم الفني من الطلب نفسه.</p>
                 <button class="btn btn-ghost btn-sm" id="okAgain" type="button">اطلب حاجة تانية</button>
               </div>
@@ -3287,7 +3287,11 @@ function submitBooking(){
     distanceKm: state.distanceKm,
     photos: state.photos.filter(function(p){ return p.remote; }).map(function(p){ return p.remote; }),
     videos: state.videos.filter(function(p){ return p.remote; }).map(function(p){ return p.remote; }),
-    status: 'accepted',
+    /* الطلب بيتولد «مستني رد الفني»: الفني هو اللي بيقبل أو يرفض.
+       الدقيقتين محسوبين من الطوابع الزمنية دي (مفيش Cloud Functions على الخطة المجانية). */
+    status: 'pending',
+    requestedAt: Date.now(),
+    expiresAt: Date.now() + 120000,
     technicianUid: state.tech.uid,
     technicianName: state.tech.name || 'صنايعي',
     technicianPhone: state.tech.phone || '',
@@ -3304,7 +3308,6 @@ function submitBooking(){
     ensureFirebase().then(function(){
       doc.createdAt = firebase.firestore.FieldValue.serverTimestamp();
       doc.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
-      doc.acceptedAt = firebase.firestore.FieldValue.serverTimestamp();
       /* الطلب بيتكتب مع قفل الميعاد في معاملة واحدة: لو الفني اتحجز في نفس اللحظة،
          الطلب ما يتكتبش أصلاً، فالزبون مش هيبعت لحد مشغول. */
       var ref = fb.db.collection('jobs').doc();

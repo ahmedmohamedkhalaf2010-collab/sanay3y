@@ -93,6 +93,7 @@ var SERVICE_TRADE = {
    ← نازل أجيب قطع الغيار ← شغال ← السعر النهائي ← اتقفل */
 var STATUS_LABEL = {
   open:'طلب جديد', accepted:'مقبول',
+  pending:'مستني رد الفني',
   inspected:'الفني كشف وحدد المشكلة', final:'السعر النهائي اتبعت',
   agreed:'الزبون وافق', parts:'نازل أجيب قطع الغيار',
   working:'شغال', done:'اتقفل',
@@ -102,6 +103,7 @@ var STATUS_LABEL = {
 };
 /* نفس الحالات من ناحية الفني: اللي عليه هو دلوقتي */
 var TECH_STATUS_LABEL = {
+  pending:'طلب جديد — ردك مطلوب',
   accepted:'روح اكشف وحدد المشكلة',
   inspected:'مستني تبعت السعر النهائي',
   final:'مستني الزبون يوافق على السعر النهائي',
@@ -1375,7 +1377,14 @@ function jobCardTech(job, opts){
     }
   }
   var actions = '';
-  if(opts.accepted){
+  if(opts.pending){
+    /* الطلب وصل للفني كسؤال، مش كشغل مقبول: يقبل أو يرفض، ومفيش أي عقوبة على الرفض أو السكوت */
+    actions = '<p class="note warn pend-note">فاضل <b data-left="' + job.id + '">' + esc(pendLeftTxt(d)) + '</b> — لو مردتش، الطلب بيرجع للزبون يختار غيره، ومش بيتحسب عليك.</p>' +
+      '<div class="actions">' +
+      '<button class="btn btn-green btn-sm" type="button" data-accept-pending="' + job.id + '">اقبل الطلب</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-refuse-pending="' + job.id + '">مش هينفع</button>' +
+      '</div>';
+  } else if(opts.accepted){
     var st = d.status || 'accepted';
     var step = '';
     var extraBtn = (st === 'approved' || st === 'in_progress')
@@ -1423,10 +1432,11 @@ function jobCardTech(job, opts){
   }
   /* شارة الحالة لازم تقول نفس اللي بيقوله زرار الخطوة:
      لو المقدّم هو اللي بيقفل «ابدأ الشغل»، الشارة متقولش «ابدأ» قبله */
-  var badgeLabel = TECH_STATUS_LABEL[d.status] || STATUS_LABEL[d.status] || d.status || '';
+  var badgeLabel = opts.pending ? 'طلب جديد — ردك مطلوب'
+    : (TECH_STATUS_LABEL[d.status] || STATUS_LABEL[d.status] || d.status || '');
   if(d.status === 'accepted' && d.onTheWay){ badgeLabel = 'الفني في الطريق'; }
   if(opts.accepted && d.status === 'approved' && !(Number(d.advancePaid) > 0)){ badgeLabel = 'الزبون وافق — مستني المقدّم'; }
-  return '<article class="job' + (opts.accepted ? ' is-mine' : '') + '" data-job="' + esc(job.id) + '">' +
+  return '<article class="job' + (opts.accepted ? ' is-mine' : '') + (opts.pending ? ' is-new' : '') + '" data-job="' + esc(job.id) + '">' +
     '<header><b>' + esc(d.service || 'صيانة') + '</b>' +
       '<span class="badge ' + esc(d.status || 'open') + '">' + esc(badgeLabel) + '</span>' +
       (dist != null ? '<span class="meta">' + km(dist) + ' كم منك</span>' : '') +
@@ -1442,6 +1452,87 @@ function jobCardTech(job, opts){
     payMissLine(d, true) +
     actions +
   '</article>';
+}
+
+/* ============ طلب الفني: قبول أو رفض أو رجوع للزبون بعد دقيقتين ============
+   مفيش Cloud Functions على الخطة المجانية، فالوقت كله محسوب من طابع زمني
+   مكتوب وقت الحجز (expiresAt)، وبيتفحص لما أي طرف يفتح التطبيق. */
+
+function pendLeftMs(d){ return Math.max(0, (Number(d && d.expiresAt) || 0) - Date.now()); }
+function pendLeftTxt(d){
+  var s = Math.ceil(pendLeftMs(d) / 1000);
+  if(s <= 0) return 'خلص الوقت';
+  var m = Math.floor(s / 60), r = s % 60;
+  return m > 0 ? (m + ':' + (r < 10 ? '0' + r : r)) : (s + ' ثانية');
+}
+
+/* إعادة الطلب للسوق من غير أي عقوبة على الفني: الحالة بترجع «مفتوح»،
+   الفني بيتشال من الطلب، وقفل الميعاد بيتفك عشان ميعاده يبقى متاح تاني. */
+function releasePending(id, reason){
+  var ref = fb.db.collection('jobs').doc(id);
+  return fb.db.runTransaction(function(tx){
+    return tx.get(ref).then(function(s){
+      if(!s.exists){ throw new Error('gone'); }
+      var v = s.data();
+      if(v.status !== 'pending'){ throw new Error('gone'); }
+      if(reason === 'expired' && Date.now() < (Number(v.expiresAt) || 0)){ throw new Error('early'); }
+      tx.update(ref, {
+        status: 'open',
+        technicianUid: '',
+        technicianName: '',
+        technicianPhone: '',
+        releasedAt: Date.now(),
+        releaseReason: reason === 'expired' ? 'no_answer' : 'declined',
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      if(v.slotId && v.technicianUid){
+        tx.delete(fb.db.collection('slotLocks').doc(v.technicianUid + '_' + v.slotId));
+      }
+    });
+  });
+}
+
+function acceptPending(id){
+  var ref = fb.db.collection('jobs').doc(id);
+  return fb.db.runTransaction(function(tx){
+    return tx.get(ref).then(function(s){
+      if(!s.exists){ throw new Error('gone'); }
+      var v = s.data();
+      if(v.status !== 'pending'){ throw new Error('gone'); }
+      if(Date.now() >= (Number(v.expiresAt) || 0)){ throw new Error('expired'); }
+      tx.update(ref, {
+        status: 'accepted',
+        acceptedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+  });
+}
+
+/* عدّاد واحد للصفحة كلها: بيحدّث الأرقام اللي على الشاشة، ولو الوقت خلص
+   بيحاول يرجّع الطلب للسوق في نفس اللحظة (لو مفيش نت، بيرجع مع أول تحديث) */
+function startPendTicker(){
+  if(S.pendTick){ return; }
+  S.pendTick = setInterval(function(){
+    var els = document.querySelectorAll('[data-left]');
+    for(var i = 0; i < els.length; i++){
+      var id = els[i].getAttribute('data-left');
+      var row = (S.custRows || []).concat(S.feedPending || []).filter(function(r){ return r.id === id; })[0];
+      if(!row){ continue; }
+      els[i].textContent = pendLeftTxt(row.d);
+      if(pendLeftMs(row.d) <= 0){ releasePending(id, 'expired').catch(function(){}); }
+    }
+    if(!els.length && S.pendTick){ clearInterval(S.pendTick); S.pendTick = null; }
+  }, 1000);
+}
+
+/* اللي وقته خلص ومحصلش تحديث: بنحاول نرجّعه للسوق من غير ما نستنى حد */
+function sweepPending(rows){
+  (rows || []).forEach(function(r){
+    if(r.d && r.d.status === 'pending' && pendLeftMs(r.d) <= 0){
+      releasePending(r.id, 'expired').catch(function(){});
+    }
+  });
 }
 
 function loadFeed(){
@@ -1469,15 +1560,29 @@ function loadFeed(){
   var q = fb.db.collection('jobs').where('technicianUid', '==', S.user.uid).limit(50);
   if(S.live.feed){ try{ S.live.feed(); }catch(e){} }
   S.live.feed = q.onSnapshot(function(snap){
-      var rows = [];
+      var rows = [], pend = [];
       snap.forEach(function(doc){
         var d = doc.data();
-        if(['accepted','quoted','approved','in_progress'].indexOf(d.status || '') < 0) return;
+        var st = d.status || '';
+        if(st === 'pending'){ pend.push({ id: doc.id, d: d }); return; }
+        if(['accepted','quoted','approved','in_progress'].indexOf(st) < 0) return;
         rows.push({ id: doc.id, d: d });
       });
+      S.feedPending = pend;
+      /* اللي وقته خلص بيرجع للسوق لوحده، ومش بيتعرض كطلب مستني رد */
+      sweepPending(pend);
+      pend = pend.filter(function(r){ return pendLeftMs(r.d) > 0; });
+      pend.sort(function(a, b){ return (Number(a.d.expiresAt) || 0) - (Number(b.d.expiresAt) || 0); });
       rows.sort(function(a, b){ return String(a.d.slotId || '').localeCompare(String(b.d.slotId || '')); });
-      $('#feedCount').textContent = ar(rows.length);
-      if(!rows.length){
+      $('#feedCount').textContent = ar(rows.length + pend.length);
+      var pendHtml = pend.length
+        ? '<div class="pendwrap">' +
+            '<h3 class="pend-h">طلبات مستنية ردك (' + ar(pend.length) + ')</h3>' +
+            '<p class="pend-sub">عندك دقيقتين ترد على كل طلب. لو مردتش، الطلب بيرجع للزبون يختار غيره — ومش بيتحسب عليك.</p>' +
+            pend.map(function(r){ return jobCardTech(r, { pending: true }); }).join('') +
+          '</div>'
+        : '';
+      if(!rows.length && !pend.length){
         host.innerHTML = '<p class="empty"><span class="big">📅</span>مفيش شغل جاي دلوقتي.<br><small>الزبون هو اللي بيختار الفني من اللي فاضيين في الميعاد اللي هو عايزه. سيب مواعيدك في «أجندتي» مفتوحة عشان تظهر له.</small></p>';
         return;
       }
@@ -1489,9 +1594,10 @@ function loadFeed(){
           })
           .catch(function(){ return r; });
       })).then(function(full){
-        host.innerHTML = full.map(function(r){ return jobCardTech(r, { accepted:true }); }).join('');
+        host.innerHTML = pendHtml + full.map(function(r){ return jobCardTech(r, { accepted:true }); }).join('');
         full.forEach(function(r){ if(r.d.status !== 'cancelled' && r.d.status !== 'open'){ hydrateExtras(host, r.id, r.d.price); } });
         bindJobActions(host);
+        if(pend.length){ startPendTicker(); }
       });
     }, function(e){
       var code = (e && e.code) || '';
@@ -1939,6 +2045,33 @@ function markDone(btn, id){
 function bindJobActions(scope){
   $$('[data-chat]', scope).forEach(function(b){
     b.addEventListener('click', function(){ openChat(b.getAttribute('data-chat')); });
+  });
+  $$('[data-accept-pending]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-accept-pending');
+      busy(b, true, 'بنقبل…');
+      acceptPending(id).then(function(){
+        toast('قبلت الطلب — بقى في «الشغل الجاي»');
+        loadFeed(); loadMine();
+      }).catch(function(e){
+        busy(b, false);
+        if(e && e.message === 'expired'){ toast('الوقت خلص والطلب رجع للزبون. مفيش حاجة عليك.'); loadFeed(); }
+        else { toast('الطلب مش موجود دلوقتي.'); loadFeed(); }
+      });
+    });
+  });
+  $$('[data-refuse-pending]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-refuse-pending');
+      busy(b, true, 'بنرجّعه…');
+      releasePending(id, 'declined').then(function(){
+        toast('رجّعناه للزبون يختار غيره — مفيش أي حاجة عليك');
+        loadFeed();
+      }).catch(function(){ busy(b, false); toast('ما ظبطش، جرّب تاني.'); });
+    });
+  });
+  $$('[data-rebook]', scope).forEach(function(b){
+    b.addEventListener('click', function(){ rebookJob(b.getAttribute('data-rebook')); });
   });
   $$('[data-accept]', scope).forEach(function(b){
     b.addEventListener('click', function(){ onAcceptClick(b, b.getAttribute('data-accept')); });
@@ -2943,6 +3076,14 @@ function jobCardCust(job){
   var hint = '';
   if(st === 'open'){
     hint = '<p class="note warn" style="margin:10px 0 0">الطلب لسه من غير فني. ارجع للصفحة الرئيسية واحجز من جديد واختار الفني.</p>';
+  } else if(st === 'pending'){
+    var pleft = pendLeftMs(d);
+    var who = esc(d.technicianName || 'الفني');
+    if(pleft > 0){
+      hint = '<p class="note warn" style="margin:10px 0 0">الطلب عند <b>' + who + '</b> ولسه بيرد. فاضل <b data-left="' + job.id + '">' + esc(pendLeftTxt(d)) + '</b>. لو مردش في الوقت، الطلب بيرجعلك تختار فني تاني — ومش بيتحسب عليه حاجة.</p>';
+    } else {
+      hint = '<p class="note warn" style="margin:10px 0 0">' + who + ' مردش في الوقت. الطلب رجعلك — اختار فني تاني، ومفيش أي حاجة عليك.</p>';
+    }
   } else if(st === 'cancelled'){
     var cr = String(d.cancelReason || '').trim();
     if(!/[A-Za-z\u0600-\u06FF]/.test(cr)){ cr = ''; }
@@ -2963,7 +3104,13 @@ function jobCardCust(job){
     hint = '<p class="note ok" style="margin:10px 0 0">الشغل خلص والسعر النهائي اتوافق عليه. لو حصلت مشكلة، عندك فورم الشكوى تحت في الصفحة الرئيسية.</p>';
   }
   var actions = '';
-  if(st === 'open' || st === 'accepted'){
+  if(st === 'pending'){
+    actions = (pendLeftMs(d) > 0)
+      ? '<div class="actions"><button class="btn btn-red btn-sm" type="button" data-cancel="' + job.id + '">الغي الطلب</button></div>'
+      : '<div class="actions">' +
+          '<button class="btn btn-gold btn-sm" type="button" data-rebook="' + job.id + '">اختار فني تاني</button>' +
+          '<button class="btn btn-red btn-sm" type="button" data-cancel="' + job.id + '">الغي الطلب</button></div>';
+  } else if(st === 'open' || st === 'accepted'){
     /* قبل أي سعر: الزبون بيلغي لوحده، من غير رسوم ومن غير موافقة حد */
     actions = '<div class="actions"><button class="btn btn-red btn-sm" type="button" data-cancel="' + job.id + '">الغي الطلب</button></div>';
   } else if(st === 'final'){
@@ -3037,6 +3184,31 @@ function jobCardCust(job){
   '</article>';
 }
 
+/* «اختار فني تاني»: بنلغي الطلب اللي الفني مردش عليه، وبنحفظ بياناته كمسودة
+   عشان الزبون يرجع لخطوة اختيار الفني وكل حاجة مكتوبة زي ما هي. */
+function rebookJob(id){
+  var row = (S.custRows || []).filter(function(r){ return r.id === id; })[0];
+  if(!row){ toast('مش لاقيين الطلب — حدّث الصفحة وجرّب.'); return; }
+  var d = row.d || {};
+  var draft = {
+    t: Date.now(), step: 5,
+    svc: d.service || '', trade: d.trade || '', appliance: d.appliance || '',
+    problem: d.problem || '', area: d.area || '', addr: (S.contact && S.contact.address) || '',
+    when: d.when || '', date: d.date || '', period: d.period || '', payment: d.payment || '',
+    name: d.name || '', phone: (S.contact && S.contact.phone) || '',
+    lat: d.lat, lng: d.lng, zone: d.zone || '', distanceKm: d.distanceKm || null, addrAuto: true,
+    photos: d.photos || [], videos: d.videos || []
+  };
+  try{ localStorage.setItem('sanay3yDraft2', JSON.stringify(draft)); }catch(e){}
+  var go = function(){ location.href = './index.html#book'; };
+  fb.db.collection('jobs').doc(id).update({
+    status: 'cancelled',
+    cancelReason: 'الفني مردش في الوقت — الزبون اختار فني تاني',
+    poolKeys: [],
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(go).catch(go);
+}
+
 function loadCustJobs(){
   var host = $('#custJobsList');
   host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
@@ -3058,6 +3230,9 @@ function loadCustJobs(){
         return;
       }
       S.custRows = rows;
+      /* لو الفني مردش والوقت خلص، الطلب بيرجع للسوق من غير ما الزبون يعمل حاجة */
+      sweepPending(rows);
+      startPendTicker();
       var blk = blockNote();
       host.innerHTML = (blk ? '<p class="note warn" style="margin:0 0 10px">' + blk + '</p>' : '') + rows.map(jobCardCust).join('');
       rows.forEach(function(r){ if(r.d.status !== 'cancelled' && r.d.status !== 'open'){ hydrateExtras(host, r.id, r.d.price); } });
