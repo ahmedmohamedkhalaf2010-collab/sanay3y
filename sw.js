@@ -1,7 +1,7 @@
 /* صنايعي — service worker بسيط: بيخلي التطبيق يفتح من غير نت،
    وبيحدّث نفسه في الخلفية لما النت يرجع. مش بيلمس أي طلب لـ Firebase
    ولا Cloudinary ولا أي API — دول لازم يروحوا للشبكة على طول. */
-var CACHE = 'sanay3y-v2';
+var CACHE = 'sanay3y-v107'; /* زوّد الرقم ده مع كل نشر — ده اللي بيمسح الكاش القديم */
 var SHELL = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ var SHELL = [
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
+  './icon-maskable-512.png',
   './apple-touch-icon.png'
 ];
 
@@ -47,7 +48,9 @@ self.addEventListener('fetch', function(e){
         caches.open(CACHE).then(function(c){ c.put(req, copy); });
         return res;
       }).catch(function(){
-        return caches.match(req).then(function(hit){ return hit || caches.match('./index.html'); });
+        /* من غير نت: نفس الصفحة اللي اتطلب، ولو مش محفوظة بنرجّع نسخة الصفحة الصح */
+        var fallback = /app\.html/.test(url.pathname) ? './app.html' : './index.html';
+        return caches.match(req).then(function(hit){ return hit || caches.match(fallback); });
       })
     );
     return;

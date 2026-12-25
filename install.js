@@ -184,8 +184,42 @@
     if(btn){ btn.hidden = true; }
   });
 
+  /* ---------- تنبيه آيفون: سفاري بس، ومش في الوضع المثبّت ---------- */
+  function iosHint(force){
+    if(!force && (!isIOS() || isStandalone())){ return; }
+    if(!force && localStorage.getItem('sy_ios_hint') === '1'){ return; }
+    if(document.getElementById('iosHint')){ return; }
+    var other = /crios|fxios|edgios|opios/i.test(navigator.userAgent || '');
+    var bar = document.createElement('div');
+    bar.id = 'iosHint';
+    bar.style.cssText = 'position:fixed;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9000;' +
+      'display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;' +
+      'background:#151517;color:#f4f1ea;border:1px solid rgba(201,168,106,.55);' +
+      'box-shadow:0 10px 30px rgba(0,0,0,.5);font:inherit;direction:rtl;font-size:.88rem;line-height:1.6';
+    bar.innerHTML =
+      '<span style="flex:1">' +
+        (other ? '<b>افتح اللينك في سفاري الأول.</b> ' : '') +
+        '📲 <b>صنايعي على الآيفون:</b> دوس زرار المشاركة ⬆️ تحت، واختار <b>«أضف إلى الشاشة الرئيسية»</b> — هيفتح زي أي تطبيق.' +
+      '</span>' +
+      '<button type="button" id="iosHintHow" style="background:transparent;border:1px solid rgba(201,168,106,.5);color:#c9a86a;border-radius:10px;padding:8px 10px;font:inherit;font-size:.84rem;font-weight:800;cursor:pointer;white-space:nowrap">إزاي؟</button>' +
+      '<button type="button" id="iosHintOk" aria-label="تمام" style="background:#c9a86a;border:0;color:#151517;border-radius:10px;padding:8px 12px;font:inherit;font-size:.84rem;font-weight:800;cursor:pointer;white-space:nowrap">تمام</button>';
+    document.body.appendChild(bar);
+    document.getElementById('iosHintOk').addEventListener('click', function(){
+      try{ localStorage.setItem('sy_ios_hint','1'); }catch(e){}
+      bar.parentNode && bar.parentNode.removeChild(bar);
+    });
+    document.getElementById('iosHintHow').addEventListener('click', function(){
+      try{ localStorage.setItem('sy_ios_hint','1'); }catch(e){}
+      bar.parentNode && bar.parentNode.removeChild(bar);
+      panel();
+    });
+  }
+  /* للمعاينة بس: بنستدعيها من غير ما نغيّر شرط الـUA */
+  window.__iosHintPreview = function(){ iosHint(true); };
+
   function boot(){
     mount();
+    iosHint();
     if('serviceWorker' in navigator){
       window.addEventListener('load', function(){
         navigator.serviceWorker.register('./sw.js').catch(function(){});
