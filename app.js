@@ -1344,7 +1344,7 @@ function jobCardTech(job, opts){
     '</header>' +
     '<dl>' +
       '<div><dt>المشكلة</dt><dd>' + esc(d.problem || '—') + '</dd></div>' +
-      '<div><dt>المنطقة</dt><dd>' + zoneLine(d, opts.accepted ? dist : null) + '</dd></div>' +
+      '<div><dt>المنطقة</dt><dd>' + zoneLine(d) + '</dd></div>' +
       '<div><dt>الوقت</dt><dd>' + esc(d.when || '—') + '</dd></div>' +
       (Number(d.price) > 0 ? '<div><dt>السعر النهائي</dt><dd>' + money(d.price) + '</dd></div>' : '') +
       contact +
