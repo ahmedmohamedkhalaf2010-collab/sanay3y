@@ -160,7 +160,7 @@
   }
 
   /* ---------- قسم «نزّل التطبيق»: بابين — أندرويد (APK) وآيفون (إضافة للشاشة) ---------- */
-  var SHARE_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-2px"><path d="M12 3v11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 12v7a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  var SHARE_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-4px;margin:0 3px"><path d="M12 2.5v11.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M7.5 7L12 2.5 16.5 7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 12.5v7A2.5 2.5 0 0 0 8 22h8a2.5 2.5 0 0 0 2.5-2.5v-7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>';
 
   /* مين صاحب الجهاز ده؟ أندرويد ولا آيفون — والبابين الاتنين بيفضلوا ظاهرين */
   function dlPlatform(ua){
@@ -215,8 +215,8 @@
         '</a>' +
         '<button type="button" class="dl-card dl-ios' + (you === 'ios' ? ' is-you' : '') + '" id="dlIosCard">' +
           '<span class="dl-badge">ده جهازك</span>' +
-          '<span class="dl-ic" aria-hidden="true">🍎</span>' +
-          '<span class="dl-body"><b>معاك آيفون؟</b><small>افتح من Safari، دوس زرار المشاركة ' + SHARE_ICON + ' تحت، واختار «أضف إلى الشاشة الرئيسية».</small></span>' +
+          '<span class="dl-ic" aria-hidden="true">📱</span>' +
+          '<span class="dl-body"><b>معاك آيفون؟</b><small>افتح من Safari، دوس <span style="white-space:nowrap">زرار المشاركة ' + SHARE_ICON + '</span> تحت، واختار «أضف إلى الشاشة الرئيسية».</small></span>' +
           '<span class="dl-go">خطوات الآيفون</span>' +
         '</button>' +
       '</div>' +
@@ -228,6 +228,7 @@
     var i = document.getElementById('dlIosCard');
     if(i){ i.addEventListener('click', function(){ panel(); }); }
   }
+  window.__dlPlatform = dlPlatform;
   /* للمعاينة بس: بنعيد رسم القسم بجهاز مفروض عشان الصور */
   window.__dlDoorsPreview = function(platform){
     var old = document.getElementById('dlDoors');
