@@ -3074,7 +3074,12 @@ function jobCardCust(job){
       (d.technicianPhone ? ' · <a href="tel:' + esc(d.technicianPhone) + '">' + esc(d.technicianPhone) + '</a>' : '') + '</dd></div>';
   }
   var hint = '';
-  if(st === 'open'){
+  /* الطلب اللي رجع من فني (مردش في الدقيقتين) ليه كلامه الخاص وزر «اختار فني تاني»،
+     مش رسالة «احجز من الأول» اللي بتخلّي الزبون يعيد الطلب كله من جديد. */
+  var backFromTech = !!(d.releasedAt && String(d.releaseReason || ''));
+  if(st === 'open' && backFromTech){
+    hint = '<p class="note warn" style="margin:10px 0 0">الفني اللي اخترته مردش في الوقت. الطلب رجعلك — اختار فني تاني، ومفيش أي حاجة عليك ولا عليه.</p>';
+  } else if(st === 'open'){
     hint = '<p class="note warn" style="margin:10px 0 0">الطلب لسه من غير فني. ارجع للصفحة الرئيسية واحجز من جديد واختار الفني.</p>';
   } else if(st === 'pending'){
     var pleft = pendLeftMs(d);
@@ -3110,6 +3115,10 @@ function jobCardCust(job){
       : '<div class="actions">' +
           '<button class="btn btn-gold btn-sm" type="button" data-rebook="' + job.id + '">اختار فني تاني</button>' +
           '<button class="btn btn-red btn-sm" type="button" data-cancel="' + job.id + '">الغي الطلب</button></div>';
+  } else if(st === 'open' && backFromTech){
+    actions = '<div class="actions">' +
+      '<button class="btn btn-gold btn-sm" type="button" data-rebook="' + job.id + '">اختار فني تاني</button>' +
+      '<button class="btn btn-red btn-sm" type="button" data-cancel="' + job.id + '">الغي الطلب</button></div>';
   } else if(st === 'open' || st === 'accepted'){
     /* قبل أي سعر: الزبون بيلغي لوحده، من غير رسوم ومن غير موافقة حد */
     actions = '<div class="actions"><button class="btn btn-red btn-sm" type="button" data-cancel="' + job.id + '">الغي الطلب</button></div>';

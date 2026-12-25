@@ -566,6 +566,8 @@ service cloud.firestore {
         && request.resource.data.name.size() > 1
         && request.resource.data.trades is list
         && request.resource.data.trades.size() > 0
+        /* السقف ٣ أنواع شغل — متحقق هنا كمان، مش في الفورم بس */
+        && request.resource.data.trades.size() <= 3
         && request.resource.data.phone is string
         && request.resource.data.phone.size() >= 10
         /* الحالة بتتبع حالة الحساب نفسه — الفني ميقدرش يفعّل نفسه،
