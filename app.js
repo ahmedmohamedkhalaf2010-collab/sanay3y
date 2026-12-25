@@ -3078,7 +3078,11 @@ function jobCardCust(job){
      مش رسالة «احجز من الأول» اللي بتخلّي الزبون يعيد الطلب كله من جديد. */
   var backFromTech = !!(d.releasedAt && String(d.releaseReason || ''));
   if(st === 'open' && backFromTech){
-    hint = '<p class="note warn" style="margin:10px 0 0">الفني اللي اخترته مردش في الوقت. الطلب رجعلك — اختار فني تاني، ومفيش أي حاجة عليك ولا عليه.</p>';
+    /* حاجتين مختلفتين: الفني اعتذر بنفسه، أو ما ردّش لحد ما الوقت خلص.
+       كل واحدة ليها جملتها، ومفيش فيهم لوم على الفني. */
+    hint = (String(d.releaseReason) === 'declined')
+      ? '<p class="note warn" style="margin:10px 0 0">الفني اعتذر عن الطلب. الطلب رجعلك — اختار فني تاني، ومفيش أي حاجة عليك ولا عليه.</p>'
+      : '<p class="note warn" style="margin:10px 0 0">الفني اللي اخترته مردش في الوقت. الطلب رجعلك — اختار فني تاني، ومفيش أي حاجة عليك ولا عليه.</p>';
   } else if(st === 'open'){
     hint = '<p class="note warn" style="margin:10px 0 0">الطلب لسه من غير فني. ارجع للصفحة الرئيسية واحجز من جديد واختار الفني.</p>';
   } else if(st === 'pending'){
@@ -3212,7 +3216,9 @@ function rebookJob(id){
   var go = function(){ location.href = './index.html#book'; };
   fb.db.collection('jobs').doc(id).update({
     status: 'cancelled',
-    cancelReason: 'الفني مردش في الوقت — الزبون اختار فني تاني',
+    cancelReason: (String(d.releaseReason) === 'declined')
+      ? 'الفني اعتذر عن الطلب — والزبون اختار فني تاني'
+      : 'الفني مردش في الوقت — والزبون اختار فني تاني',
     poolKeys: [],
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   }).then(go).catch(go);
