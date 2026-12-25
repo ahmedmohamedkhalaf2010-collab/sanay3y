@@ -337,6 +337,64 @@ function showJoinOther(label, href){
   line.hidden = false;
 }
 
+
+/* ============ ٤ب) بابين الصفة في أول التطبيق ============ */
+var DOOR_KEY = 'sy_door';
+function doorChoice(){ try{ return sessionStorage.getItem(DOOR_KEY) || ''; }catch(e){ return ''; } }
+function setDoorChoice(v){ try{ if(v){ sessionStorage.setItem(DOOR_KEY, v); } else { sessionStorage.removeItem(DOOR_KEY); } }catch(e){} }
+
+/* مش داخل؟ أول حاجة يشوفها هي البابين، مش نموذج التسجيل.
+   اللي دخل من باب بيشوف نموذج التسجيل مكتوب عليه صفته، واللي عايز يدخل بحسابه
+   بيشوف نموذج الدخول العادي. */
+function renderAppDoors(){
+  var wrap = document.getElementById('appDoors');
+  var card = document.querySelector('#vAuth .card');
+  if(!wrap || !card){ return; }
+  if(S.user){ wrap.hidden = true; card.style.display = ''; return; }
+  var chosen = doorChoice() || JOIN_ROLE;
+  var showDoors = !chosen;
+  wrap.hidden = !showDoors;
+  card.style.display = showDoors ? 'none' : '';
+  if(chosen && chosen !== 'signin'){
+    JOIN_TECH = (chosen === 'tech');
+    JOIN_CUST = (chosen === 'customer');
+    JOIN_ROLE = JOIN_TECH ? 'technician' : 'customer';
+    if(JOIN_TECH){ applyJoinTechFraming(); } else { applyJoinCustFraming(); }
+  }
+}
+
+function pickDoor(role){
+  setDoorChoice(role);
+  JOIN_TECH = (role === 'tech');
+  JOIN_CUST = (role === 'customer');
+  JOIN_ROLE = JOIN_TECH ? 'technician' : 'customer';
+  renderAppDoors();
+  var em = document.getElementById('authEmail');
+  if(em){ try{ em.focus(); }catch(e){} }
+}
+
+function pickSignIn(){
+  setDoorChoice('signin');
+  JOIN_TECH = false; JOIN_CUST = false; JOIN_ROLE = '';
+  var line = document.getElementById('joinOtherLine'); if(line){ line.hidden = true; }
+  var note = document.getElementById('authJoinNote'); if(note){ note.hidden = true; }
+  setAuthMode(false);
+  renderAppDoors();
+  var em = document.getElementById('authEmail');
+  if(em){ try{ em.focus(); }catch(e){} }
+}
+
+function bindDoors(){
+  var wrap = document.getElementById('appDoors');
+  if(!wrap){ return; }
+  var btns = wrap.querySelectorAll('button[data-door]');
+  for(var i=0;i<btns.length;i++){
+    (function(b){ b.addEventListener('click', function(){ pickDoor(b.getAttribute('data-door')); }); })(btns[i]);
+  }
+  var si = document.getElementById('doorSignIn');
+  if(si){ si.addEventListener('click', pickSignIn); }
+}
+
 /* ======================= ٥) الدخول ======================= */
 function authModeIsSignup(){ return $('#btnEmailAuth') && $('#btnEmailAuth').getAttribute('data-mode') === 'signup'; }
 
@@ -890,7 +948,7 @@ function showOnly(id){
 }
 
 function route(){
-  if(!S.user){ showOnly('vAuth'); $('#who').textContent = ''; show($('#btnSignOut'), false); applyJoinTechFraming(); applyJoinCustFraming(); return; }
+  if(!S.user){ showOnly('vAuth'); $('#who').textContent = ''; show($('#btnSignOut'), false); applyJoinTechFraming(); applyJoinCustFraming(); renderAppDoors(); return; }
   if(S.profile && S.profile.status === 'blocked'){
     showOnly('vAuth');
     show($('#btnSignOut'), true);
@@ -3981,9 +4039,11 @@ function bindChatUi(){
 
 function boot(){
   bindStatic();
+  bindDoors();
   setAuthMode(false);
   if(JOIN_TECH){ applyJoinTechFraming(); }
   if(JOIN_CUST){ applyJoinCustFraming(); }
+  renderAppDoors();
   showOnly('vLoading');
   ensureFirebase().then(function(){
     fb.auth.onAuthStateChanged(onAuthState);

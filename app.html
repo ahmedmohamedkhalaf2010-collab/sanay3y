@@ -11,14 +11,36 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="preconnect" href="https://unpkg.com">
-<link rel="stylesheet" href="app.css?v=49">
+<link rel="stylesheet" href="app.css?v=50">
+<style>
+/* بابين الصفة في أول التطبيق — نفس شكل بابين الصفحة الرئيسية */
+#appDoors{margin:0 0 4px}
+.doors-h{font-size:1.45rem;margin:0 0 6px}
+.doors-lede{color:var(--muted);font-size:.92rem;margin:0 0 4px;line-height:1.7}
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 10px}
+.door{display:flex;flex-direction:column;gap:8px;padding:18px 16px;border-radius:18px;border:1px solid rgba(201,168,106,.55);
+  background:linear-gradient(180deg,rgba(201,168,106,.10),rgba(201,168,106,.03));color:inherit;text-decoration:none;
+  min-height:132px;justify-content:space-between;transition:transform .12s ease,border-color .12s ease;
+  cursor:pointer;font:inherit;text-align:right;width:100%}
+.door:hover,.door:focus-visible{transform:translateY(-2px);border-color:var(--gold);outline:none}
+.door-ic{font-size:1.6rem;line-height:1}
+.door-body{display:flex;flex-direction:column;gap:4px}
+.door-body b{font-size:1.12rem}
+.door-body small{color:var(--muted);font-size:.86rem;line-height:1.6}
+.door-go{align-self:flex-start;margin-top:6px;padding:7px 14px;border-radius:999px;background:var(--gold);color:#151517;font-weight:800;font-size:.86rem}
+.door-tech .door-go{background:transparent;color:var(--gold);border:1px solid rgba(201,168,106,.6)}
+.doors-alt{color:var(--muted);font-size:.88rem;margin:10px 0 0}
+.doors-link{background:none;border:0;padding:0;font:inherit;color:var(--gold);text-decoration:underline;cursor:pointer}
+@media(max-width:560px){.doors{grid-template-columns:1fr}.door{min-height:0}}
+</style>
+
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v104';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v105';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 
@@ -39,6 +61,23 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
   <!-- ============ الدخول ============ -->
   <section id="vAuth" hidden>
     <div class="authbox">
+    <div id="appDoors" hidden>
+      <h1 class="doors-h">انت مين في صنايعي؟</h1>
+      <p class="doors-lede">اختار صفتك من الأول، ونكتبها مع حسابك — مش هنسألك تاني بعد كده.</p>
+      <div class="doors">
+        <button type="button" class="door door-cust" data-door="customer">
+          <span class="door-ic" aria-hidden="true">🏠</span>
+          <span class="door-body"><b>محتاج فني</b><small>اعمل حسابك كزبون، احجز صيانة، واختار الفني والميعاد بنفسك.</small></span>
+          <span class="door-go">سجّل كزبون</span>
+        </button>
+        <button type="button" class="door door-tech" data-door="tech">
+          <span class="door-ic" aria-hidden="true">🧰</span>
+          <span class="door-body"><b>أنا فني</b><small>سجّل كفني، حدد حرفتك ومنطقتك، والطلبات توصلك.</small></span>
+          <span class="door-go">سجّل كفني</span>
+        </button>
+      </div>
+      <p class="doors-alt">عندك حساب بالفعل؟ <button type="button" id="doorSignIn" class="doors-link">ادخل من هنا</button></p>
+    </div>
       <div class="card">
         <h1 id="authTitle">ادخل على حسابك</h1>
         <p style="color:var(--muted);font-size:.92rem" id="authSub">التطبيق ده للصنايعية والزبائن. حساب واحد بيفتح لك شغلك لو انت صنايعي، أو طلباتك لو انت زبون.</p>
@@ -429,7 +468,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="shared.js?v=3"></script>
-<script src="app.js?v=104"></script>
+<script src="app.js?v=105"></script>
 <script src="install.js?v=2" defer></script>
 </body>
 </html>
