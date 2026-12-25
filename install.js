@@ -32,7 +32,7 @@
               '<li>هتلاقي أيقونة صنايعي على شاشتك زي أي تطبيق.</li>';
     } else if(isIOS()){
       steps = '<li>افتح الموقع من <b>Safari</b>.</li>' +
-              '<li>دوس على زرار المشاركة <b>⬆️</b> تحت.</li>' +
+              '<li>دوس على زرار المشاركة ' + SHARE_ICON + ' تحت (المربع اللي طالع منه سهم).</li>' +
               '<li>اختار <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>' +
               '<li>دوس <b>«إضافة»</b> — وهتلاقي الأيقونة على شاشتك.</li>';
     } else {
@@ -159,6 +159,85 @@
     });
   }
 
+  /* ---------- قسم «نزّل التطبيق»: بابين — أندرويد (APK) وآيفون (إضافة للشاشة) ---------- */
+  var SHARE_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-2px"><path d="M12 3v11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 12v7a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+  /* مين صاحب الجهاز ده؟ أندرويد ولا آيفون — والبابين الاتنين بيفضلوا ظاهرين */
+  function dlPlatform(ua){
+    ua = String(ua || '');
+    if(/android/i.test(ua)){ return 'android'; }
+    if(/iphone|ipad|ipod/i.test(ua)){ return 'ios'; }
+    if(/macintosh/i.test(ua) && navigator.maxTouchPoints > 1){ return 'ios'; }
+    return '';
+  }
+
+  function mountDoors(){
+    var host = document.getElementById('dlDoorsHost');
+    if(!host || document.getElementById('dlDoors')){ return; }
+    var st = document.createElement('style');
+    st.textContent = [
+      '#dlDoors{max-width:760px;margin:0 auto}',
+      '#dlDoors .dl-h{font-size:1.35rem;margin:0 0 6px}',
+      '#dlDoors .dl-lede{color:#a9a39b;font-size:.92rem;margin:0 0 14px;line-height:1.7}',
+      '#dlDoors .dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}',
+      '#dlDoors .dl-card{position:relative;display:flex;flex-direction:column;gap:8px;padding:18px 16px;border-radius:18px;',
+      '  border:1px solid rgba(201,168,106,.55);background:linear-gradient(180deg,rgba(201,168,106,.10),rgba(201,168,106,.03));',
+      '  color:inherit;text-decoration:none;min-height:150px;justify-content:space-between;cursor:pointer;font:inherit;text-align:right;width:100%;',
+      '  transition:transform .12s ease,border-color .12s ease}',
+      '#dlDoors .dl-card:hover,#dlDoors .dl-card:focus-visible{transform:translateY(-2px);border-color:#c9a86a;outline:none}',
+      '#dlDoors .dl-card.is-you{border-color:#c9a86a;box-shadow:0 0 0 1px rgba(201,168,106,.55),0 10px 26px rgba(201,168,106,.10);background:linear-gradient(180deg,rgba(201,168,106,.18),rgba(201,168,106,.05))}',
+      '#dlDoors .dl-badge{position:absolute;inset-inline-start:14px;top:-11px;background:#c9a86a;color:#151517;font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:999px;display:none}',
+      '#dlDoors .dl-card.is-you .dl-badge{display:inline-block}',
+      '#dlDoors .dl-ic{font-size:1.6rem;line-height:1}',
+      '#dlDoors .dl-body{display:flex;flex-direction:column;gap:4px}',
+      '#dlDoors .dl-body b{font-size:1.12rem}',
+      '#dlDoors .dl-body small{color:#a9a39b;font-size:.86rem;line-height:1.7}',
+      '#dlDoors .dl-go{align-self:flex-start;margin-top:6px;padding:7px 14px;border-radius:999px;background:#c9a86a;color:#151517;font-weight:800;font-size:.86rem;border:0;font-family:inherit}',
+      '#dlDoors .dl-ios .dl-go{background:transparent;color:#c9a86a;border:1px solid rgba(201,168,106,.6)}',
+      '#dlDoors .dl-foot{color:#a9a39b;font-size:.8rem;margin:12px 0 0}',
+      '@media(max-width:560px){#dlDoors .dl-grid{grid-template-columns:1fr}#dlDoors .dl-card{min-height:0}}'
+    ].join('\n');
+    document.head.appendChild(st);
+
+    var you = dlPlatform(navigator.userAgent);
+    var sec = document.createElement('section');
+    sec.id = 'dlDoors';
+    sec.setAttribute('aria-label', 'نزّل التطبيق');
+    sec.innerHTML =
+      '<h2 class="dl-h">نزّل التطبيق</h2>' +
+      '<p class="dl-lede">صنايعي بيشتغل من الموبايل زي أي تطبيق. اختار جهازك — الاتنين شغالين.</p>' +
+      '<div class="dl-grid">' +
+        '<a class="dl-card dl-android' + (you === 'android' ? ' is-you' : '') + '" id="dlAndroidCard" href="' + APK_URL + '" rel="noopener">' +
+          '<span class="dl-badge">ده جهازك</span>' +
+          '<span class="dl-ic" aria-hidden="true">🤖</span>' +
+          '<span class="dl-body"><b>معاك أندرويد؟</b><small>نزّل ملف APK وثبّته على طول. النسخة بتتحدّث لوحدها كل مرة تفتح.</small></span>' +
+          '<span class="dl-go">نزّل APK</span>' +
+        '</a>' +
+        '<button type="button" class="dl-card dl-ios' + (you === 'ios' ? ' is-you' : '') + '" id="dlIosCard">' +
+          '<span class="dl-badge">ده جهازك</span>' +
+          '<span class="dl-ic" aria-hidden="true">🍎</span>' +
+          '<span class="dl-body"><b>معاك آيفون؟</b><small>افتح من Safari، دوس زرار المشاركة ' + SHARE_ICON + ' تحت، واختار «أضف إلى الشاشة الرئيسية».</small></span>' +
+          '<span class="dl-go">خطوات الآيفون</span>' +
+        '</button>' +
+      '</div>' +
+      '<p class="dl-foot">أندرويد بياخد ملف APK. آيفون مابياخدش ملفات — بيتضاف من Safari للشاشة الرئيسية ويفتح زي أي تطبيق.</p>';
+    host.appendChild(sec);
+
+    var a = document.getElementById('dlAndroidCard');
+    if(a){ a.addEventListener('click', function(){ checkVersion().then(function(v){ if(v){ localStorage.setItem('sanay3y_apk_v', v.apk || v.version || ''); } }); }); }
+    var i = document.getElementById('dlIosCard');
+    if(i){ i.addEventListener('click', function(){ panel(); }); }
+  }
+  /* للمعاينة بس: بنعيد رسم القسم بجهاز مفروض عشان الصور */
+  window.__dlDoorsPreview = function(platform){
+    var old = document.getElementById('dlDoors');
+    if(old){ old.parentNode.removeChild(old); }
+    var orig = navigator.userAgent;
+    try{ Object.defineProperty(navigator, 'userAgent', { value: platform === 'ios' ? 'iPhone' : 'Android', configurable: true }); }catch(e){}
+    mountDoors();
+    try{ Object.defineProperty(navigator, 'userAgent', { value: orig, configurable: true }); }catch(e){}
+  };
+
   function mount(){
     if(btn) return;
     var host = document.querySelector('.header-inner') || document.querySelector('header .wrap');
@@ -184,42 +263,10 @@
     if(btn){ btn.hidden = true; }
   });
 
-  /* ---------- تنبيه آيفون: سفاري بس، ومش في الوضع المثبّت ---------- */
-  function iosHint(force){
-    if(!force && (!isIOS() || isStandalone())){ return; }
-    if(!force && localStorage.getItem('sy_ios_hint') === '1'){ return; }
-    if(document.getElementById('iosHint')){ return; }
-    var other = /crios|fxios|edgios|opios/i.test(navigator.userAgent || '');
-    var bar = document.createElement('div');
-    bar.id = 'iosHint';
-    bar.style.cssText = 'position:fixed;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9000;' +
-      'display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;' +
-      'background:#151517;color:#f4f1ea;border:1px solid rgba(201,168,106,.55);' +
-      'box-shadow:0 10px 30px rgba(0,0,0,.5);font:inherit;direction:rtl;font-size:.88rem;line-height:1.6';
-    bar.innerHTML =
-      '<span style="flex:1">' +
-        (other ? '<b>افتح اللينك في سفاري الأول.</b> ' : '') +
-        '📲 <b>صنايعي على الآيفون:</b> دوس زرار المشاركة ⬆️ تحت، واختار <b>«أضف إلى الشاشة الرئيسية»</b> — هيفتح زي أي تطبيق.' +
-      '</span>' +
-      '<button type="button" id="iosHintHow" style="background:transparent;border:1px solid rgba(201,168,106,.5);color:#c9a86a;border-radius:10px;padding:8px 10px;font:inherit;font-size:.84rem;font-weight:800;cursor:pointer;white-space:nowrap">إزاي؟</button>' +
-      '<button type="button" id="iosHintOk" aria-label="تمام" style="background:#c9a86a;border:0;color:#151517;border-radius:10px;padding:8px 12px;font:inherit;font-size:.84rem;font-weight:800;cursor:pointer;white-space:nowrap">تمام</button>';
-    document.body.appendChild(bar);
-    document.getElementById('iosHintOk').addEventListener('click', function(){
-      try{ localStorage.setItem('sy_ios_hint','1'); }catch(e){}
-      bar.parentNode && bar.parentNode.removeChild(bar);
-    });
-    document.getElementById('iosHintHow').addEventListener('click', function(){
-      try{ localStorage.setItem('sy_ios_hint','1'); }catch(e){}
-      bar.parentNode && bar.parentNode.removeChild(bar);
-      panel();
-    });
-  }
-  /* للمعاينة بس: بنستدعيها من غير ما نغيّر شرط الـUA */
-  window.__iosHintPreview = function(){ iosHint(true); };
 
   function boot(){
     mount();
-    iosHint();
+    mountDoors();
     if('serviceWorker' in navigator){
       window.addEventListener('load', function(){
         navigator.serviceWorker.register('./sw.js').catch(function(){});
