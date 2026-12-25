@@ -281,8 +281,10 @@ service cloud.firestore {
         && request.resource.data.technicianUid.size() > 5
         && get(/databases/$(database)/documents/techs/$(request.resource.data.technicianUid)).data.status == 'active'
         && techWorkAllowed(request.resource.data.technicianUid)
-        && (request.resource.data.trade == 'general'
-            || request.resource.data.trade in get(/databases/$(database)/documents/techs/$(request.resource.data.technicianUid)).data.trades)
+        /* مفيش نوع «عام» بيعدّي من غير مطابقة: النوع لازم يكون من الأنواع المعروفة،
+           ولازم يكون من الأنواع اللي الفني نفسه مختارها. */
+        && request.resource.data.trade in ['electrician','carpenter','plumber','painter','appliances','metal']
+        && request.resource.data.trade in get(/databases/$(database)/documents/techs/$(request.resource.data.technicianUid)).data.trades
         && existsAfter(/databases/$(database)/documents/slotLocks/$(request.resource.data.technicianUid + '_' + request.resource.data.slotId))
         && getAfter(/databases/$(database)/documents/slotLocks/$(request.resource.data.technicianUid + '_' + request.resource.data.slotId)).data.techUid == request.resource.data.technicianUid
         && request.resource.data.keys().hasOnly(['customerUid','customerName','name','service','problem',
