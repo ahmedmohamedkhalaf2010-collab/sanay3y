@@ -2937,7 +2937,7 @@ function jobCardCust(job){
     '</header>' +
     '<dl>' +
       '<div><dt>المشكلة</dt><dd>' + esc(d.problem || '—') + '</dd></div>' +
-      '<div><dt>المكان</dt><dd>' + esc(d.zone || '') + (d.area ? ' — ' + esc(d.area) : '') + '</dd></div>' +
+      '<div><dt>المكان</dt><dd>' + zoneLine(d) + '</dd></div>' +
       /* رقم واحد بس في الشاشة: السعر النهائي */
       (Number(d.price) > 0 ? '<div><dt>السعر النهائي</dt><dd>' + money(d.price) + '</dd></div>' : '') +
       tech +
