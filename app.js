@@ -500,6 +500,8 @@ function stopLive(){
 function signOut(){
   if(!fb.auth) return;
   stopLive();
+  /* بعد الخروج بنرجّعه لأول الشاشة (البابين) مش لنموذج تسجيل قديم */
+  setDoorChoice('');
   fb.auth.signOut().then(function(){ location.reload(); });
 }
 
