@@ -895,10 +895,28 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 .reqpaths .is-on{outline:2px solid var(--gold)}
 </style>
 <!-- deploy-probe-20261220T2253 -->
+
+<style>
+/* بابين واضحين فوق أول الصفحة: زبون ولا فني */
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 10px}
+.door{display:flex;flex-direction:column;gap:8px;padding:18px 16px;border-radius:18px;border:1px solid rgba(201,168,106,.55);
+  background:linear-gradient(180deg,rgba(201,168,106,.10),rgba(201,168,106,.03));color:inherit;text-decoration:none;
+  min-height:132px;justify-content:space-between;transition:transform .12s ease,border-color .12s ease}
+.door:hover,.door:focus-visible{transform:translateY(-2px);border-color:#c9a86a;outline:none}
+.door-ic{font-size:1.6rem;line-height:1}
+.door-body{display:flex;flex-direction:column;gap:4px}
+.door-body b{font-size:1.12rem}
+.door-body small{color:var(--muted);font-size:.86rem;line-height:1.6}
+.door-go{align-self:flex-start;margin-top:6px;padding:7px 14px;border-radius:999px;background:#c9a86a;color:#151517;font-weight:800;font-size:.86rem}
+.door-tech .door-go{background:transparent;color:#c9a86a;border:1px solid rgba(201,168,106,.6)}
+.doors-alt{color:var(--muted);font-size:.88rem;margin:2px 0 0}
+.doors-alt a{color:#c9a86a;text-decoration:underline}
+@media(max-width:560px){.doors{grid-template-columns:1fr}.door{min-height:0}}
+</style>
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v103';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v104';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -947,16 +965,25 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
       <p class="eyebrow">صيانة منزلية بمعاد انت بتختاره</p>
       <h1>تكييفك أو غسالتك <span class="accent">بايظة؟</span> اختار الميعاد والفني، والسعر بعد الكشف وقبل ما الشغل يبدأ.</h1>
       <p class="lede">اختار الخدمة، اكتب المشكلة، حدد مكانك على الخريطة، واختار الميعاد. في آخر خطوة هتشوف الفنيين الفاضيين في الميعاد ده، بالاسم والتقييم والرقم، وتختار واحد بنفسك. السعر النهائي بيتقال <strong>بعد الكشف</strong>، ومش بتدفع حاجة غير اللي وافقت عليه قبل ما الشغل يبدأ.</p>
-      <div class="hero-actions">
-        <a class="btn btn-wa" href="#book">
-          <svg width="22" height="22" aria-hidden="true"><use href="#i-cal"/></svg>
-          احجز في دقيقة
+      <div class="doors" id="doors">
+        <a class="door door-cust" href="app.html?join=customer">
+          <span class="door-ic" aria-hidden="true">🏠</span>
+          <span class="door-body">
+            <b>محتاج فني</b>
+            <small>اعمل حسابك كزبون، احجز صيانة، واختار الفني والميعاد بنفسك.</small>
+          </span>
+          <span class="door-go">سجّل كزبون</span>
         </a>
-        <a class="btn btn-gold" href="app.html?join=tech">
-          <svg width="20" height="20" aria-hidden="true"><use href="#i-user"/></svg>
-          سجّل كفني
+        <a class="door door-tech" href="app.html?join=tech">
+          <span class="door-ic" aria-hidden="true">🧰</span>
+          <span class="door-body">
+            <b>أنا فني</b>
+            <small>سجّل كفني، حدد حرفتك ومنطقتك، والطلبات توصلك.</small>
+          </span>
+          <span class="door-go">سجّل كفني</span>
         </a>
       </div>
+      <p class="doors-alt">عندك حساب بالفعل؟ <a href="app.html">ادخل من هنا</a> — أو <a href="#book">احجز من غير ما تسجّل</a>.</p>
       <p class="coverage">
         <svg width="16" height="16" aria-hidden="true"><use href="#i-pin"/></svg>
         <span class="coverage-text">بنشتغل في القاهرة الجديدة والتجمع (الخامس والأول والثالث) وبيت الوطن والرحاب ومدينة نصر ومصر الجديدة — ولو الدبوس طلع بره المناطق دي، الصفحة هتقولك قبل ما تكمّل</span>

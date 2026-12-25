@@ -281,6 +281,9 @@ function dismissJob(id){
 
 /* اللي جاي من زرار «سجّل كفني» في الصفحة الرئيسية: بنفتح شاشة الصفة على «صنايعي» */
 var JOIN_TECH = /[?&]join=tech/.test(location.search);
+/* باب الزبون من الصفحة الرئيسية: نفس فكرة «سجّل كفني» بس على صفة زبون */
+var JOIN_CUST = /[?&]join=customer/.test(location.search);
+var JOIN_ROLE = JOIN_TECH ? 'technician' : (JOIN_CUST ? 'customer' : '');
 function preselectJoinRole(){
   if(!JOIN_TECH) return;
   var box = document.getElementById('vRole');
@@ -307,6 +310,31 @@ function applyJoinTechFraming(){
   /* الخطوات مكتوبة فوق في الملاحظة، فمش بنكرّرها تحت */
   var next = document.getElementById('authNextStep');
   if(next){ next.hidden = true; }
+  showJoinOther('محتاج فني ومش عايز تسجّل كفني؟ سجّل كزبون من هنا', 'app.html?join=customer');
+}
+
+/* اللي جاي من باب الزبون: شاشة إنشاء حساب مكتوب عليها إنه حساب زبون */
+function applyJoinCustFraming(){
+  if(!JOIN_CUST || S.user) return;
+  setAuthMode(true);
+  var t = document.getElementById('authTitle');
+  if(t){ t.textContent = 'اعمل حسابك كزبون'; }
+  var sub = document.getElementById('authSub');
+  if(sub){ sub.textContent = 'حسابك كزبون: بتحجز صيانة، بتتابع الطلب، وبتختار الفني والميعاد بنفسك. مفيش أي رسوم على الحجز.'; }
+  var note = document.getElementById('authJoinNote');
+  if(note){ note.hidden = true; }
+  var next = document.getElementById('authNextStep');
+  if(next){ next.hidden = true; }
+  showJoinOther('انت فني وعايز تسجّل كفني؟ سجّل من هنا', 'app.html?join=tech');
+}
+/* سطر «انت من الناحية التانية؟» — طريق رجوع واضح لو دخل الباب الغلط */
+function showJoinOther(label, href){
+  var line = document.getElementById('joinOtherLine');
+  var link = document.getElementById('joinOtherLink');
+  if(!line || !link){ return; }
+  link.textContent = label;
+  link.setAttribute('href', href);
+  line.hidden = false;
 }
 
 /* ======================= ٥) الدخول ======================= */
@@ -319,6 +347,7 @@ function setAuthMode(signup){
   $('#authTitle').textContent = signup ? 'اعمل حساب جديد' : 'ادخل على حسابك';
   /* اللي جاي من «سجّل كفني» بيفضل شايف إنه في مسار الفني، حتى لو بدّل للدخول */
   if(JOIN_TECH){ $('#authTitle').textContent = signup ? 'سجّل كفني في صنايعي' : 'ادخل على حسابك'; }
+  if(JOIN_CUST){ $('#authTitle').textContent = signup ? 'اعمل حسابك كزبون' : 'ادخل على حسابك'; }
   $('#authSwitchHint').textContent = signup ? 'عندك حساب بالفعل؟' : 'معندكش حساب؟';
   $('#authToggle').textContent = signup ? 'ادخل بحسابك' : 'اعمل حساب جديد';
   $('#authPass').setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
@@ -861,7 +890,7 @@ function showOnly(id){
 }
 
 function route(){
-  if(!S.user){ showOnly('vAuth'); $('#who').textContent = ''; show($('#btnSignOut'), false); applyJoinTechFraming(); return; }
+  if(!S.user){ showOnly('vAuth'); $('#who').textContent = ''; show($('#btnSignOut'), false); applyJoinTechFraming(); applyJoinCustFraming(); return; }
   if(S.profile && S.profile.status === 'blocked'){
     showOnly('vAuth');
     show($('#btnSignOut'), true);
@@ -3692,6 +3721,19 @@ function onAuthState(user){
   }
   S.user = user;
   loadProfile(user.uid).then(function(){
+    if(JOIN_ROLE && !(S.profile && S.profile.role)){
+      var roleDoc = {
+        role: JOIN_ROLE,
+        name: clean(user.displayName || '') || (JOIN_ROLE === 'technician' ? 'صنايعي' : 'زبون'),
+        status: JOIN_ROLE === 'technician' ? 'pending' : 'active',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      return fb.db.collection('users').doc(user.uid).set(roleDoc, { merge:true })
+        .then(function(){ return loadProfile(user.uid); })
+        .then(function(){ route(); })
+        .catch(function(){ route(); });
+    }
     route();
   }).catch(function(){
     showOnly('vAuth');
@@ -3941,6 +3983,7 @@ function boot(){
   bindStatic();
   setAuthMode(false);
   if(JOIN_TECH){ applyJoinTechFraming(); }
+  if(JOIN_CUST){ applyJoinCustFraming(); }
   showOnly('vLoading');
   ensureFirebase().then(function(){
     fb.auth.onAuthStateChanged(onAuthState);

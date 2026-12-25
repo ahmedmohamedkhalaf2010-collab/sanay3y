@@ -18,7 +18,7 @@
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v103';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v104';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 
@@ -69,6 +69,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
         <p class="toggle-line"><span id="authSwitchHint">معندكش حساب؟</span>
           <button type="button" id="authToggle">اعمل حساب جديد</button></p>
         <p class="toggle-line"><button type="button" id="btnForgot">نسيت كلمة السر</button></p>
+        <p class="toggle-line" id="joinOtherLine" hidden><a id="joinOtherLink" href="app.html">غيّر الطريق</a></p>
       </div>
       <p class="side-note">ده تطبيق الشغل: الصنايعي بيدخل هنا عشان يستلم الطلبات ويقفل حسابه. الزبون بيحجز من الموقع، وحسابه بيفتح هنا عشان يتابع الطلب.</p>
       <p style="text-align:center;font-size:.82rem;color:var(--muted)">
@@ -428,7 +429,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="shared.js?v=3"></script>
-<script src="app.js?v=103"></script>
+<script src="app.js?v=104"></script>
 <script src="install.js?v=2" defer></script>
 </body>
 </html>
