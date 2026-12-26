@@ -217,6 +217,75 @@ function poolKeysFor(trades, zones){
   return out;
 }
 
+
+/* ======================= التنبيهات (ntfy) =======================
+   مفيش سيرفر على الخطة المجانية، فمفيش إشعارات من المتصفح نفسه.
+   الطريق: كل مستخدم ليه «موضوع» عشوائي على ntfy.sh (مجاني، من غير حساب)،
+   والطرف التاني بيكتب فيه رسالة قصيرة وقت الحدث. الإشعار بيوصل على الموبايل
+   من تطبيق ntfy حتى لو التطبيق بتاعنا مقفول. الرسالة مفيهاش أي بيانات خاصة. */
+function ntTopic(uid){
+  var k = 'sanay3yTopic_' + (uid || '');
+  var t = '';
+  try{ t = localStorage.getItem(k) || ''; }catch(e){}
+  if(!t){
+    t = 'sanay3y-' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 8);
+    try{ localStorage.setItem(k, t); }catch(e){}
+  }
+  return t;
+}
+function ntSend(topic, title, body, tag){
+  if(!topic) return Promise.resolve(false);
+  try{
+    return fetch('https://ntfy.sh/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic: topic, title: title, message: body, priority: 4, tags: tag ? [tag] : [] })
+    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+  }catch(e){ return Promise.resolve(false); }
+}
+/* نبض للزبون على موضوعه: بنقرا الطلب عشان نعرف customerTopic */
+function ntJobPing(id, title, body, tag){
+  if(!fb.db) return;
+  fb.db.collection('jobs').doc(id).get().then(function(d){
+    var v = d.data() || {};
+    if(v.customerTopic){ ntSend(v.customerTopic, title, body, tag); }
+  }).catch(function(){});
+}
+function ntWire(linkId, openId, copyId, stateId, topic){
+  var link = document.getElementById(linkId);
+  var url = 'https://ntfy.sh/' + topic;
+  if(link){ link.textContent = url; }
+  var open = document.getElementById(openId);
+  if(open && !open.getAttribute('data-wired')){
+    open.setAttribute('data-wired', '1');
+    open.addEventListener('click', function(){ location.href = 'ntfy://ntfy.sh/' + topic; });
+  }
+  var cp = document.getElementById(copyId);
+  if(cp && !cp.getAttribute('data-wired')){
+    cp.setAttribute('data-wired', '1');
+    cp.addEventListener('click', function(){
+      try{ navigator.clipboard.writeText(url); toast('اتنسخ — افتحه في تطبيق التنبيهات'); }
+      catch(e){ toast('انسخه بإيدك من فوق'); }
+    });
+  }
+  var st = document.getElementById(stateId);
+  if(st){ st.textContent = 'الموضوع: ' + topic; }
+}
+function ntInitTech(profile){
+  var uid = (S.user && S.user.uid) || '';
+  if(!uid) return;
+  var topic = ntTopic(uid);
+  ntWire('notifyTechLink', 'notifyTechOpen', 'notifyTechCopy', 'notifyTechState', topic);
+  if(profile && profile.notifyTopic !== topic && fb.db){
+    fb.db.collection('techs').doc(uid).update({ notifyTopic: topic }).catch(function(){});
+  }
+}
+function ntInitCust(){
+  var uid = (S.user && S.user.uid) || '';
+  if(!uid) return;
+  ntWire('notifyCustLink', 'notifyCustOpen', 'notifyCustCopy', 'notifyCustState', ntTopic(uid));
+}
+
 /* ======================= ٣) فايربيز ======================= */
 var FB_BASE = 'https://www.gstatic.com/firebasejs/10.12.2/';
 var fb = { ready:false, db:null, auth:null };
@@ -1322,6 +1391,7 @@ function fillTechForm(){
   var have = p.trades || [];
   $$('#tradeChips input').forEach(function(i){ i.checked = have.indexOf(i.value) >= 0; });
   paintTradeCount();
+  ntInitTech(p);
   var haveApp = p.appliances || [];
   $$('#appChips input').forEach(function(i){ i.checked = haveApp.indexOf(i.value) >= 0; });
   var ab2 = $('#applianceBox2');
@@ -2052,6 +2122,7 @@ function bindJobActions(scope){
       busy(b, true, 'بنقبل…');
       acceptPending(id).then(function(){
         toast('قبلت الطلب — بقى في «الشغل الجاي»');
+        ntJobPing(id, 'صنايعي — الفني قبل طلبك', 'الفني قبل الطلب. افتح التطبيق وشوف التفاصيل.', 'white_check_mark');
         loadFeed(); loadMine();
       }).catch(function(e){
         busy(b, false);
@@ -2066,6 +2137,7 @@ function bindJobActions(scope){
       busy(b, true, 'بنرجّعه…');
       releasePending(id, 'declined').then(function(){
         toast('رجّعناه للزبون يختار غيره — مفيش أي حاجة عليك');
+        ntJobPing(id, 'صنايعي — الفني اعتذر', 'الفني اعتذر عن الطلب. اختار فني تاني من التطبيق.', 'x');
         loadFeed();
       }).catch(function(){ busy(b, false); toast('ما ظبطش، جرّب تاني.'); });
     });
@@ -3012,6 +3084,7 @@ function renderCustShell(){
      على صفة واحدة، وبنوديه على تسجيل كفني بحساب تاني. */
   var jc = document.getElementById('joinTechCard');
   if(jc){ jc.hidden = !JOIN_TECH; }
+  ntInitCust();
   /* الزبون لازم يشوف اللي عليه — الفني شايفه في أرباحي والزبون لأ */
   paintCustFeeNote();
   /* لو الحساب ده هو المالك، بنوريه لوحة المالك */

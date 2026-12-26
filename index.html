@@ -921,7 +921,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v112';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v114';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -2965,7 +2965,8 @@ function pickOfferTech(btn){
     uid: btn.getAttribute('data-uid'),
     name: btn.getAttribute('data-name'),
     phone: btn.getAttribute('data-phone'),
-    photo: btn.getAttribute('data-photo') || ''
+    photo: btn.getAttribute('data-photo') || '',
+    topic: btn.getAttribute('data-topic') || ''
   };
   var price = Number(btn.getAttribute('data-price')) || 0;
   state.offerPrice = price;
@@ -3142,13 +3143,38 @@ function techRow(r){
   var dist = r.dist ? (r.dist < 5 ? 'قريب منك' : ('على بعد حوالي ' + ar(Math.round(r.dist / 5) * 5) + ' كم')) : '';
   /* منطقة الفني بس — مكانه التقريبي، من غير دبوس ولا عنوان */
   var area = t.zone ? ('من ' + t.zone) : '';
-  return '<button type="button" class="techpick" data-uid="' + esc(r.id) + '" data-name="' + esc(t.name || '') + '" data-phone="' + esc(phone) + '" data-photo="' + esc(t.photo || '') + '">' +
+  return '<button type="button" class="techpick" data-uid="' + esc(r.id) + '" data-name="' + esc(t.name || '') + '" data-phone="' + esc(phone) + '" data-photo="' + esc(t.photo || '') + '" data-topic="' + esc(t.notifyTopic || '') + '">' +
       '<span class="tp-wrap">' + (t.photo ? '<img class="tp-face" src="' + esc(t.photo) + '" alt="" loading="lazy">' : '') +
       '<span class="tp-main"><b>' + esc(t.name || 'صنايعي') + '</b>' +
       '<span class="tp-meta">' + esc(lbl) + (area ? ' · ' + esc(area) : '') + (dist ? ' · ' + dist : '') + '</span></span></span>' +
       '<span class="tp-side"><span class="tp-rate">' + rate + '</span>' +
       '<span class="tp-phone-hint">رقمه ظاهر في «طلباتي»</span>' + '</span>' +
     '</button>';
+}
+
+/* ======================= التنبيهات (ntfy) =======================
+   نفس الفكرة اللي في التطبيق: موضوع عشوائي لكل مستخدم على ntfy.sh،
+   والرسالة بتتكتب من المتصفح وقت الحدث — من غير سيرفر ومن غير فلوس.
+   اللي بيوصل للفني: «عندك طلب جديد» بس، من غير اسم ولا رقم ولا عنوان. */
+function ntTopic(uid){
+  var k = 'sanay3yTopic_' + (uid || '');
+  var t = '';
+  try{ t = localStorage.getItem(k) || ''; }catch(e){}
+  if(!t){
+    t = 'sanay3y-' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 8);
+    try{ localStorage.setItem(k, t); }catch(e){}
+  }
+  return t;
+}
+function ntSend(topic, title, body, tag){
+  if(!topic) return Promise.resolve(false);
+  try{
+    return fetch('https://ntfy.sh/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic: topic, title: title, message: body, priority: 4, tags: tag ? [tag] : [] })
+    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+  }catch(e){ return Promise.resolve(false); }
 }
 
 function pickTech(btn){
@@ -3295,6 +3321,8 @@ function submitBooking(){
     technicianUid: state.tech.uid,
     technicianName: state.tech.name || 'صنايعي',
     technicianPhone: state.tech.phone || '',
+    /* موضوع تنبيهات الزبون: الفني بيكتب فيه لما يقبل أو يعتذر */
+    customerTopic: ntTopic(fb.user.uid),
     createdAt: null,
     updatedAt: null,
     acceptedAt: null
@@ -3341,6 +3369,9 @@ function submitBooking(){
     try{ localStorage.removeItem('sanay3yReq'); }catch(e){}
     state.requestId = '';
     state.pickUid = ''; state.offerPrice = 0;
+    /* إشعار الفني — من غير أي بيانات خاصة: النوع والمنطقة بس */
+    ntSend(state.tech && state.tech.topic, 'صنايعي — طلب جديد',
+      'عندك طلب ' + (TRADE_LABEL[state.trade] || '') + ' في ' + (reqZone().name || 'منطقتك') + ' — افتح التطبيق خلال دقيقتين واقبل أو اعتذر.', 'wrench');
     showSuccess(ref.id);
   }).catch(function(e){
     submitting = false;

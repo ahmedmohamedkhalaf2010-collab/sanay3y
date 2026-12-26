@@ -251,7 +251,7 @@ service cloud.firestore {
              'updatedAt','acceptedAt','doneAt','cancelledAt','cancelReason',
              'price','priceAt','priceApprovedAt','priceApprovedBy','extras',
              'startedAt','finalAmount','finalAt','paidAmount','paidAt','paidBy','settled',
-             'commission','commissionAt'])
+             'commission','commissionAt','customerTopic'])
         && !('settled' in request.resource.data)
         && !('paidAmount' in request.resource.data)
         && !('commission' in request.resource.data)
@@ -293,7 +293,7 @@ service cloud.firestore {
              'updatedAt','acceptedAt','doneAt','cancelledAt','cancelReason',
              'price','priceAt','priceApprovedAt','priceApprovedBy','extras',
              'startedAt','finalAmount','finalAt','paidAmount','paidAt','paidBy','settled',
-             'commission','commissionAt',
+             'commission','commissionAt','customerTopic',
              'requestedAt','expiresAt','releasedAt','releaseReason'])
         && request.resource.data.technicianName is string
         && request.resource.data.technicianPhone is string
@@ -563,7 +563,7 @@ service cloud.firestore {
              'photo','idPhoto','idPhotoPath','faceVerified',
              /* الحقول دي بتتكتب من مسارات تانية (المنطقة، أقفال المواعيد، التقييم)
                 وبتفضل موجودة على المستند — من غيرها كل حفظ للفني بيترفض. */
-             'area','poolKeys','zoneKeys','createdAt','ratedJob'])
+             'area','poolKeys','zoneKeys','createdAt','ratedJob','notifyTopic'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 1
         && request.resource.data.trades is list
