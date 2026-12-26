@@ -433,8 +433,9 @@ function renderAppDoors(){
   var card = document.querySelector('#vAuth .card');
   if(!wrap || !card){ return; }
   if(S.user){ wrap.hidden = true; card.style.display = ''; return; }
-  /* اللي جاي من لينك «سجّل كفني» (join=tech) أو باب الزبون بيكسب أي اختيار قديم متسجل */
-  var chosen = JOIN_ROLE || doorChoice();
+  /* اللي جاي من لينك «سجّل كفني» (join=tech) أو باب الزبون بيكسب أي اختيار قديم متسجل.
+     JOIN_ROLE قيمته 'technician'/'customer'، وdoorChoice بترجّع 'tech'/'customer' — لازم نوحّدهم. */
+  var chosen = JOIN_ROLE ? (JOIN_ROLE === 'technician' ? 'tech' : 'customer') : doorChoice();
   var showDoors = !chosen;
   wrap.hidden = !showDoors;
   card.style.display = showDoors ? 'none' : '';
