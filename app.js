@@ -233,24 +233,26 @@ function ntTopic(uid){
   }
   return t;
 }
+var NTFY_BASE = 'https://ntfy.mzte.de';   /* سيرفر ntfy عام مجاني — من غير حساب ولا كارت */
 function ntSend(topic, title, body, tag){
   if(!topic) return Promise.resolve(false);
   var payload = { topic: topic, title: title, message: body, priority: 4, tags: tag ? [tag] : [] };
-  var plain = function(){
-    /* خطة بديلة: رسالة نصية بسيطة على نفس الموضوع — بتشتغل حتى لو المتصفح
-       أو إضافة عليه بتمنع طلب JSON */
+  var plain = function(base){
     try{
-      return fetch('https://ntfy.sh/' + encodeURIComponent(topic), {
+      return fetch(base + '/' + encodeURIComponent(topic), {
         method: 'POST', mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain' }, body: body
       }).then(function(){ return true; }).catch(function(){ return false; });
     }catch(e){ return Promise.resolve(false); }
   };
-  try{
-    return fetch('https://ntfy.sh/', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-    }).then(function(r){ return r.ok ? true : plain(); }).catch(plain);
-  }catch(e){ return plain(); }
+  var json = function(base){
+    try{
+      return fetch(base + '/', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      }).then(function(r){ return r.ok ? true : plain(base); }).catch(function(){ return plain(base); });
+    }catch(e){ return plain(base); }
+  };
+  return json(NTFY_BASE).then(function(ok){ return ok ? true : json('https://ntfy.sh'); });
 }
 /* نبض للزبون على موضوعه: بنقرا الطلب عشان نعرف customerTopic */
 function ntJobPing(id, title, body, tag){
@@ -262,12 +264,12 @@ function ntJobPing(id, title, body, tag){
 }
 function ntWire(linkId, openId, copyId, stateId, topic){
   var link = document.getElementById(linkId);
-  var url = 'https://ntfy.sh/' + topic;
+  var url = NTFY_BASE + '/' + topic;
   if(link){ link.textContent = url; }
   var open = document.getElementById(openId);
   if(open && !open.getAttribute('data-wired')){
     open.setAttribute('data-wired', '1');
-    open.addEventListener('click', function(){ location.href = 'ntfy://ntfy.sh/' + topic; });
+    open.addEventListener('click', function(){ location.href = 'ntfy://' + NTFY_BASE.replace('https://','') + '/' + topic; });
   }
   var cp = document.getElementById(copyId);
   if(cp && !cp.getAttribute('data-wired')){
