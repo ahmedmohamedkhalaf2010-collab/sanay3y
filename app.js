@@ -235,13 +235,22 @@ function ntTopic(uid){
 }
 function ntSend(topic, title, body, tag){
   if(!topic) return Promise.resolve(false);
+  var payload = { topic: topic, title: title, message: body, priority: 4, tags: tag ? [tag] : [] };
+  var plain = function(){
+    /* خطة بديلة: رسالة نصية بسيطة على نفس الموضوع — بتشتغل حتى لو المتصفح
+       أو إضافة عليه بتمنع طلب JSON */
+    try{
+      return fetch('https://ntfy.sh/' + encodeURIComponent(topic), {
+        method: 'POST', mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' }, body: body
+      }).then(function(){ return true; }).catch(function(){ return false; });
+    }catch(e){ return Promise.resolve(false); }
+  };
   try{
     return fetch('https://ntfy.sh/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic: topic, title: title, message: body, priority: 4, tags: tag ? [tag] : [] })
-    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
-  }catch(e){ return Promise.resolve(false); }
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    }).then(function(r){ return r.ok ? true : plain(); }).catch(plain);
+  }catch(e){ return plain(); }
 }
 /* نبض للزبون على موضوعه: بنقرا الطلب عشان نعرف customerTopic */
 function ntJobPing(id, title, body, tag){
