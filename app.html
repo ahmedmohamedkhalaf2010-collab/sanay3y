@@ -45,7 +45,7 @@
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v116';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v117';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 
@@ -306,16 +306,6 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
 
         <p class="note err" id="tErr" hidden></p>
         <p class="note ok" id="tOk" hidden></p>
-        <div class="field" id="notifyTech">
-          <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">التنبيهات على الموبايل</span>
-          <p class="hint" style="margin-top:0">عشان الطلب يوصلك والتطبيق مقفول. نزّل تطبيق ntfy من المتجر (مجاني)، وافتح اللينك اللي تحت مرة واحدة، واشترك في الموضوع. بعد كده كل طلب جديد هيوصلك إشعار على الموبايل.</p>
-          <div id="notifyTechLink" style="direction:ltr;text-align:left;font-family:monospace;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px;font-size:.82rem;word-break:break-all">—</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-            <button class="btn btn-ghost btn-sm" type="button" id="notifyTechOpen">افتح تطبيق التنبيهات</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="notifyTechCopy">انسخ اللينك</button>
-          </div>
-          <p class="hint" id="notifyTechState"></p>
-        </div>
         <button class="btn btn-gold btn-block" type="button" id="tSave">حفظ البيانات</button>
       </div>
     </div>
@@ -331,17 +321,6 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
         </div>
         <a class="btn btn-gold btn-sm" href="./#book">احجز صيانة</a>
       </div>
-    </div>
-
-    <div class="card" id="notifyCustCard">
-      <h2 style="margin:0 0 6px">تنبيه لما الفني يقبل</h2>
-      <p style="color:var(--muted);margin:0 0 10px">عشان تعرف إن الفني قبل الطلب والتطبيق مقفول. نزّل تطبيق ntfy (مجاني)، وافتح اللينك ده مرة واحدة، واشترك في الموضوع.</p>
-      <div id="notifyCustLink" style="direction:ltr;text-align:left;font-family:monospace;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px;font-size:.82rem;word-break:break-all">—</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-        <button class="btn btn-ghost btn-sm" type="button" id="notifyCustOpen">افتح تطبيق التنبيهات</button>
-        <button class="btn btn-ghost btn-sm" type="button" id="notifyCustCopy">انسخ اللينك</button>
-      </div>
-      <p class="hint" id="notifyCustState"></p>
     </div>
 
     <div class="card" id="joinTechCard" hidden>
@@ -495,7 +474,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="shared.js?v=3"></script>
-<script src="app.js?v=116"></script>
+<script src="app.js?v=117"></script>
 <script src="install.js?v=6" defer></script>
 </body>
 </html>

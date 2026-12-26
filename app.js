@@ -1402,7 +1402,6 @@ function fillTechForm(){
   var have = p.trades || [];
   $$('#tradeChips input').forEach(function(i){ i.checked = have.indexOf(i.value) >= 0; });
   paintTradeCount();
-  ntInitTech(p);
   var haveApp = p.appliances || [];
   $$('#appChips input').forEach(function(i){ i.checked = haveApp.indexOf(i.value) >= 0; });
   var ab2 = $('#applianceBox2');
@@ -3095,7 +3094,6 @@ function renderCustShell(){
      على صفة واحدة، وبنوديه على تسجيل كفني بحساب تاني. */
   var jc = document.getElementById('joinTechCard');
   if(jc){ jc.hidden = !JOIN_TECH; }
-  ntInitCust();
   /* الزبون لازم يشوف اللي عليه — الفني شايفه في أرباحي والزبون لأ */
   paintCustFeeNote();
   /* لو الحساب ده هو المالك، بنوريه لوحة المالك */
