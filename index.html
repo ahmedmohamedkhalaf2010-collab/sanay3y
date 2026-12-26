@@ -921,7 +921,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v117';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v118';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -988,7 +988,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
           <span class="door-go">سجّل كفني</span>
         </a>
       </div>
-      <p class="doors-alt">عندك حساب بالفعل؟ <a href="app.html">ادخل من هنا</a> — أو <a href="#book">احجز من غير ما تسجّل</a>.</p>
+      <p class="doors-alt">عندك حساب بالفعل؟ <a href="app.html">ادخل من هنا</a> — أو <a href="#book">شوف الصنايعية وابدأ حجزك</a>.</p>
       <p class="coverage">
         <svg width="16" height="16" aria-hidden="true"><use href="#i-pin"/></svg>
         <span class="coverage-text">بنشتغل في القاهرة الجديدة والتجمع (الخامس والأول والثالث) وبيت الوطن والرحاب ومدينة نصر ومصر الجديدة — ولو الدبوس طلع بره المناطق دي، الصفحة هتقولك قبل ما تكمّل</span>
@@ -2227,6 +2227,11 @@ function markTradeAvailability(){
     $$('.tile[data-trade]').forEach(function(el){ mark(el, el.getAttribute('data-trade')); });
   };
   if(tradeCounts){ apply(tradeCounts); return Promise.resolve(); }
+  /* مش داخل؟ مفيش قراءة للصنايعية أصلاً (القواعد بتمنعها)، فمش بنقول «غير متاح»
+     على كل حاجة — ده كان بيخلي الموقع شكله مقفول لأي زائر جديد. */
+  var signedInNow = false;
+  try{ signedInNow = !!(fb && fb.user) || !!(window.firebase && firebase.auth && firebase.auth().currentUser); }catch(e){}
+  if(!signedInNow){ return Promise.resolve(); }
   return ensureFirebase().then(function(){
     return fb.db.collection('techs').limit(500).get();
   }).then(function(snap){

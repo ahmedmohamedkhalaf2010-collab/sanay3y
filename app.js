@@ -433,7 +433,8 @@ function renderAppDoors(){
   var card = document.querySelector('#vAuth .card');
   if(!wrap || !card){ return; }
   if(S.user){ wrap.hidden = true; card.style.display = ''; return; }
-  var chosen = doorChoice() || JOIN_ROLE;
+  /* اللي جاي من لينك «سجّل كفني» (join=tech) أو باب الزبون بيكسب أي اختيار قديم متسجل */
+  var chosen = JOIN_ROLE || doorChoice();
   var showDoors = !chosen;
   wrap.hidden = !showDoors;
   card.style.display = showDoors ? 'none' : '';
