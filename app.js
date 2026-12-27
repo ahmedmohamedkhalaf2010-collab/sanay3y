@@ -1860,7 +1860,8 @@ function writeFineOnce(key, d, fine){
   var limit = cfgNum('unlockLimit', 3);
   var lockDays = cfgNum('lockDays', 7);
   var ts = firebase.firestore.FieldValue.serverTimestamp();
-  var upd = { debt: debt + fine, fineFor: warnedAt, finedAt: ts, updatedAt: ts };
+  /* بنسجّل مبلغ الغرامة نفسه، عشان الشاشة تعرض اللي اتخص فعلاً مش حساب جديد من الرصيد الجديد */
+  var upd = { debt: debt + fine, fineFor: warnedAt, fineAmount: fine, finedAt: ts, updatedAt: ts };
   /* تالت مرة: إيقاف أسبوع كامل، والدفع في نص الأسبوع مش بيرفعه */
   if(count >= limit && !d.lockUntil){
     upd.lockUntil = new Date(Date.now() + lockDays * 86400000);
@@ -1930,10 +1931,12 @@ function showLockBanner(){
     }
     /* متأخر عن المهلة: الغرامة مرة واحدة، والشغل الجديد موقوف */
     writeFineOnce(key, d, fine);
+    /* لو الغرامة اتكتبت خلاص، بنعرض المبلغ المسجّل — مش بنعيد حسابه من الرصيد الجديد */
+    var shownFine = (typeof d.fineAmount === 'number' && d.fineFor) ? d.fineAmount : fine;
     box.className = 'note err';
     box.innerHTML = '<b>الشغل الجديد موقوف لحد ما تسدد</b><br>' +
       'عليك ' + money(st.debt) + ' عمولة، والحد ' + money(st.cap) + '، والمهلة عدّت.<br>' +
-      'اتضافت غرامة ' + money(fine) + ' (' + cfgNum('finePct', 20) + '٪ من المبلغ، بحد أدنى ٢٠ جنيه) مرة واحدة.<br>' +
+      'اتضافت غرامة ' + money(shownFine) + ' (' + cfgNum('finePct', 20) + '٪ من المبلغ، بحد أدنى ٢٠ جنيه) مرة واحدة.<br>' +
       'الشغل اللي في إيدك بيكمل عادي. الدفع: حوّل على فودافون كاش ' + (vodaNumber() || '(الرقم لسه مش متحدد)') + ' وارفع صورة التحويل من «أرباحي».';
   }).catch(function(){});
 }
