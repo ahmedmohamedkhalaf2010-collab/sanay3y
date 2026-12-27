@@ -1831,7 +1831,7 @@ function hydrateExtras(scope, jobId, price){
 function acctState(d, cancelFee){
   var now = Date.now();
   var cap = cfgNum('debtCap', 400);
-  var graceH = cfgNum('graceHours', 24);
+  var graceH = cfgNum('graceHours', 72);
   /* العمولة + غرامة الإلغاء = اللي عليه. السقف بيتقارن بالمجموع. */
   var debt = (typeof d.debt === 'number' ? d.debt : 0) + (Number(cancelFee) || 0);
   var lockUntil = d.lockUntil && d.lockUntil.seconds ? d.lockUntil.seconds * 1000 : 0;
@@ -1841,6 +1841,14 @@ function acctState(d, cancelFee){
   if(debt < cap){ return { state: 'clear', debt: debt, cap: cap }; }
   if(deadline && now < deadline){ return { state: 'warned', debt: debt, cap: cap, deadline: deadline }; }
   return { state: 'blocked', debt: debt, cap: cap, deadline: deadline };
+}
+
+/* الغرامة: ٢٠٪ من المبلغ اللي عليه، وبحد أدنى ٢٠ جنيه. مش رقم ثابت. */
+function fineFor(owed){
+  var pct = cfgNum('finePct', 20);
+  var min = cfgNum('fineMin', 20);
+  var base = typeof owed === 'number' && owed > 0 ? owed : 0;
+  return Math.max(min, Math.round(base * pct / 100));
 }
 
 /* الغرامة بتتكتب مرة واحدة لكل واقعة، من تطبيق الفني نفسه، بعد ما المهلة تخلص */
@@ -1876,7 +1884,7 @@ function showLockBanner(){
     if(!box){ return; }
     var feeNow = Number(S.profile && S.profile.cancelFeeDue) || 0;
     var st = acctState(d, feeNow);
-    var fine = cfgNum('fine', 200);
+    var fine = fineFor((typeof d.debt === 'number' ? d.debt : 0) + feeNow);
     /* لو الفلوس عدّت السقف ولسه مفيش تحذير مسجّل، بنفتح المهلة من هنا —
        من غير كده القواعد بتسمح له بالشغل للأبد لأن شرط السماح معلّق على warnedAt. */
     var capNow = cfgNum('debtCap', 400);
@@ -1896,12 +1904,16 @@ function showLockBanner(){
     }
     box.hidden = false;
     if(st.state === 'warned'){
-      var leftH = Math.max(1, Math.ceil((st.deadline - Date.now()) / 3600000));
+      var leftMs = Math.max(0, st.deadline - Date.now());
+      var leftD = Math.floor(leftMs / 86400000);
+      var leftH = Math.ceil((leftMs % 86400000) / 3600000);
+      var leftTxt = leftD > 0 ? (leftD + ' يوم' + (leftH ? ' و' + leftH + ' ساعة' : '')) : (Math.max(1, leftH) + ' ساعة');
+      var pctNow = cfgNum('finePct', 20);
       box.className = 'note warn';
       box.innerHTML = '<b>تنبيه: رصيد العمولة وصل الحد</b><br>' +
         'عليك ' + money(st.debt) + ' عمولة، والحد ' + money(st.cap) + '.<br>' +
-        'فاضلك ' + leftH + ' ساعة تسدد فيها، والشغل شغال عادي.<br>' +
-        'لو عدّت المهلة من غير سداد، الشغل الجديد بيتوقف وبتتضاف غرامة ' + money(fine) + '.';
+        'فاضلك ' + leftTxt + ' تسدد فيهم، والشغل شغال عادي.<br>' +
+        'لو عدّت المهلة من غير سداد، الشغل الجديد بيتوقف وبتتضاف غرامة ' + pctNow + '٪ من المبلغ (' + money(fine) + ' في حالتك) بحد أدنى ٢٠ جنيه.';
       return;
     }
     if(st.state === 'suspended'){
@@ -1917,7 +1929,7 @@ function showLockBanner(){
     box.className = 'note err';
     box.innerHTML = '<b>الشغل الجديد موقوف لحد ما تسدد</b><br>' +
       'عليك ' + money(st.debt) + ' عمولة، والحد ' + money(st.cap) + '، والمهلة عدّت.<br>' +
-      'اتضافت غرامة ' + money(fine) + ' مرة واحدة.<br>' +
+      'اتضافت غرامة ' + money(fine) + ' (' + cfgNum('finePct', 20) + '٪ من المبلغ، بحد أدنى ٢٠ جنيه) مرة واحدة.<br>' +
       'الشغل اللي في إيدك بيكمل عادي. الدفع: حوّل على فودافون كاش ' + (vodaNumber() || '(الرقم لسه مش متحدد)') + ' وارفع صورة التحويل من «أرباحي».';
   }).catch(function(){});
 }
@@ -2829,7 +2841,8 @@ var CFG_FIELDS = [
   ['minCommission','أقل عمولة','جنيه','أقل عمولة تتاخد مهما كان سعر الشغل صغير'],
   ['freeJobs','شغل مجاني','شغلانة','أول كام شغلانة للفني من غير عمولة'],
   ['debtCap','سقف المديونية','جنيه','أقصى عمولة تتراكم قبل ما الشغل الجديد يتوقف'],
-  ['fine','الغرامة','جنيه','غرامة السداد بعد المهلة، مرة واحدة لكل واقعة'],
+  ['finePct','نسبة الغرامة','٪','نسبة الغرامة من المبلغ اللي عليه بعد المهلة، مرة واحدة لكل واقعة'],
+  ['fineMin','أقل غرامة','جنيه','الحد الأدنى للغرامة مهما كان المبلغ'],
   ['graceHours','مهلة التحذير','ساعة','قد إيه بعد تحذير الرصيد قبل الغرامة والإيقاف'],
   ['advancePct','نسبة المقدّم','%','المقدّم اللي الزبون بيدفعه كاش قبل بداية الشغل'],
   ['lockDays','مدة الإيقاف','يوم','مدة إيقاف الحساب بعد الغرامة أو المخالفة'],

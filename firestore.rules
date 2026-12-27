@@ -131,7 +131,7 @@ service cloud.firestore {
         || ((!('lockUntil' in p) || request.time > p.lockUntil)
             && (p.get('debt', 0) + techCancelFeeOf(uid) < debtCap()
                 || !('warnedAt' in p)
-                || request.time <= p.warnedAt + duration.value(cfgNum('graceHours', 24), 'h')));
+                || request.time <= p.warnedAt + duration.value(cfgNum('graceHours', 72), 'h')));
     }
     /* الزبون اللي عليه نزاع «مادفعش» لسه ما اتحلش ميقدرش يحجز */
     function disputeOwed() {
@@ -634,11 +634,15 @@ service cloud.firestore {
             && request.resource.data.freeUsed >= resource.data.get('freeUsed', 0)
             && request.resource.data.freeUsed <= resource.data.get('freeUsed', 0) + 1)
         /* الفني بيكتب غرامة التأخير بنفسه: مرة واحدة لكل واقعة، المبلغ الثابت من الـconfig،
-           وبعد مهلة الـ٢٤ ساعة بس. */
+           وبعد مهلة السداد (٣ أيام) بس. */
         || (signedIn() && resource.data.uid == me()
             && !('fineFor' in resource.data)
             && request.resource.data.fineFor == resource.data.warnedAt
-            && request.resource.data.debt == resource.data.get('debt', 0) + get(/databases/$(database)/documents/config/app).data.fine
+            /* الغرامة بقت نسبة من المبلغ (٢٠٪) وبحد أدنى ٢٠ جنيه — مش رقم ثابت */
+            && request.resource.data.debt == resource.data.get('debt', 0)
+               + (resource.data.get('debt', 0) * (get(/databases/$(database)/documents/config/app).data.get('finePct', 20) / 100) > get(/databases/$(database)/documents/config/app).data.get('fineMin', 20)
+                  ? math.round(resource.data.get('debt', 0) * (get(/databases/$(database)/documents/config/app).data.get('finePct', 20) / 100))
+                  : get(/databases/$(database)/documents/config/app).data.get('fineMin', 20))
             && request.time.toMillis() > resource.data.warnedAt.toMillis() + 86400000)
         /* الزبون بعد ما يقفل الطلب: بيزود الشغلانة واحدة، وبيزود الرصيد بالعمولة
            المكتوبة على نفس الطلب في نفس الدفعة — مفيش رقم بييجي من بره الطلب. */
