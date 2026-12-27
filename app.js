@@ -1905,9 +1905,13 @@ function showLockBanner(){
     box.hidden = false;
     if(st.state === 'warned'){
       var leftMs = Math.max(0, st.deadline - Date.now());
-      var leftD = Math.floor(leftMs / 86400000);
-      var leftH = Math.ceil((leftMs % 86400000) / 3600000);
-      var leftTxt = leftD > 0 ? (leftD + ' يوم' + (leftH ? ' و' + leftH + ' ساعة' : '')) : (Math.max(1, leftH) + ' ساعة');
+      /* بنقرّب لساعات الأول عشان ٧١.٩ ساعة تطلع «٣ أيام» مش «يوم و٢٤ ساعة» */
+      var totalH = Math.round(leftMs / 3600000);
+      var leftD = Math.floor(totalH / 24);
+      var leftH = totalH % 24;
+      var leftTxt = leftD > 0
+        ? (leftD === 1 ? 'يوم' : leftD === 2 ? 'يومين' : leftD + ' أيام') + (leftH ? ' و' + leftH + ' ساعة' : '')
+        : (Math.max(1, leftH) + ' ساعة');
       var pctNow = cfgNum('finePct', 20);
       box.className = 'note warn';
       box.innerHTML = '<b>تنبيه: رصيد العمولة وصل الحد</b><br>' +
