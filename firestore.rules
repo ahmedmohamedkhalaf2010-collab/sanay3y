@@ -67,6 +67,11 @@ service cloud.firestore {
     function minPrice() { return cfgNum('minJobPrice', 150); }
     function commissionPct() { return cfgNum('commissionRate', 10); }
     function debtCap() { return cfgNum('debtCap', 400); }
+    /* الغرامة بقت نسبة من المبلغ اللي عليه (٢٠٪) وبحد أدنى ٢٠ جنيه،
+       مش رقم ثابت. الحساب في التطبيق بـMath.round، والقواعد بتتحقق
+       بضرب تقاطعي من غير قسمة عشان مفيش كسور ولا math.round. */
+    function finePct() { return cfgNum('finePct', 20); }
+    function fineMin() { return cfgNum('fineMin', 20); }
     function instantOn() {
       return hasConfig() && get(/databases/$(database)/documents/config/app).data.instantActivation == true;
     }
@@ -638,12 +643,13 @@ service cloud.firestore {
         || (signedIn() && resource.data.uid == me()
             && !('fineFor' in resource.data)
             && request.resource.data.fineFor == resource.data.warnedAt
-            /* الغرامة بقت نسبة من المبلغ (٢٠٪) وبحد أدنى ٢٠ جنيه — مش رقم ثابت */
-            && request.resource.data.debt == resource.data.get('debt', 0)
-               + (resource.data.get('debt', 0) * (get(/databases/$(database)/documents/config/app).data.get('finePct', 20) / 100) > get(/databases/$(database)/documents/config/app).data.get('fineMin', 20)
-                  ? math.round(resource.data.get('debt', 0) * (get(/databases/$(database)/documents/config/app).data.get('finePct', 20) / 100))
-                  : get(/databases/$(database)/documents/config/app).data.get('fineMin', 20))
-            && request.time.toMillis() > resource.data.warnedAt.toMillis() + 86400000)
+            /* الغرامة بقت نسبة من المبلغ (٢٠٪) وبحد أدنى ٢٠ جنيه — مش رقم ثابت.
+               الزيادة لازم تكون >= أقل غرامة، ومش أكتر من نسبة الغرامة مقرّبة لفوق. */
+            && (request.resource.data.debt - resource.data.get('debt', 0)) >= fineMin()
+            && (request.resource.data.debt - resource.data.get('debt', 0)) * 100
+               <= resource.data.get('debt', 0) * finePct() + 100
+            /* والمهلة بقت ٣ أيام (graceHours) مش ٢٤ ساعة */
+            && request.time > resource.data.warnedAt + duration.value(cfgNum('graceHours', 72), 'h'))
         /* الزبون بعد ما يقفل الطلب: بيزود الشغلانة واحدة، وبيزود الرصيد بالعمولة
            المكتوبة على نفس الطلب في نفس الدفعة — مفيش رقم بييجي من بره الطلب. */
         || (signedIn() && resource.data.uid != me()
@@ -653,7 +659,7 @@ service cloud.firestore {
             && request.resource.data.lastCommission == getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.lastJobId)).data.commission
             && request.resource.data.debt == resource.data.get('debt', 0) + request.resource.data.lastCommission
             && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.lastJobId)).data.customerUid == me()
-            /* أول مرة الرصيد يوصل الحد: بيتكتب وقت تحذير ومهلة ٢٤ ساعة، ومفيش قفل */
+            /* أول مرة الرصيد يوصل الحد: بيتكتب وقت تحذير ومهلة السداد (٣ أيام)، ومفيش قفل */
             && ((request.resource.data.warnedAt is timestamp
                  && !('warnedAt' in resource.data)
                  && request.resource.data.debt >= debtCap()
