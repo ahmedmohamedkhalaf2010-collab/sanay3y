@@ -696,7 +696,10 @@ service cloud.firestore {
        والفني بيقرا بتاعه هو. الصورة زي صورة البطاقة: مقفولة على صاحبها والمالك. */
     match /cashClaims/{claimId} {
       allow read: if isAdmin() || (signedIn() && resource.data.technicianUid == me());
-      allow create: if isTech()
+      /* الفني لازم يقدر يرفع إثبات الدفع وهو واقف أو عدّى الحد — ده بالظبط وقت الحاجة،
+         فمش بنشترط isTech() هنا؛ الشرط: حساب فني ورقمه مربوط بيه. */
+      allow create: if signedIn() && hasProfile() && myData().get('role', '') == 'technician'
+        && phoneIsMine()
         && request.resource.data.technicianUid == me()
         && request.resource.data.status == 'pending'
         && request.resource.data.amount is number
@@ -712,7 +715,8 @@ service cloud.firestore {
       match /private/{docId} {
         allow read: if isAdmin()
           || (signedIn() && get(/databases/$(database)/documents/cashClaims/$(claimId)).data.technicianUid == me());
-        allow create: if isTech()
+        allow create: if signedIn() && hasProfile() && myData().get('role', '') == 'technician'
+          && phoneIsMine()
           && request.resource.data.keys().hasOnly(['data','w','h','bytes','at'])
           && get(/databases/$(database)/documents/cashClaims/$(claimId)).data.technicianUid == me();
         allow update, delete: if isAdmin();
