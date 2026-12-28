@@ -976,13 +976,13 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
     opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .18s ease,transform .18s ease}
   .flow-nav.is-float.is-on{opacity:1;pointer-events:auto;transform:none}
   .flow-nav .btn{flex:1 1 auto;width:auto;min-height:50px;padding:12px 18px;font-size:.95rem}
-  #panelBook{padding-bottom:88px}
+  #panelBook{padding-bottom:104px}
 }
 </style>
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v150';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v151';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -2828,8 +2828,7 @@ function renderReview(){
     ? ('دبوس على الخريطة — جوه نطاق ' + (state.area || state.zone || 'المنطقة'))
     : 'مفيش دبوس — المكان من العنوان';
   var rows = [
-    ['الخدمة', state.svc || '—'],
-    ['نوع الشغل', (TRADE_LABEL[state.trade] || '—') + (state.appliance ? (' — ' + (APPLIANCE_LABEL[state.appliance] || '')) : '')],
+    ['الخدمة', (TRADE_LABEL[state.trade] || state.svc || '—') + (state.appliance ? (' — ' + (APPLIANCE_LABEL[state.appliance] || '')) : '')],
     ['المشكلة', clean(state.problem) || '—'],
     ['المنطقة', state.area || '—'],
     ['العنوان', clean(state.addr) || 'مش مكتوب'],
