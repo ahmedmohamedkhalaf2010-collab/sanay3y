@@ -2091,6 +2091,13 @@ function onAcceptClick(btn, id){
   busy(btn, true, 'بنقبل…');
   acceptJob(id).then(function(){
     toast('اتقبل. بيانات الزبون ظهرت في «شغلي»');
+    /* الزبون يعرف إن فيه فني قبل — تنبيه عام من غير أي بيانات خاصة */
+    fb.db.collection('jobs').doc(id).get().then(function(sn){
+      if(sn.exists && sn.data().customerUid){
+        pushNotify(sn.data().customerUid, 'صنايعي — فني قبل طلبك',
+          'افتح التطبيق تشوف مين هيعمل الشغل وميعاده.', './app.html');
+      }
+    }).catch(function(){});
     loadFeed();
   }).catch(function(e){
     var msg = (e && e.message) || '';
@@ -4085,10 +4092,11 @@ function onAuthState(user){
       };
       return fb.db.collection('users').doc(user.uid).set(roleDoc, { merge:true })
         .then(function(){ return loadProfile(user.uid); })
-        .then(function(){ route(); })
+        .then(function(){ route(); setTimeout(pushUi, 900); })
         .catch(function(){ route(); });
     }
     route();
+    setTimeout(pushUi, 900);
   }).catch(function(){
     showOnly('vAuth');
     errBox($('#authErr'), 'مش قادرين نقرا بيانات حسابك. اتأكد من النت وجرّب تاني.');
@@ -4347,6 +4355,100 @@ function boot(){
     showOnly('vAuth');
     errBox($('#authErr'), 'السيرفر مش راضي يحمّل. اتأكد من النت وحدّث الصفحة.');
   });
+}
+
+
+/* ======================= تنبيهات المتصفح (Web Push عبر Worker مجاني) =======================
+   الفني بيشغّل التنبيهات مرة واحدة، والاشتراك بيتخزن في الـWorker (KV) تحت uid بتاعه.
+   مفيش Cloud Functions على الخطة المجانية، فالإرسال بيتم من التطبيق نفسه:
+   الزبون بيبعت للفني اللي اختاره، والفني بيبعت للزبون لما يقبل. */
+var PUSH_WORKER = 'https://sanay3y-push.ahmedmohamedkhalaf2010.workers.dev';
+
+function pushReady(){
+  return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+}
+function b64ToU8(base64){
+  var pad = new Array(((4 - base64.length % 4) % 4) + 1).join('=');
+  var s2 = (base64 + pad).replace(/-/g, '+').replace(/_/g, '/');
+  var raw = atob(s2);
+  var out = new Uint8Array(raw.length);
+  for(var i = 0; i < raw.length; i++){ out[i] = raw.charCodeAt(i); }
+  return out;
+}
+/* الاشتراك: بنجيب مفتاح الـWorker، بنسجّل الـservice worker، وبنبعت الاشتراك للسيرفر */
+function pushSubscribeNow(){
+  if(!pushReady()) return Promise.resolve({ ok:false, reason:'unsupported' });
+  if(!S.user) return Promise.resolve({ ok:false, reason:'signed_out' });
+  var reg;
+  return navigator.serviceWorker.register('./sw.js')
+    .then(function(){ return navigator.serviceWorker.ready; })
+    .then(function(r){ reg = r; return fetch(PUSH_WORKER + '/key'); })
+    .then(function(r){ return r.json(); })
+    .then(function(k){
+      if(!k || !k.key) throw new Error('no key');
+      return reg.pushManager.getSubscription().then(function(old){
+        if(old){ return old; }
+        return reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: b64ToU8(k.key) });
+      });
+    })
+    .then(function(sub){
+      return fetch(PUSH_WORKER + '/sub', {
+        method:'POST', headers:{ 'content-type':'application/json' },
+        body: JSON.stringify({ uid: S.user.uid, subscription: sub })
+      });
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(){ return { ok:true }; })
+    .catch(function(e){ return { ok:false, reason:String((e && e.message) || e) }; });
+}
+/* إرسال تنبيه لواحد بالـuid — بيرجع true لو الـWorker قبل الإرسال */
+function pushNotify(uid, title, body, url){
+  if(!uid) return Promise.resolve(false);
+  return fetch(PUSH_WORKER + '/notify', {
+    method:'POST', headers:{ 'content-type':'application/json' },
+    body: JSON.stringify({ uid:uid, title:title, body:body, url:url || './app.html' })
+  }).then(function(r){ return r.json(); })
+    .then(function(j){ return !!(j && j.ok); })
+    .catch(function(){ return false; });
+}
+/* كارت «شغّل التنبيهات» — بيظهر مرة واحدة، ولو الإذن متدي خلاص بيجدد الاشتراك في السكوت */
+function pushUi(){
+  try{
+    if(!pushReady() || !S.user) return;
+    if(Notification.permission === 'granted'){ pushSubscribeNow(); return; }
+    if(Notification.permission === 'denied') return;
+    if(document.getElementById('pushCard')) return;
+    var box = document.createElement('div');
+    box.id = 'pushCard';
+    box.className = 'note warn';
+    box.style.margin = '10px';
+    box.innerHTML = '<b>شغّل التنبيهات</b><br>عشان يوصلك الطلب على طول حتى لو التطبيق مقفول.<br>' +
+      '<button class="btn btn-gold btn-sm" type="button" id="pushOn" style="margin-top:8px">شغّلها</button>';
+    var host = document.querySelector('main') || document.body;
+    host.insertBefore(box, host.firstChild);
+    var b = document.getElementById('pushOn');
+    if(!b) return;
+    b.addEventListener('click', function(){
+      b.disabled = true;
+      Notification.requestPermission().then(function(p){
+        if(p !== 'granted'){
+          box.innerHTML = '<b>التنبيهات مقفولة</b><br>افتحها من إعدادات المتصفح للموقع ده، وبعدها ارجع هنا.';
+          return;
+        }
+        return pushSubscribeNow().then(function(res){
+          if(res.ok){
+            box.className = 'note ok';
+            box.innerHTML = '<b>التنبيهات شغالة</b><br>هنبعتلك هنا لما يجيلك طلب.';
+          } else {
+            box.innerHTML = '<b>مقدرناش نشغّل التنبيهات</b><br>على الآيفون لازم تضيف التطبيق للشاشة الرئيسية الأول.' +
+              '<br><span style="opacity:.7;font-size:.8rem">(' + esc(res.reason || '') + ')</span>';
+          }
+        });
+      }).catch(function(){
+        box.innerHTML = '<b>المتصفح رفض طلب التنبيهات</b><br>جرّب تفتح التطبيق من الشاشة الرئيسية.';
+      });
+    });
+  }catch(e){}
 }
 
 if(document.readyState === 'loading'){

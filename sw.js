@@ -1,7 +1,7 @@
 /* صنايعي — service worker بسيط: بيخلي التطبيق يفتح من غير نت،
    وبيحدّث نفسه في الخلفية لما النت يرجع. مش بيلمس أي طلب لـ Firebase
    ولا Cloudinary ولا أي API — دول لازم يروحوا للشبكة على طول. */
-var CACHE = 'sanay3y-v124'; /* زوّد الرقم ده مع كل نشر — ده اللي بيمسح الكاش القديم */
+var CACHE = 'sanay3y-v125'; /* زوّد الرقم ده مع كل نشر — ده اللي بيمسح الكاش القديم */
 var SHELL = [
   './',
   './index.html',
@@ -68,4 +68,33 @@ self.addEventListener('fetch', function(e){
       return caches.match(req);
     })
   );
+});
+
+/* ======================= تنبيهات الويب =======================
+   الـWorker بيبعت {title, body, url} جوه data — بنعرضها هنا حتى لو التطبيق مقفول. */
+self.addEventListener('push', function(e){
+  var d = {};
+  try{ d = e.data ? e.data.json() : {}; }catch(err){ d = { body: (e.data && e.data.text && e.data.text()) || '' }; }
+  var p = (d && d.data) ? d.data : d;
+  var title = p.title || 'صنايعي';
+  var opts = {
+    body: p.body || '',
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    tag: p.tag || 'sanay3y',
+    renotify: true,
+    data: { url: p.url || './app.html' }
+  };
+  e.waitUntil(self.registration.showNotification(title, opts));
+});
+
+self.addEventListener('notificationclick', function(e){
+  e.notification.close();
+  var url = (e.notification.data && e.notification.data.url) || './app.html';
+  e.waitUntil(self.clients.matchAll({ type:'window', includeUncontrolled:true }).then(function(list){
+    for(var i = 0; i < list.length; i++){
+      if(list[i].url.indexOf('app.html') > -1){ return list[i].focus(); }
+    }
+    return self.clients.openWindow(url);
+  }));
 });

@@ -921,7 +921,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v124';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v125';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -3161,6 +3161,21 @@ function techRow(r){
    نفس الفكرة اللي في التطبيق: موضوع عشوائي لكل مستخدم على ntfy.sh،
    والرسالة بتتكتب من المتصفح وقت الحدث — من غير سيرفر ومن غير فلوس.
    اللي بيوصل للفني: «عندك طلب جديد» بس، من غير اسم ولا رقم ولا عنوان. */
+
+/* ======================= تنبيهات الويب (نفس Worker التطبيق) ======================= */
+var PUSH_WORKER = 'https://sanay3y-push.ahmedmohamedkhalaf2010.workers.dev';
+function pushNotify(uid, title, body, url){
+  if(!uid) return Promise.resolve(false);
+  try{
+    return fetch(PUSH_WORKER + '/notify', {
+      method:'POST', headers:{ 'content-type':'application/json' },
+      body: JSON.stringify({ uid:uid, title:title, body:body, url:url || './app.html' })
+    }).then(function(r){ return r.json(); })
+      .then(function(j){ return !!(j && j.ok); })
+      .catch(function(){ return false; });
+  }catch(e){ return Promise.resolve(false); }
+}
+
 function ntTopic(uid){
   var k = 'sanay3yTopic_' + (uid || '');
   var t = '';
@@ -3388,6 +3403,9 @@ function submitBooking(){
     /* إشعار الفني — من غير أي بيانات خاصة: النوع والمنطقة بس */
     ntSend(state.tech && state.tech.topic, 'صنايعي — طلب جديد',
       'عندك طلب ' + (TRADE_LABEL[state.trade] || '') + ' في ' + (reqZone().name || 'منطقتك') + ' — افتح التطبيق خلال دقيقتين واقبل أو اعتذر.', 'wrench');
+    /* نفس التنبيه، بس على تنبيهات المتصفح — بيوصل حتى لو التطبيق مقفول */
+    pushNotify(state.tech && state.tech.uid, 'صنايعي — طلب جديد',
+      'عندك طلب ' + (TRADE_LABEL[state.trade] || '') + ' في ' + (reqZone().name || 'منطقتك') + ' — افتح التطبيق واقبل أو اعتذر.', './app.html');
     showSuccess(ref.id);
   }).catch(function(e){
     submitting = false;
