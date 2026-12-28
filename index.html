@@ -983,7 +983,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v161';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v162';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -1216,6 +1216,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
                   <fieldset class="fset">
                     <legend class="flabel">الوقت اللي يناسبك</legend>
                     <div class="opts" id="timeOpts"></div>
+                    <div class="opts" id="hourOpts" hidden></div>
                     <p class="fhint" style="margin-top:8px">المواعيد دي أسبوع قدام، تلات فترات في اليوم. بعد ما تختار الميعاد هتشوف الصنايعية الفاضيين فيه — لو مفيش حد فاضي في الميعاد ده، الصفحة هتقولك على طول.</p>
                   </fieldset>
 
@@ -2062,7 +2063,7 @@ function compressImage(file, maxSide, quality){
 var state = {
   requestId: (function(){ try{ return localStorage.getItem('sanay3yReq') || ''; }catch(e){ return ''; } })(),
   svc:'', problem:'', area:'', addr:'', when:'', payment:'', name:'', phone:'',
-  lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, date:'', period:'',
+  lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, date:'', period:'', hour:'', whenBase:'',
   photos:[], videos:[], tech:null
 };
 var step = 1, TOTAL = 3;
@@ -2085,7 +2086,7 @@ function saveDraft(){
         t: Date.now(), step: step,
         svc: state.svc, trade: state.trade, appliance: state.appliance,
         problem: state.problem, area: state.area, addr: state.addr,
-        when: state.when, date: state.date, period: state.period,
+        when: state.when, date: state.date, period: state.period, hour: state.hour,
         payment: state.payment, name: state.name, phone: state.phone,
         lat: state.lat, lng: state.lng, zone: state.zone, distanceKm: state.distanceKm,
         addrAuto: !!state.addrAuto,
@@ -2401,25 +2402,27 @@ function dLabel(d){ return AR_DAYS[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + A
 function buildTimes(){
   var now = new Date();
   var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  var tom = new Date(today.getTime() + 86400000);
   var h = now.getHours();
-  var opts = [];
-  /* كل ميعاد بياخد تاريخ وفترة، والاتنين بيتحولوا لمفتاح الميعاد
-     اللي الفني بيوافق عليه في أجندته (مثال: sun_pm) */
+  /* الفترة بتفضل زي ما هي (الصبح / بعد العصر / بالليل)، وجواها الزبون بيختار ساعة.
+     الميعاد اللي الفني بيقفله بقى بالساعة: تاريخ_فترة_ساعة. */
+  var HOURS = { am:[9,10,11,12], pm:[13,14,15,16,17], eve:[18,19,20,21] };
+  function hourLabel(hh){
+    var ap = hh < 12 ? 'الصبح' : (hh <= 16 ? 'بعد الظهر' : 'بالليل');
+    var h12 = hh % 12; if(h12 === 0){ h12 = 12; }
+    return 'الساعة ' + ar(h12) + ' ' + ap;
+  }
   function isoOf(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function mk(prefix, d, period, pLabel){
     var lead = prefix ? (prefix + '، ') : '';
     var v = lead + dLabel(d) + '، ' + pLabel;
     return { v: v, label: v, date: isoOf(d), period: period };
   }
-  /* الميعاد: النهاردة + ٧ أيام قدام، تلات فترات في اليوم.
-     النهاردة بس بنشيل الفترات اللي عدّت. */
   var DAYS_AHEAD = 7;
+  var opts = [];
   for(var di = 0; di <= DAYS_AHEAD; di++){
     var dd = new Date(today.getTime() + di * 86400000);
     var pre = di === 0 ? 'النهاردة' : (di === 1 ? 'بكرة' : '');
     if(di === 0){
-      /* مفيش ميعاد النهاردة لو مفيش وقت معقول للفني يستلم ويوصل */
       if(h < 15){ opts.push(mk(pre, dd, 'pm', 'بعد العصر')); }
       if(h < 18){ opts.push(mk(pre, dd, 'eve', 'بالليل')); }
       continue;
@@ -2432,25 +2435,62 @@ function buildTimes(){
   var host = $('#timeOpts');
   var had = state.when;
   host.innerHTML = opts.map(function(o){
-    var on = (o.v === had) ? ' checked' : '';
+    var on = (o.date === state.date && o.period === state.period) ? ' checked' : '';
     return '<label class="opt-row"><input class="sr-only" type="radio" name="when" value="' + esc(o.v) + '"' +
       ' data-date="' + esc(o.date) + '" data-period="' + esc(o.period) + '"' + on + '>' +
       '<span class="dot"></span><span>' + o.label + '</span></label>';
   }).join('');
+
+  function renderHours(){
+    var hh = $('#hourOpts');
+    if(!hh){ return; }
+    if(!state.period || !state.date){ hh.hidden = true; hh.innerHTML = ''; return; }
+    var list = (HOURS[state.period] || []).slice();
+    /* النهاردة: بنشيل الساعات اللي مش باقي فيها وقت معقول للفني */
+    if(state.date === isoOf(today)){
+      list = list.filter(function(x){ return x >= h + 2; });
+    }
+    if(!list.length){ hh.hidden = true; hh.innerHTML = ''; return; }
+    if(state.hour && list.indexOf(state.hour) < 0){ state.hour = ''; }
+    hh.hidden = false;
+    var rows = '<label class="opt-row"><input class="sr-only" type="radio" name="hour" value=""' + (state.hour === '' ? ' checked' : '') + '>' +
+      '<span class="dot"></span><span>أي وقت في الفترة</span></label>';
+    rows += list.map(function(x){
+      return '<label class="opt-row"><input class="sr-only" type="radio" name="hour" value="' + x + '"' + (state.hour === x ? ' checked' : '') + '>' +
+        '<span class="dot"></span><span>' + hourLabel(x) + '</span></label>';
+    }).join('');
+    hh.innerHTML = rows;
+    $$('input[name="hour"]', hh).forEach(function(input){
+      input.addEventListener('change', function(){
+        state.hour = input.value === '' ? '' : Number(input.value);
+        syncWhen();
+      });
+    });
+  }
+  function syncWhen(){
+    var sel = document.querySelector('input[name="when"]:checked');
+    state.whenBase = sel ? sel.value : '';
+    state.when = state.whenBase + (state.hour ? '، ' + hourLabel(state.hour) : '');
+    err(flowErr, '');
+    saveDraft();
+  }
+  window.__syncWhen = syncWhen;
+  window.__renderHours = renderHours;
+
   $$('input[name="when"]', host).forEach(function(input){
     input.addEventListener('change', function(){
-      state.when = input.value;
       state.date = input.getAttribute('data-date') || '';
       state.period = input.getAttribute('data-period') || '';
-      err(flowErr, '');
-      saveDraft();
+      state.hour = '';
+      syncWhen();
+      renderHours();
     });
   });
-  /* لو الوقت اللي كان مختار خلص، بنشيله */
-  if(had && !opts.some(function(o){ return o.v === had; })){
-    state.when = '';
+  if(had && !opts.some(function(o){ return o.date === state.date && o.period === state.period; })){
+    state.when = ''; state.date = ''; state.period = ''; state.hour = '';
     if(step >= 2){ err(flowErr, 'الوقت اللي كنت مختاره عدّى. اختار وقت تاني.'); }
   }
+  renderHours();
 }
 
 /* الدفع */
@@ -2851,7 +2891,7 @@ function renderReview(){
    ونطاقهم بيغطي مكانه، وفاضيين في الميعاد ده. */
 var TECH_TRADE_LABEL = { ac:'تكييف', washer:'غسالات', fridge:'ثلاجات', heater:'سخانات', general:'أجهزة تانية' };
 
-function techSlotId(){ return (state.date || '') + '_' + (state.period || ''); }
+function techSlotId(){ return (state.date || '') + '_' + (state.period || '') + (state.hour ? '_' + state.hour : ''); }
 function techAvailKey(){
   if(!state.date) return '';
   return AVAIL_KEYS[new Date(state.date + 'T12:00:00').getDay()] + '_' + (state.period || 'am');
@@ -3474,7 +3514,8 @@ function submitBooking(){
     poolKeys: poolKeys,
     date: state.date || '',
     period: state.period || '',
-    slotId: (state.date || '') + '_' + (state.period || ''),
+    hour: state.hour || '',
+    slotId: (state.date || '') + '_' + (state.period || '') + (state.hour ? '_' + state.hour : ''),
     availKey: AVAIL_KEYS[new Date((state.date || '2000-01-01') + 'T12:00:00').getDay()] + '_' + (state.period || 'am'),
     lat: state.lat,
     lng: state.lng,
@@ -4809,6 +4850,7 @@ function applyDraft(d){
   state.when = d.when || '';
   state.date = d.date || '';
   state.period = d.period || '';
+  state.hour = (typeof d.hour === 'number') ? d.hour : '';
   state.payment = d.payment || '';
   state.name = d.name || '';
   state.phone = d.phone || '';
@@ -4836,16 +4878,15 @@ function applyDraft(d){
     sel.value = state.area;
     if(sel.value !== state.area){ state.area = ''; sel.value = ''; }
   }
-  if(state.when){
+  if(state.when || state.date){
     var found = false;
     $$('input[name="when"]').forEach(function(i){
-      if(i.value === state.when){
+      if(i.getAttribute('data-date') === state.date && i.getAttribute('data-period') === state.period){
         i.checked = true; found = true;
-        state.date = i.getAttribute('data-date') || '';
-        state.period = i.getAttribute('data-period') || '';
       }
     });
-    if(!found){ state.when = ''; state.date = ''; state.period = ''; }
+    if(!found){ state.when = ''; state.date = ''; state.period = ''; state.hour = ''; }
+    else if(window.__renderHours){ window.__renderHours(); if(window.__syncWhen){ window.__syncWhen(); } }
   }
   if(state.payment){
     $$('input[name="pay"]').forEach(function(i){ if(i.value === state.payment){ i.checked = true; } });
