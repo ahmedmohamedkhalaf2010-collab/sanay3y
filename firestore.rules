@@ -321,6 +321,8 @@ service cloud.firestore {
             && resource.data.status == 'pending'
             && request.resource.data.status == 'accepted'
             && request.resource.data.technicianUid == resource.data.technicianUid
+            /* مش أكتر من ٥ شغل مفتوح في نفس الوقت — البوابة هنا مش في التطبيق */
+            && get(/databases/$(database)/documents/techs/$(me())).data.get('openJobs', 0) < 5
             && isTech())
         /* الفني بياخد طلب من السوق: لازم يكون في نطاقه، وميكونش عليه رصيد
            عدّى الحد. البوابة هنا في القواعد نفسها، مش في التطبيق بس. */
@@ -328,6 +330,7 @@ service cloud.firestore {
             && request.resource.data.status == 'accepted'
             && request.resource.data.technicianUid == me()
             && resource.data.poolKeys.hasAny(myData().poolKeys)
+            && get(/databases/$(database)/documents/techs/$(me())).data.get('openJobs', 0) < 5
             && techWorkAllowed(me())
             && isTech())
         || (resource.data.get('technicianUid', '') == me()
@@ -611,6 +614,7 @@ service cloud.firestore {
         && myData().role == 'technician'
         && request.resource.data.keys().hasOnly(['name','trades','appliances','lat','lng','radiusKm','zone','avail',
              'phone','phoneKey','status','ratingSum','ratingCount','locked','updatedAt',
+             'giftDone','giftFree','giftLastAt','giftUsedAt',
              'photo','idPhoto','idPhotoPath','faceVerified',
              /* الحقول دي بتتكتب من مسارات تانية (المنطقة، أقفال المواعيد، التقييم)
                 وبتفضل موجودة على المستند — من غيرها كل حفظ للفني بيترفض. */
