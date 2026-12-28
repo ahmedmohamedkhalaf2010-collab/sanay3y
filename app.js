@@ -3299,16 +3299,19 @@ function loadOwnerBalances(){
           if(!window.confirm('الرصيد هيتكتب من الدفتر:\n' + msg + '\n\nتكمل؟')) return;
         }
         busy(syncBtn, true, 'بنزامن…');
-        var fixed = 0, touched = 0;
+        var fixed = 0, touched = 0, failed = 0;
         var chain = Promise.resolve();
         rows.forEach(function(r){
           chain = chain.then(function(){
-            return syncPhoneDebt(r.key, r.uid).then(function(diff){ if(diff){ fixed++; touched += Math.abs(diff); } });
+            return syncPhoneDebt(r.key, r.uid).then(function(diff){ if(diff){ fixed++; touched += Math.abs(diff); } })
+              .catch(function(){ failed++; });
           });
         });
         chain.then(function(){
           busy(syncBtn, false);
-          toast(fixed ? ('اتزامن ' + ar(fixed) + ' رقم — اتعدّل ' + ar(touched) + ' جنيه') : 'كل الأرصدة مطابقة للدفتر');
+          toast(failed
+            ? ('مقدرناش نقرا الدفتر لـ' + ar(failed) + ' رقم — ما اتغيّرش فيهم حاجة. جرّب تاني.')
+            : (fixed ? ('اتزامن ' + ar(fixed) + ' رقم — اتعدّل ' + ar(touched) + ' جنيه') : 'كل الأرصدة مطابقة للدفتر'));
           loadOwnerBalances();
         }).catch(function(){ busy(syncBtn, false); toast('ما كملش.'); });
       });
@@ -4012,16 +4015,18 @@ function ledgerDebtOf(list, key, uid){
 /* كل قيود الدفتر اللي تخص رقم أو حساب — بالرقم وبالحساب، واللي مالوش رقم قديم بيتلقط بالحساب */
 function ledgerEntriesFor(key, uid){
   var qs = [];
-  if(key){ qs.push(fb.db.collection('ledger').where('phoneKey','==',key).get().catch(function(){ return null; })); }
-  if(uid){ qs.push(fb.db.collection('ledger').where('technicianUid','==',uid).get().catch(function(){ return null; })); }
+  if(key){ qs.push(fb.db.collection('ledger').where('phoneKey','==',key).get()); }
+  if(uid){ qs.push(fb.db.collection('ledger').where('technicianUid','==',uid).get()); }
+  if(!qs.length){ return Promise.resolve([]); }
+  /* قراءة ناقصة أخطر من قراءة فاشلة: لو أي استعلام رجع بخطأ بنرجّع null
+     بدل ما نحسب الدفتر صفر ونكتب قيد مرحّل بأكبر من الفرق الحقيقي. */
   return Promise.all(qs).then(function(rs){
     var seen = {}, out = [];
     rs.forEach(function(s){
-      if(!s){ return; }
       s.forEach(function(d){ if(!seen[d.id]){ seen[d.id] = 1; out.push({ id: d.id, d: d.data() || {} }); } });
     });
     return out;
-  });
+  }).catch(function(){ return null; });
 }
 /* مزامنة رصيد رقم واحد من الدفتر — بترجّع الفرق اللي اتصلّح */
 function syncPhoneDebt(key, uid){
@@ -4030,6 +4035,7 @@ function syncPhoneDebt(key, uid){
     ledgerEntriesFor(key, uid),
     fb.db.collection('phones').doc(key).get()
   ]).then(function(r){
+    if(r[0] === null){ throw new Error('ledger_unreadable'); }
     var owed = ledgerDebtOf(r[0], key, uid);
     var pd = r[1].exists ? (r[1].data() || {}) : {};
     var was = Number(pd.debt) || 0;
