@@ -322,6 +322,14 @@ service cloud.firestore {
             && request.resource.data.status == 'accepted'
             && request.resource.data.technicianUid == resource.data.technicianUid
             && isTech())
+        /* الفني بياخد طلب من السوق: لازم يكون في نطاقه، وميكونش عليه رصيد
+           عدّى الحد. البوابة هنا في القواعد نفسها، مش في التطبيق بس. */
+        || (resource.data.status == 'open'
+            && request.resource.data.status == 'accepted'
+            && request.resource.data.technicianUid == me()
+            && resource.data.poolKeys.hasAny(myData().poolKeys)
+            && techWorkAllowed(me())
+            && isTech())
         || (resource.data.get('technicianUid', '') == me()
             && resource.data.status == 'pending'
             && request.resource.data.status == 'open'
