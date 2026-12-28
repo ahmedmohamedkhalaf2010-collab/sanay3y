@@ -401,6 +401,44 @@ service cloud.firestore {
             && request.resource.data.price >= minPrice()
             && request.resource.data.problem == resource.data.problem
             && isTech())
+        /* ===== التفاوض على السعر بعد ما الفني يبعته ===== */
+        /* الزبون بيطلب رقم تاني: السعر مايتغيرش، وبنزود عدّاد الدورات */
+        || (signedIn() && resource.data.customerUid == me()
+            && resource.data.status == 'quoted'
+            && request.resource.data.status == 'quoted'
+            && request.resource.data.price == resource.data.price
+            && request.resource.data.negoRev == resource.data.get('negoRev', 0) + 1
+            && request.resource.data.negoCust is number
+            && request.resource.data.negoCust >= minPrice())
+        /* الفني بيرد: يوافق على رقم الزبون (السعر يبقى هو)، أو يقترح رقم،
+           أو يرفض السعر المحدد فبيرجع الطلب للسوق والزبون يختار فني تاني */
+        || (resource.data.get('technicianUid', '') == me()
+            && resource.data.status == 'quoted'
+            && request.resource.data.negoRev == resource.data.get('negoRev', 0) + 1
+            && isTech()
+            && ((request.resource.data.status == 'quoted'
+                  && request.resource.data.price is number
+                  && request.resource.data.price >= minPrice())
+                || (request.resource.data.status == 'agreed'
+                    && resource.data.get('negoCust', -1) is number
+                    && request.resource.data.price == resource.data.get('negoCust', -1))
+                /* الفني قبل السعر اللي اتحدد بعد المهلة زي ما هو */
+                || (request.resource.data.status == 'agreed'
+                    && resource.data.get('negoSettled', false) == true
+                    && request.resource.data.price == resource.data.price)
+                || (request.resource.data.status == 'open'
+                    && resource.data.get('negoSettled', false) == true
+                    && request.resource.data.technicianUid == '')))
+        /* التسوية بعد المهلة: أي طرف بيثبت سعر نص الفرق مرة واحدة */
+        || (signedIn()
+            && (resource.data.customerUid == me() || resource.data.get('technicianUid', '') == me())
+            && resource.data.status == 'quoted'
+            && request.resource.data.status == 'quoted'
+            && resource.data.get('negoSettled', false) == false
+            && request.resource.data.negoSettled == true
+            && request.resource.data.price is number
+            && request.resource.data.price >= resource.data.get('negoCust', 0)
+            && request.resource.data.price <= resource.data.get('negoTech', 0))
         /* الفني بيعلن إنه في الطريق — من هنا الزبون ميقدرش يلغي مجاناً */
         || (resource.data.get('technicianUid', '') == me()
             && resource.data.status == 'approved'

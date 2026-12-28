@@ -1487,6 +1487,7 @@ function jobCardTech(job, opts){
     else if(st === 'parts'){ step = '<button class="btn btn-green btn-sm" type="button" data-workstart="' + job.id + '">بدأت الشغل</button>'; }
     else if(st === 'working'){ step = '<button class="btn btn-green btn-sm" type="button" data-close-job="' + job.id + '">خلصت — اقفل الطلب</button>'; }
     else if(st === 'quoted'){ step = '<span class="badge open">مستني موافقة الزبون على ' + money(d.price || 0) + (qUsed ? ' (محاولة ' + ar(qUsed) + ' من ٣)' : '') + '</span>'; }
+    if(st === 'quoted' && Number(d.negoCust) > 0){ step = negoLine(d); }
     else if(st === 'approved' && !job.d.onTheWay){ step = '<button class="btn btn-gold btn-sm" type="button" data-way="' + job.id + '">أنا في الطريق</button>'; }
     else if(st === 'approved' && !job.d.advancePaid){ step = '<span class="badge">مستني المقدّم من الزبون قبل ما يبدأ الشغل</span>'; }
     else if(st === 'approved'){ step = '<button class="btn btn-green btn-sm" type="button" data-start="' + job.id + '">ابدأ الشغل</button>'; }
@@ -1494,13 +1495,25 @@ function jobCardTech(job, opts){
     else if(st === 'done' && !d.settled && !d.disputed){ step = '<button class="btn btn-red btn-sm" type="button" data-unpaid="' + job.id + '">الزبون مادفعش</button>'; }
     else if(st === 'done' && d.disputed){ step = '<span class="badge err">نزاع مفتوح — مستني المالك</span>'; }
     else if(st === 'done'){ step = d.settled ? '<span class="badge done">اتقفل واتحسب</span>' : '<span class="badge open">مستني الزبون يأكد المبلغ</span>'; }
+    /* أزرار التفاوض: الفني بيرد على رقم الزبون، أو يقبل السعر اللي اتحدد بعد المهلة */
+    var negoBtn = '';
+    if(st === 'quoted' && Number(d.negoCust) > 0){
+      var nq = negoOf(d);
+      if(nq.settled){
+        negoBtn = '<button class="btn btn-green btn-sm" type="button" data-nego-ok="' + job.id + '">موافق على ' + money(d.price || 0) + ' وابدأ</button>' +
+          '<button class="btn btn-red btn-sm" type="button" data-nego-refuse="' + job.id + '">مش موافق — سيب الطلب</button>';
+      } else {
+        negoBtn = '<button class="btn btn-green btn-sm" type="button" data-nego-take="' + job.id + '" data-price="' + Number(d.negoCust) + '">وافق على ' + money(d.negoCust) + '</button>' +
+          '<button class="btn btn-gold btn-sm" type="button" data-nego-counter="' + job.id + '">اقترح رقم تاني</button>';
+      }
+    }
     var advBtn = (Number(d.advancePaid) > 0 && !d.advanceReceivedByTech && (st === 'approved' || st === 'in_progress'))
       ? '<button class="btn btn-ghost btn-sm" type="button" data-advance-ok="' + job.id + '">استلمت المقدّم</button>' : '';
     var chatBtnT = chatAllowed(d) ? '<button class="btn btn-ghost btn-sm" type="button" data-chat="' + esc(job.id) + '">الرسايل</button>' : '';
     /* الفني بيلغي طلب قبله: الغرامة بتتحسب عليه، والطلب بيرجع للسوق */
     var cancelBtnT = (['accepted','inspected','final','quoted','agreed','parts','working','approved','in_progress'].indexOf(st) >= 0)
       ? '<button class="btn btn-red btn-sm" type="button" data-tech-cancel="' + job.id + '">ألغِ الطلب</button>' : '';
-    actions = '<div class="actions">' + chatBtnT + cancelBtnT +
+    actions = '<div class="actions">' + negoBtn + chatBtnT + cancelBtnT +
       '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + d.lat + ',' + d.lng + '">الموقع</a>' +
       step + advBtn + (extraBtn || '') +
       ((d.onTheWay && (st === 'approved' || st === 'in_progress'))
@@ -1651,6 +1664,9 @@ function loadFeed(){
         rows.push({ id: doc.id, d: d });
       });
       S.feedPending = pend;
+      S.mineRows = rows;
+      /* التفاوض اللي عدّى ٢٠ دقيقة بيتحدد سعره لوحده */
+      negoAutoSettle(rows, 'tech');
       /* اللي وقته خلص بيرجع للسوق لوحده، ومش بيتعرض كطلب مستني رد */
       sweepPending(pend);
       pend = pend.filter(function(r){ return pendLeftMs(r.d) > 0; });
@@ -2319,6 +2335,48 @@ function bindJobActions(scope){
         .catch(function(){ busy(b, false); toast('السعر ما اتبعتش.'); });
     });
   });
+  /* ===== التفاوض على السعر: رد الفني ===== */
+  $$('[data-nego-take]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-nego-take');
+      var price = Number(b.getAttribute('data-price')) || 0;
+      busy(b, true, '…');
+      negoAcceptCust(id, price).then(function(){ toast('وافقت على ' + money(price) + ' — الشغل يبدأ'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
+  $$('[data-nego-counter]', scope).forEach(function(b){
+    b.addEventListener('click', async function(){
+      var id = b.getAttribute('data-nego-counter');
+      var v = await askAmount('رقمك انت', 'اقترح رقم بينك وبين اللي الزبون طلبه. لو عدّت المهلة، السعر بيتحدد على نص الفرق.', null, minPrice());
+      if(v === null) return;
+      if(v < minPrice()){ toast('أقل سعر مسموح ' + money(minPrice())); return; }
+      busy(b, true, '…');
+      negoCounter(id, v).then(function(){ toast('رقمك راح للزبون'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
+  $$('[data-nego-ok]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-nego-ok');
+      busy(b, true, '…');
+      var row = (S.mineRows || []).filter(function(r){ return r.id === id; })[0] || {};
+      jobRef(id).update({
+        status: 'agreed',
+        negoClosedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){ toast('تمام — السعر اتقفل والشغل يبدأ'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
+  $$('[data-nego-refuse]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      if(!window.confirm('هتسيب الطلب للزبون يختار فني تاني. تكمل؟')) return;
+      busy(b, true, '…');
+      negoRefuseSettled(b.getAttribute('data-nego-refuse')).then(function(){ toast('الطلب رجع للسوق'); loadMine(); })
+        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
   $$('[data-parts]', scope).forEach(function(b){
     b.addEventListener('click', function(){
       busy(b, true, '…');
@@ -2384,6 +2442,25 @@ function bindJobActions(scope){
       busy(b, true, '…');
       approvePrice(b.getAttribute('data-approve')).then(function(){ toast('وافقت على السعر'); repaintJob(b.getAttribute('data-approve'), { status:'approved' }, 'cust'); loadCustJobs(); })
         .catch(function(){ busy(b, false); toast('ما كملش.'); });
+    });
+  });
+  $$('[data-nego]', scope).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-nego');
+      var row = custRow(id) || {};
+      var cur = Number(row.price) || 0;
+      var ask = window.prompt('اكتب السعر اللي انت شايفه مناسب (جنيه). الفني قال ' + cur + ' جنيه.', String(Math.max(0, Math.round(cur * 0.85))));
+      if(ask === null){ return; }
+      var num = Math.round(Number(String(ask).replace(/[^0-9.]/g, '')));
+      if(!num || num < cfgNum('minJobPrice', 150)){
+        toast('أقل سعر ممكن ' + money(cfgNum('minJobPrice', 150)) + '.');
+        return;
+      }
+      busy(b, true, '…');
+      negoAsk(id, num).then(function(){
+        toast('طلبك راح للفني — لو وافق أو اقترح رقم هتشوفه هنا');
+        loadCustJobs();
+      }).catch(function(){ busy(b, false); toast('ما كملش.'); });
     });
   });
   $$('[data-reject]', scope).forEach(function(b){
@@ -3323,8 +3400,10 @@ function jobCardCust(job){
         ' — أقل بـ ' + money(firstQ - nowQ) + '. اللي هيتسجل ويرجعلك لو حصلت مشكلة هو ' + money(nowQ) + ' بس.</p>';
     }
     actions = (dropWarn || '<p class="note warn pricewarn">السعر اللي بتوافق عليه هو كل اللي ترجعلك لو حصلت مشكلة. لو الفني قالك اكتب أقل من اللي هتدفعه، اللي هيتسجل هو الأقل.</p>') +
+      negoLine(d) +
       '<div class="actions">' +
       '<button class="btn btn-green btn-sm" type="button" data-approve="' + job.id + '">موافق على ' + money(d.price || 0) + '</button>' +
+      '<button class="btn btn-gold btn-sm" type="button" data-nego="' + job.id + '">أطلب سعر تاني</button>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-reject="' + job.id + '">مش موافق</button>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-price-complaint="' + job.id + '">شكوى عن السعر</button></div>';
   } else if((st === 'approved' || st === 'in_progress') && d.onTheWay && !d.cancelRequest){
@@ -3422,6 +3501,9 @@ function loadCustJobs(){
         var tb = b.d.createdAt && b.d.createdAt.seconds ? b.d.createdAt.seconds : 0;
         return tb - ta;
       });
+      S.custRows = rows;
+      /* لو المهلة خلصت والسعر لسه معلّق، بيتحدد هنا من غير ما حد يدوس حاجة */
+      negoAutoSettle(rows, 'cust');
       if(!rows.length){
         host.innerHTML = '<p class="empty"><span class="big">🧾</span>مفيش طلبات لسه.<br>' +
           '<a class="btn btn-gold btn-sm" href="./#book" style="margin-top:14px">احجز أول صيانة</a></p>';
@@ -4465,6 +4547,151 @@ function boot(){
 }
 
 
+
+
+/* ======================= التفاوض على السعر =======================
+   الفني بيبعت السعر → الزبون يقدر يطلب رقم تاني → الفني يوافق أو يقترح أو يرفض.
+   لو لسه بيتفاوضوا بعد ١٥ دقيقة: إشعار إن السعر هيتحدد بعد ٥ دقايق،
+   وبعد ٢٠ دقيقة السعر = نص الفرق بين آخر رقم من الفني وآخر رقم من الزبون.
+   لو الفني رفض السعر المحدد، الطلب يرجع للسوق والزبون يختار فني تاني. */
+var NEGO_NOTICE_MIN = 15;
+var NEGO_SETTLE_MIN = 20;
+
+function negoOf(d){
+  d = d || {};
+  var techLast = Number(d.negoTech) || Number(d.price) || 0;
+  var custLast = Number(d.negoCust) || 0;
+  var start = d.priceAt && d.priceAt.seconds ? d.priceAt.seconds * 1000 : 0;
+  var noticeAt = start ? start + NEGO_NOTICE_MIN * 60000 : 0;
+  var settleAt = start ? start + NEGO_SETTLE_MIN * 60000 : 0;
+  return {
+    techLast: techLast,
+    custLast: custLast,
+    open: custLast > 0 && d.status === 'quoted',
+    settled: d.negoSettled === true,
+    start: start, noticeAt: noticeAt, settleAt: settleAt,
+    noticeDue: noticeAt > 0 && Date.now() >= noticeAt,
+    settleDue: settleAt > 0 && Date.now() >= settleAt
+  };
+}
+function negoSettledPrice(n){
+  var a = Math.round((n.techLast + n.custLast) / 2);
+  return Math.max(cfgNum('minJobPrice', 150), a);
+}
+function negoLeftTxt(ms){
+  var m = Math.max(0, Math.ceil(ms / 60000));
+  return m + ' دقيقة';
+}
+/* الزبون بيطلب رقم تاني */
+function negoAsk(id, price){
+  var ref = jobRef(id);
+  return fb.db.runTransaction(function(tx){
+    return tx.get(ref).then(function(s){
+      if(!s.exists){ throw new Error('gone'); }
+      var d = s.data();
+      if(d.status !== 'quoted'){ throw new Error('gone'); }
+      tx.update(ref, {
+        negoCust: Math.round(Number(price) || 0),
+        negoCustAt: firebase.firestore.FieldValue.serverTimestamp(),
+        negoRev: (Number(d.negoRev) || 0) + 1,
+        negoTech: Number(d.negoTech) || Number(d.price) || 0,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+  });
+}
+/* الفني: يوافق على رقم الزبون */
+function negoAcceptCust(id, custPrice){
+  var ref = jobRef(id);
+  return ref.update({
+    status: 'agreed',
+    price: Math.round(Number(custPrice) || 0),
+    finalApprovedBy: '',
+    negoRev: (Number((custRow(id) || {}).negoRev) || 0) + 1,
+    negoClosedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+}
+/* الفني: يقترح رقم جديد */
+function negoCounter(id, price){
+  var ref = jobRef(id);
+  return fb.db.runTransaction(function(tx){
+    return tx.get(ref).then(function(s){
+      if(!s.exists){ throw new Error('gone'); }
+      var d = s.data();
+      if(d.status !== 'quoted'){ throw new Error('gone'); }
+      tx.update(ref, {
+        price: Math.round(Number(price) || 0),
+        negoTech: Math.round(Number(price) || 0),
+        negoTechAt: firebase.firestore.FieldValue.serverTimestamp(),
+        negoRev: (Number(d.negoRev) || 0) + 1,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+  });
+}
+/* الفني: رفض السعر المحدد → الطلب يرجع للسوق */
+function negoRefuseSettled(id){
+  var ref = jobRef(id);
+  var row = custRow(id) || {};
+  return fb.db.runTransaction(function(tx){
+    return tx.get(ref).then(function(s){
+      if(!s.exists){ throw new Error('gone'); }
+      var d = s.data();
+      if(d.negoSettled !== true){ throw new Error('not_settled'); }
+      tx.update(ref, {
+        status: 'open',
+        technicianUid: '', technicianName: '', technicianPhone: '',
+        price: 0, negoTech: 0, negoCust: 0, negoSettled: false,
+        releasedAt: Date.now(), releaseReason: 'price_refused',
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+  }).then(function(){
+    return releaseSlotLock({ technicianUid: row.technicianUid || '', slotId: row.slotId || '' });
+  });
+}
+/* التسوية: بتتنفذ لما أي طرف يفتح التطبيق بعد ما الـ٢٠ دقيقة تخلص */
+function negoAutoSettle(rows, side){
+  (rows || []).forEach(function(r){
+    var d = r.d || r;
+    if(!d || d.status !== 'quoted'){ return; }
+    var n = negoOf(d);
+    if(!n.open || n.settled || !n.settleDue){ return; }
+    var price = negoSettledPrice(n);
+    var id = r.id;
+    if(!id){ return; }
+    jobRef(id).update({
+      price: price,
+      negoSettled: true,
+      negoSettledAt: firebase.firestore.FieldValue.serverTimestamp(),
+      negoSettledBy: 'auto',
+      negoRev: (Number(d.negoRev) || 0) + 1,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(function(){
+      toast('المهلة خلصت — السعر اتحدد على ' + money(price));
+      if(side === 'tech'){ loadFeed(); } else { loadCustJobs(); }
+    }).catch(function(){});
+  });
+}
+/* سطر الحالة اللي بيشوفه الطرفين */
+function negoLine(d){
+  var n = negoOf(d);
+  if(d.status !== 'quoted' || !n.custLast){ return ''; }
+  if(n.settled){
+    return '<p class="note warn">المهلة خلصت والسعر اتحدد على <b>' + money(d.price || n.techLast) + '</b> (نص الفرق بين ' +
+      money(n.techLast) + ' و' + money(n.custLast) + ').</p>';
+  }
+  if(n.settleDue){
+    return '<p class="note warn">المهلة خلصت — السعر بيتحدد دلوقتي على نص الفرق.</p>';
+  }
+  if(n.noticeDue){
+    return '<p class="note warn"><b>باقي ' + negoLeftTxt(n.settleAt - Date.now()) + '</b> ويتم تحديد السعر على نص الفرق بين آخر رقم من الفني (' +
+      money(n.techLast) + ') وآخر رقم منك (' + money(n.custLast) + ').</p>';
+  }
+  return '<p class="note">الفني قال ' + money(n.techLast) + ' وانت طلبت ' + money(n.custLast) +
+    '. باقي ' + negoLeftTxt(n.noticeAt - Date.now()) + ' وبعدها بنبلّغ الطرفين إن السعر هيتحدد.</p>';
+}
 
 /* ======================= لوحة المالك: تابات وشاشات =======================
    كل تاب بيحمّل بياناته أول مرة يتفتح بس، عشان القراءات تفضل على المجاني. */
