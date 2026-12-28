@@ -3232,7 +3232,7 @@ function loadOwnerBalances(){
         if(!k){ return; }
         var a = Number(v.amount) || 0;
         if(!ledgerByKey[k]){ ledgerByKey[k] = 0; }
-        if(v.type === 'commission' || v.type === 'fine'){ ledgerByKey[k] += a; }
+        if(v.type === 'commission' || v.type === 'fine' || v.type === 'carry'){ ledgerByKey[k] += a; }
         else if(v.type === 'payment' || v.type === 'waive'){ ledgerByKey[k] -= a; }
       });
     }
@@ -3292,7 +3292,9 @@ function loadOwnerBalances(){
         if(diffs.length){
           var msg = diffs.map(function(r){
             var ph = r.key.length === 10 ? ('0' + r.key) : r.key;
-            return ph + ': ' + ar(r.debt) + ' → ' + ar(r.ledger) + ' جنيه';
+            return (r.ledger >= r.debt)
+              ? ph + ': الرصيد ' + ar(r.debt) + ' → ' + ar(r.ledger) + ' جنيه'
+              : ph + ': ' + ar(r.debt - r.ledger) + ' جنيه هتتكتب في الدفتر كرصيد مرحّل';
           }).join('\n');
           if(!window.confirm('الرصيد هيتكتب من الدفتر:\n' + msg + '\n\nتكمل؟')) return;
         }
@@ -4002,7 +4004,7 @@ function ledgerDebtOf(list, key, uid){
     var a = Number(v.amount) || 0;
     var mine = (key && v.phoneKey === key) || (uid && v.technicianUid === uid);
     if(!mine){ return; }
-    if(v.type === 'commission' || v.type === 'fine'){ owed += a; }
+    if(v.type === 'commission' || v.type === 'fine' || v.type === 'carry'){ owed += a; }
     else if(v.type === 'payment' || v.type === 'waive'){ owed -= a; }
   });
   return Math.max(0, Math.round(owed));
@@ -4032,9 +4034,22 @@ function syncPhoneDebt(key, uid){
     var pd = r[1].exists ? (r[1].data() || {}) : {};
     var was = Number(pd.debt) || 0;
     if(owed === was){ return 0; }
+    /* الفلوس ما بتنقصش أبدًا بالمزامنة. لو الرقم بيقول أكتر من الدفتر، الفرق بيتكتب
+       في الدفتر كقيد «رصيد مرحّل» — الرقمين يتفقوا والفلوس تفضل زي ما هي. */
+    if(owed < was){
+      return fb.db.collection('ledger').doc().set({
+        type: 'carry', technicianUid: uid || '', phoneKey: key,
+        amount: was - owed, note: 'debt_sync', by: (S.user && S.user.uid) || '',
+        at: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){
+        return fb.db.collection('phones').doc(key).set({
+          debt: was, debtLedger: was, debtSyncedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true }).then(function(){ return 0; });
+      }).catch(function(){ return 0; });
+    }
     return fb.db.collection('phones').doc(key).set({
       debt: owed, debtLedger: owed, debtSyncedAt: firebase.firestore.FieldValue.serverTimestamp()
-    }, { merge: true }).then(function(){ return owed - was; });
+    }, { merge: true }).then(function(){ return owed - was; }).catch(function(){ return 0; });
   }).catch(function(){ return 0; });
 }
 

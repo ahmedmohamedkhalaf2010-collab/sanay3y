@@ -719,7 +719,7 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.technicianUid is string
         && request.resource.data.amount is number
         && request.resource.data.amount >= 0
-        && request.resource.data.type in ['commission','fine','waive','payment']
+        && request.resource.data.type in ['commission','fine','waive','payment','carry']
         && (isAdmin()
             || (request.resource.data.type == 'commission'
                 && jobDoc(request.resource.data.jobId).customerUid == me())
