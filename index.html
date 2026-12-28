@@ -921,7 +921,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v125';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v126';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -3429,6 +3429,80 @@ function submitBooking(){
 }
 $('#flowSubmit').addEventListener('click', submitBooking);
 
+
+/* اشتراك الزبون في تنبيهات المتصفح — عشان يعرف إن فني قبل طلبه */
+function b64ToU8(base64){
+  var pad = new Array(((4 - base64.length % 4) % 4) + 1).join('=');
+  var s2 = (base64 + pad).replace(/-/g, '+').replace(/_/g, '/');
+  var raw = atob(s2);
+  var out = new Uint8Array(raw.length);
+  for(var i = 0; i < raw.length; i++){ out[i] = raw.charCodeAt(i); }
+  return out;
+}
+function pushSubscribeUser(uid){
+  if(!uid) return Promise.resolve({ ok:false, reason:'signed_out' });
+  var reg;
+  return navigator.serviceWorker.register('./sw.js')
+    .then(function(){ return navigator.serviceWorker.ready; })
+    .then(function(r){ reg = r; return fetch(PUSH_WORKER + '/key'); })
+    .then(function(r){ return r.json(); })
+    .then(function(k){
+      if(!k || !k.key) throw new Error('no key');
+      return reg.pushManager.getSubscription().then(function(old){
+        if(old){ return old; }
+        return reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: b64ToU8(k.key) });
+      });
+    })
+    .then(function(sub){
+      return fetch(PUSH_WORKER + '/sub', {
+        method:'POST', headers:{ 'content-type':'application/json' },
+        body: JSON.stringify({ uid: uid, subscription: sub })
+      });
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(){ return { ok:true }; })
+    .catch(function(e){ return { ok:false, reason:String((e && e.message) || e) }; });
+}
+function pushCardHere(){
+  try{
+    if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+    if(!fb.user) return;
+    if(Notification.permission === 'granted'){ pushSubscribeUser(fb.user.uid); return; }
+    if(Notification.permission === 'denied') return;
+    if(document.getElementById('pushCard')) return;
+    var host = document.getElementById('bookOk');
+    if(!host) return;
+    var box = document.createElement('div');
+    box.id = 'pushCard';
+    box.className = 'note warn';
+    box.style.margin = '10px 0';
+    box.innerHTML = '<b>شغّل التنبيهات</b><br>عشان تعرف على طول لما فني يقبل طلبك.<br>' +
+      '<button class="btn btn-gold btn-sm" type="button" id="pushOn" style="margin-top:8px">شغّلها</button>';
+    host.insertBefore(box, host.firstChild);
+    var b = document.getElementById('pushOn');
+    if(!b) return;
+    b.addEventListener('click', function(){
+      b.disabled = true;
+      Notification.requestPermission().then(function(pr){
+        if(pr !== 'granted'){
+          box.innerHTML = '<b>التنبيهات مقفولة</b><br>افتحها من إعدادات المتصفح للموقع ده، وبعدها ارجع هنا.';
+          return;
+        }
+        return pushSubscribeUser(fb.user.uid).then(function(res){
+          if(res.ok){
+            box.className = 'note ok';
+            box.innerHTML = '<b>التنبيهات شغالة</b><br>هنبعتلك هنا لما فني يقبل طلبك.';
+          } else {
+            box.innerHTML = '<b>مقدرناش نشغّل التنبيهات</b><br>على الآيفون لازم تضيف الموقع للشاشة الرئيسية الأول.';
+          }
+        });
+      }).catch(function(){
+        box.innerHTML = '<b>المتصفح رفض طلب التنبيهات</b><br>جرّب تفتح الموقع من الشاشة الرئيسية.';
+      });
+    });
+  }catch(e){}
+}
+
 function showSuccess(id){
   var ref = 'SN-' + String(id).slice(-6).toUpperCase();
   $('#okRef').textContent = ref;
@@ -3437,6 +3511,8 @@ function showSuccess(id){
   show(bookOk, true);
   try{ history.replaceState({ s: 5 }, ''); }catch(e){}
   scrollToPanel();
+  /* الزبون لسه بعيد عن التطبيق — بنسأله يشغّل التنبيهات هنا عشان يعرف أول ما فني يقبل */
+  setTimeout(pushCardHere, 600);
 }
 $('#okAgain').addEventListener('click', function(){
   show(bookOk, false);
