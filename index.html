@@ -983,7 +983,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v153';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v154';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -3242,9 +3242,10 @@ function techRow(r){
   if(lbl){ meta.push(lbl); }
   if(dist){ meta.push(dist); }
   /* التقييم رقم واحد واضح على الشمال، وعدد الشغلانات اللي خلصت في السطر اللي تحته */
+  /* أرقام لاتينية في التقييم بس — ٥ العربي شكله دايرة وبيتقرا صفر */
   var rateHtml = cnt
-    ? '<span class="tp-rate"><b>' + ar((Math.round((sum / cnt) * 10) / 10).toFixed(1)) + '</b><i aria-hidden="true">★</i></span>' +
-      '<span class="tp-count">' + ar(cnt) + ' تقييم</span>'
+    ? '<span class="tp-rate"><b>' + (Math.round((sum / cnt) * 10) / 10).toFixed(1) + '</b><i aria-hidden="true">★</i></span>' +
+      '<span class="tp-count">' + cnt + ' تقييم</span>'
     : '<span class="tp-count">لسه مفيش تقييمات</span>';
   return '<button type="button" class="techpick" data-uid="' + esc(r.id) + '" data-name="' + esc(t.name || '') + '" data-phone="' + esc(phone) + '" data-photo="' + esc(t.photo || '') + '" data-topic="' + esc(t.notifyTopic || '') + '">' +
       '<span class="tp-wrap">' + (t.photo ? '<img class="tp-face" src="' + esc(t.photo) + '" alt="" loading="lazy">' : '') +
