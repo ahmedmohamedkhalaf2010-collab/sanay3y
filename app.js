@@ -2252,6 +2252,9 @@ function bindJobActions(scope){
   $$('[data-rebook]', scope).forEach(function(b){
     b.addEventListener('click', function(){ rebookJob(b.getAttribute('data-rebook')); });
   });
+  $$('[data-rebook-same]', scope).forEach(function(b){
+    b.addEventListener('click', function(){ rebookSameTech(b.getAttribute('data-rebook-same')); });
+  });
   $$('[data-accept]', scope).forEach(function(b){
     b.addEventListener('click', function(){ onAcceptClick(b, b.getAttribute('data-accept')); });
   });
@@ -3579,9 +3582,10 @@ function jobCardCust(job){
       '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-paid="' + job.id + '">أكد المبلغ اللي دفعته</button>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-price-complaint="' + job.id + '">شكوى عن السعر</button></div>';
   } else if(st === 'done'){
+    var rbSame = d.technicianUid ? '<button class="btn btn-ghost btn-sm" type="button" data-rebook-same="' + job.id + '">احجز نفس الفني تاني</button>' : '';
     actions = hasRated(job.id)
-      ? '<div class="actions"><span class="badge done">اتقيّم — شكراً</span></div>'
-      : '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-rate="' + job.id + '">قيّم الفني</button></div>';
+      ? '<div class="actions">' + rbSame + '<span class="badge done">اتقيّم — شكراً</span></div>'
+      : '<div class="actions">' + rbSame + '<button class="btn btn-gold btn-sm" type="button" data-rate="' + job.id + '">قيّم الفني</button></div>';
   }
   var chatBtn = chatAllowed(d) ? '<button class="btn btn-ghost btn-sm" type="button" data-chat="' + esc(job.id) + '">الرسايل</button>' : '';
   if(chatBtn){
@@ -3616,12 +3620,33 @@ function jobCardCust(job){
 
 /* «اختار فني تاني»: بنلغي الطلب اللي الفني مردش عليه، وبنحفظ بياناته كمسودة
    عشان الزبون يرجع لخطوة اختيار الفني وكل حاجة مكتوبة زي ما هي. */
+function rebookSameTech(id){
+  var row = (S.custRows || []).filter(function(r){ return r.id === id; })[0];
+  if(!row){ toast('مش لاقيين الطلب — حدّث الصفحة وجرّب.'); return; }
+  var d = row.d || {};
+  var techUid = d.technicianUid || '';
+  if(!techUid){ toast('الطلب ده مكنش فيه فني محدد.'); return; }
+  /* نفس الطلب القديم بيتفتح تاني، بس من غير ميعاد — الزبون يختار ميعاد جديد،
+     والفني بتاعه بيتحدد لوحده في آخر خطوة لو فاضي. */
+  var draft = {
+    t: Date.now(), step: 2,
+    svc: d.service || '', trade: d.trade || '', appliance: d.appliance || '',
+    problem: d.problem || '', area: d.area || '', addr: (S.contact && S.contact.address) || d.addr || '',
+    when: '', date: '', period: '', payment: d.payment || 'كاش بعد الشغل',
+    name: d.name || '', phone: (S.contact && S.contact.phone) || '',
+    lat: d.lat, lng: d.lng, zone: d.zone || '', distanceKm: d.distanceKm || null, addrAuto: true,
+    photos: [], videos: []
+  };
+  try{ localStorage.setItem('sanay3yDraft2', JSON.stringify(draft)); }catch(e){}
+  location.href = './index.html?tech=' + encodeURIComponent(techUid) + '#book';
+}
+
 function rebookJob(id){
   var row = (S.custRows || []).filter(function(r){ return r.id === id; })[0];
   if(!row){ toast('مش لاقيين الطلب — حدّث الصفحة وجرّب.'); return; }
   var d = row.d || {};
   var draft = {
-    t: Date.now(), step: 5,
+    t: Date.now(), step: 3,
     svc: d.service || '', trade: d.trade || '', appliance: d.appliance || '',
     problem: d.problem || '', area: d.area || '', addr: (S.contact && S.contact.address) || '',
     when: d.when || '', date: d.date || '', period: d.period || '', payment: d.payment || '',
@@ -3639,6 +3664,25 @@ function rebookJob(id){
     poolKeys: [],
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   }).then(go).catch(go);
+}
+
+/* «فنيين اشتغلوا معاك»: كل فني خلّص لك شغلانة، بزر حجز تاني على طول */
+function pastTechsHtml(rows){
+  var seen = {}, list = [];
+  (rows || []).forEach(function(r){
+    var d = r.d || {};
+    if(!d.technicianUid){ return; }
+    if((d.status || '') !== 'done'){ return; }
+    if(seen[d.technicianUid]){ return; }
+    seen[d.technicianUid] = 1;
+    list.push({ uid: d.technicianUid, name: d.technicianName || 'صنايعي', job: r.id });
+  });
+  if(!list.length){ return ''; }
+  return '<div class="past-techs"><p class="past-h">فنيين اشتغلوا معاك</p>' +
+    list.slice(0, 5).map(function(x){
+      return '<div class="past-row"><span class="past-nm">' + esc(x.name) + '</span>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-rebook-same="' + esc(x.job) + '">احجز تاني</button></div>';
+    }).join('') + '</div>';
 }
 
 function loadCustJobs(){
@@ -3669,7 +3713,7 @@ function loadCustJobs(){
       sweepPending(rows);
       startPendTicker();
       var blk = blockNote();
-      host.innerHTML = (blk ? '<p class="note warn" style="margin:0 0 10px">' + blk + '</p>' : '') + rows.map(jobCardCust).join('');
+      host.innerHTML = (blk ? '<p class="note warn" style="margin:0 0 10px">' + blk + '</p>' : '') + pastTechsHtml(rows) + rows.map(jobCardCust).join('');
       rows.forEach(function(r){ if(r.d.status !== 'cancelled' && r.d.status !== 'open'){ hydrateExtras(host, r.id, r.d.price); } });
       hydrateTechFace(host, rows);
       hydrateLive(host, rows);

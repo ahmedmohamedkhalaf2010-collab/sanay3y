@@ -293,3 +293,10 @@ input,textarea,select{min-height:46px;border-radius:var(--radius-sm);font-size:1
 
 /* متوسط تقييم الفني على كارت الطلب */
 .tech-rate{display:block;font-size:12px;opacity:.75;margin-top:2px}
+
+/* «فنيين اشتغلوا معاك» — حجز تاني على نفس الفني */
+.past-techs{margin:0 0 14px;padding:14px 16px;border:1px solid var(--gold-line);border-radius:16px;background:rgba(201,168,106,.05)}
+.past-h{margin:0 0 10px;font-size:.86rem;font-weight:800;color:var(--gold-bright)}
+.past-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.past-row:first-of-type{border-top:0;padding-top:0;padding-bottom:9px}
+.past-nm{font-size:.88rem;font-weight:700}

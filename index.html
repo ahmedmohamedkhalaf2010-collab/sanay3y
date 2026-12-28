@@ -918,10 +918,71 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 .doors-alt a{color:#c9a86a;text-decoration:underline}
 @media(max-width:560px){.doors{grid-template-columns:1fr}.door{min-height:0}}
 </style>
+
+<style id="v150-polish">
+/* ===== v150: سعر على كل خدمة، كارت فني أوضح، إعادة حجز، شريط خطوات ثابت ===== */
+.flow-dots{grid-template-columns:repeat(3,1fr)}
+
+/* سعر الخدمة على كارت الصفحة الرئيسية */
+.card-from{margin-top:auto;padding-top:8px;font-size:.8rem;font-weight:800;color:#d8bf8a;letter-spacing:.2px}
+.card .card-na{margin-top:6px}
+
+/* شريط الثقة تحت الخدمات */
+.trustbar{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;margin-top:18px;padding:14px 16px;
+  border:1px solid var(--gold-line);border-radius:16px;background:rgba(201,168,106,.05)}
+.trustbar .tb-i{display:inline-flex;align-items:center;gap:7px;color:#cfc7b8;font-size:.82rem;font-weight:700;line-height:1.5}
+.trustbar svg{color:var(--gold);flex:none}
+
+/* كارت الفني: تقييم واضح + عدد الشغلانات */
+.techpick b{display:block;font-size:.95rem;font-weight:800;line-height:1.4}
+.tp-ok{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;background:rgba(201,168,106,.14);
+  border:1px solid rgba(201,168,106,.28);color:var(--gold-bright);font-size:.62rem;font-weight:800;vertical-align:2px;white-space:nowrap}
+.tp-meta{display:block;color:var(--muted);font-size:.78rem;margin-top:3px;line-height:1.55}
+.tp-rate{display:flex;align-items:baseline;gap:3px;justify-content:flex-end;color:var(--gold-bright);line-height:1.1}
+.tp-rate b{font-size:1.04rem;font-weight:900}
+.tp-rate i{font-style:normal;font-size:.78rem;color:var(--gold)}
+.tp-count{display:block;color:var(--muted);font-size:.68rem;margin-top:3px;text-align:end;line-height:1.4}
+
+/* كارت «احجز نفس الفني تاني» */
+.rebook{position:relative;margin:2px 0 12px;padding:16px 14px 14px;border-radius:18px;border:1px solid var(--gold);
+  background:linear-gradient(180deg,rgba(201,168,106,.14),rgba(201,168,106,.04))}
+.rebook-tag{position:absolute;top:-9px;inset-inline-start:14px;background:var(--gold);color:#141210;font-size:.62rem;
+  font-weight:900;padding:2px 9px;border-radius:999px}
+.rebook-row{display:flex;align-items:center;gap:10px}
+.rebook-main b{display:block;font-size:.94rem;font-weight:800}
+.rebook-meta{display:block;color:#cfc7b8;font-size:.74rem;margin-top:2px}
+.rebook-btn{width:100%;min-height:46px;font-size:.9rem;margin-top:12px}
+
+/* تباعد متساوي جوه الخطوات */
+.fstep .fset:last-of-type{margin-bottom:0}
+.fstep > .flabel:first-of-type{margin-top:0}
+#tradeTiles + #applianceBox{margin-top:16px}
+.fstep .fset + label.flabel,
+.fstep .fset + .flabel{margin-top:20px}
+label.flabel[for="problem"]{margin-top:20px;display:block}
+.fstep > .fhint:last-child{margin-bottom:0}
+
+@media (max-width:600px){
+  /* مفيش خانة فاضية في شبكة الخدمات */
+  .tiles .tile:last-child{grid-column:auto}
+  .card-from{font-size:.72rem;padding-top:6px}
+  .trustbar{gap:8px 12px;padding:12px;margin-top:14px}
+  .trustbar .tb-i{font-size:.75rem}
+  /* الشريط الثابت محتاج الأب ميعملش containing block (الأنيميشن بتعمل transform) */
+  #panelBook{animation:none}
+  /* شريط «التالي / ابعت الطلب» بيطفو تحت وهو بيبان بس وقت ما الحجز في الشاشة */
+  .flow-nav.is-float{position:fixed;inset-inline:12px;bottom:12px;z-index:40;margin:0;padding:8px;display:flex;gap:8px;
+    background:var(--surface);border:1px solid var(--gold-line);border-radius:999px;box-shadow:0 18px 46px -20px #000;
+    opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .18s ease,transform .18s ease}
+  .flow-nav.is-float.is-on{opacity:1;pointer-events:auto;transform:none}
+  .flow-nav .btn{flex:1 1 auto;width:auto;min-height:50px;padding:12px 18px;font-size:.95rem}
+  #panelBook{padding-bottom:88px}
+}
+</style>
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v143';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v150';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -1016,8 +1077,8 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
     <div class="wrap">
       <div class="section-head">
         <p class="kicker">الحجز</p>
-        <h2>اطلب في <span class="accent">خمس خطوات</span></h2>
-        <p class="section-sub">اختار الخدمة، اكتب المشكلة وارفع صور أو فيديو، حدد مكانك على الخريطة، اختار الوقت وطريقة الدفع، وفي الآخر اختار الفني اللي هيعمل الشغل. الطلب بيتسجل على طول من الموقع، مش محتاج تفتح واتساب.</p>
+        <h2>اطلب في <span class="accent">تلات خطوات</span></h2>
+        <p class="section-sub">اختار الخدمة واكتب المشكلة، حدد مكانك وميعادك، وفي الآخر اختار الفني اللي هيعمل الشغل. الطلب بيتسجل على طول من الموقع، ومش محتاج تعمل حساب قبل ما تبدأ — الحساب في آخر خطوة.</p>
       </div>
 
       <div class="app-card">
@@ -1042,13 +1103,13 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
 
             <div class="flow" id="flowWrap">
               <div class="flow-head">
-                <span class="flow-count" id="flowCount">الخطوة ١ من ٥</span>
+                <span class="flow-count" id="flowCount">الخطوة ١ من ٣</span>
                 <span class="flow-name" id="flowName">الخدمة</span>
               </div>
-              <div class="flow-dots" id="flowDots" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span><span></span></div>
+              <div class="flow-dots" id="flowDots" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
 
               <div class="flow-body">
-                <!-- خطوة ١: الخدمة -->
+                <!-- خطوة ١: الخدمة والمشكلة -->
                 <div class="fstep is-active" data-step="1">
                   <fieldset class="fset">
                     <legend class="flabel">إيه اللي محتاج صيانة؟</legend>
@@ -1074,14 +1135,10 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
                         <label class="tile"><input class="sr-only" type="radio" name="appliance" value="dishwasher"><span class="tile-in"><b>غسالة أطباق</b></span></label>
                       </div>
                     </div>
-                  </div>
                   </fieldset>
-                </div>
 
-                <!-- خطوة ٢: المشكلة + ميديا -->
-                <div class="fstep" data-step="2">
                   <label class="flabel" for="problem">اكتب المشكلة في سطرين</label>
-                  <textarea id="problem" rows="4" maxlength="500" placeholder="مثال: التكييف شغال بس مش بيبرّد، وصوته عالي من ساعة ما نضفناه."></textarea>
+                  <textarea id="problem" rows="3" maxlength="500" placeholder="مثال: التكييف شغال بس مش بيبرّد، وصوته عالي من ساعة ما نضفناه."></textarea>
                   <div class="chips" id="quickChips"></div>
 
                   <div class="upl">
@@ -1107,8 +1164,8 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
                   <p class="fhint">مش لازم تكون دقيق. الفني بيتأكد بنفسه، والسعر بيتفق عليه قبل الشغل.</p>
                 </div>
 
-                <!-- خطوة ٣: المكان -->
-                <div class="fstep" data-step="3">
+                <!-- خطوة ٢: المكان والميعاد -->
+                <div class="fstep" data-step="2">
                   <div class="frow">
                     <label class="flabel" for="area">المنطقة</label>
                     <select id="area" required>
@@ -1154,10 +1211,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
                     <div id="addrSug" class="addr-sug" hidden></div>
                     <p class="addr-hint" id="addrSearchHint" hidden></p>
                   </div>
-                </div>
 
-                <!-- خطوة ٤: الوقت والدفع -->
-                <div class="fstep" data-step="4">
                   <fieldset class="fset">
                     <legend class="flabel">الوقت اللي يناسبك</legend>
                     <div class="opts" id="timeOpts"></div>
@@ -1185,8 +1239,8 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
                   </div>
                 </div>
 
-                <!-- خطوة ٥: المراجعة -->
-                <div class="fstep" data-step="5">
+                <!-- خطوة ٣: الفني والتأكيد -->
+                <div class="fstep" data-step="3">
                   <p class="flabel">راجع الطلب قبل ما تبعته</p>
                   <dl class="review" id="review"></dl>
                   <p class="review-cap">هتشوف الصنايعية الفاضيين في الميعاد اللي اخترته، شغلهم زي طلبك وفي مسافتك، وتختار واحد بنفسك. رقمه بيظهر لك عشان تكلمه لو حبيت. السعر النهائي بيتقال بعد الكشف، وانت اللي توافق عليه قبل الشغل.</p>
@@ -1386,12 +1440,17 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
         <p class="section-sub">اختار نوع الشغل، وشوف الصنايعية الفاضيين فيه.</p>
       </div>
       <div class="cards">
-        <article class="card" data-trade="electrician"><svg width="32" height="32" aria-hidden="true"><use href="#i-elec"/></svg><h3>كهربائي</h3><p>أعطال الكهرباء والتوصيلات.</p><span class="card-na" hidden>غير متاح الآن</span></article>
-        <article class="card" data-trade="carpenter"><svg width="32" height="32" aria-hidden="true"><use href="#i-wood"/></svg><h3>نجار</h3><p>أبواب، مطابخ، وأثاث.</p><span class="card-na" hidden>غير متاح الآن</span></article>
-        <article class="card" data-trade="plumber"><svg width="32" height="32" aria-hidden="true"><use href="#i-plumb"/></svg><h3>سباك</h3><p>تسريبات، مواسير، وأدوات صحية.</p><span class="card-na" hidden>غير متاح الآن</span></article>
-        <article class="card" data-trade="painter"><svg width="32" height="32" aria-hidden="true"><use href="#i-paint"/></svg><h3>نقاش</h3><p>دهانات ومعجون وتشطيبات.</p><span class="card-na" hidden>غير متاح الآن</span></article>
-        <article class="card" data-trade="appliances"><svg width="32" height="32" aria-hidden="true"><use href="#i-ac"/></svg><h3>فني جميع الأجهزة الكهربائية بالمنزل</h3><p>تكييف، تلاجة، غسالة، شاشة، سخان، فرن، ميكروويف، ديب فريزر، غسالة أطباق.</p><span class="card-na" hidden>غير متاح الآن</span></article>
-        <article class="card" data-trade="metal"><svg width="32" height="32" aria-hidden="true"><use href="#i-metal"/></svg><h3>الألوميتال</h3><p>مطبخ وشبابيك.</p><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="electrician"><svg width="32" height="32" aria-hidden="true"><use href="#i-elec"/></svg><h3>كهربائي</h3><p>أعطال الكهرباء والتوصيلات.</p><em class="card-from" data-trade-from="electrician">من 150 جنيه</em><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="carpenter"><svg width="32" height="32" aria-hidden="true"><use href="#i-wood"/></svg><h3>نجار</h3><p>أبواب، مطابخ، وأثاث.</p><em class="card-from" data-trade-from="carpenter">من 150 جنيه</em><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="plumber"><svg width="32" height="32" aria-hidden="true"><use href="#i-plumb"/></svg><h3>سباك</h3><p>تسريبات، مواسير، وأدوات صحية.</p><em class="card-from" data-trade-from="plumber">من 150 جنيه</em><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="painter"><svg width="32" height="32" aria-hidden="true"><use href="#i-paint"/></svg><h3>نقاش</h3><p>دهانات ومعجون وتشطيبات.</p><em class="card-from" data-trade-from="painter">من 150 جنيه</em><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="appliances"><svg width="32" height="32" aria-hidden="true"><use href="#i-ac"/></svg><h3>فني جميع الأجهزة الكهربائية بالمنزل</h3><p>تكييف، تلاجة، غسالة، شاشة، سخان، فرن، ميكروويف، ديب فريزر، غسالة أطباق.</p><em class="card-from" data-trade-from="appliances">من 150 جنيه</em><span class="card-na" hidden>غير متاح الآن</span></article>
+        <article class="card" data-trade="metal"><svg width="32" height="32" aria-hidden="true"><use href="#i-metal"/></svg><h3>الألوميتال</h3><p>مطبخ وشبابيك.</p><em class="card-from" data-trade-from="metal">من 150 جنيه</em><span class="card-na" hidden>غير متاح الآن</span></article>
+      </div>
+      <div class="trustbar" aria-label="وعد الخدمة">
+        <span class="tb-i"><svg width="15" height="15" aria-hidden="true"><use href="#i-check"/></svg> سعر نهائي واحد بعد الكشف</span>
+        <span class="tb-i"><svg width="15" height="15" aria-hidden="true"><use href="#i-check"/></svg> انت اللي تختار الفني</span>
+        <span class="tb-i"><svg width="15" height="15" aria-hidden="true"><use href="#i-check"/></svg> مفيش أي زيادة عليك</span>
       </div>
       <p class="trade-note" id="tradeNote" hidden>إحنا بنضيف الصنايعية دلوقتي. لو نوع شغلك لسه مش متاح، <span>استنى شوية</span> ونقولك أول ما يبقى فيه فني للشغل ده.</p>
     </div>
@@ -2005,8 +2064,13 @@ var state = {
   lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, date:'', period:'',
   photos:[], videos:[], tech:null
 };
-var step = 1, TOTAL = 5;
-var STEP_NAMES = ['الخدمة', 'المشكلة', 'المكان', 'الوقت والدفع', 'المراجعة والفني'];
+var step = 1, TOTAL = 3;
+/* «احجز نفس الفني تاني» جاي من «طلباتي»: بنختاره لوحده في آخر خطوة لو فاضي */
+try{
+  var __techParam = (new URLSearchParams(location.search)).get('tech') || '';
+  if(__techParam){ state.rebookUid = __techParam; }
+}catch(e){}
+var STEP_NAMES = ['الخدمة والمشكلة', 'المكان والميعاد', 'الفني والتأكيد'];
 
 /* مسودة محفوظة على الجهاز: لو الصفحة اتعملها ريفريش أو القفل قفل، الكلام بيرجع */
 var DRAFT_KEY = 'sanay3yDraft2';
@@ -2070,9 +2134,11 @@ function setStep(n, fromHistory){
   show(flowSubmit, step === TOTAL);
   err(flowErr, '');
   /* بيانات الزبون موجودة أصلاً في حسابه — مش لازم يكتبها كل مرة */
-  if(step >= 4){ try{ prefillFromProfile(); }catch(e){} }
-  if(step === 3){ setTimeout(function(){ initMap(); if(map){ try{ map.invalidateSize(); }catch(e){} } }, 60); }
-  if(step === 4){ buildTimes(); }
+  if(step >= 2){ try{ prefillFromProfile(); }catch(e){} }
+  if(step === 2){
+    setTimeout(function(){ initMap(); if(map){ try{ map.invalidateSize(); }catch(e){} } }, 60);
+    buildTimes();
+  }
   if(step === TOTAL){ renderReview(); loadTechs(); }
   if(!fromHistory && window.history && history.pushState && step > 1 && step > was){
     try{ history.pushState({ s: step }, ''); }catch(e){}
@@ -2128,37 +2194,37 @@ function bannedHit(text){
 function validateStep(n){
   if(n === 1 && !state.trade){ return 'اختار نوع الشغل الأول.'; }
   if(n === 1 && state.trade === 'appliances' && !state.appliance){ return 'اختار الجهاز الأول.'; }
-  if(n === 2 && clean(state.problem).length < 4){ return 'اكتب سطر بسيط عن المشكلة، عشان الفني يبقى فاهم.'; }
-  if(n === 2 && bannedHit(clean(state.problem))){ return 'الوصف بيتقرا من الصنايعي، فاكتب اللي حصل بدون سب أو إهانة.'; }
-  if(n === 3 && !state.area){ return 'اختار المنطقة.'; }
-  if(n === 3 && state.area === 'منطقة تانية في مصر'){
+  if(n === 1 && clean(state.problem).length < 4){ return 'اكتب سطر بسيط عن المشكلة، عشان الفني يبقى فاهم.'; }
+  if(n === 1 && bannedHit(clean(state.problem))){ return 'الوصف بيتقرا من الصنايعي، فاكتب اللي حصل بدون سب أو إهانة.'; }
+  if(n === 2 && !state.area){ return 'اختار المنطقة.'; }
+  if(n === 2 && state.area === 'منطقة تانية في مصر'){
     var cb = document.getElementById('coverBox');
     if(cb){ cb.hidden = true; cb.innerHTML = ''; }
     return 'الخدمة مش متاحة بره المناطق اللي بنشتغل فيها لسه. اختار منطقتك من القائمة.';
   }
-  if(n === 3 && (state.lat === null || state.lng === null) && clean(state.addr).length < 8){
+  if(n === 2 && (state.lat === null || state.lng === null) && clean(state.addr).length < 8){
     return mapFailed
       ? 'الخريطة مش بتحمّل عندك. اكتب العنوان بالتفصيل (الكومباوند ورقم العمارة والدور).'
       : 'حدد مكانك على الخريطة، أو دوس «استخدم موقعي».';
   }
-  if(n === 3 && state.distanceKm !== null && state.distanceKm > CONFIG.RADIUS_KM){
+  if(n === 2 && state.distanceKm !== null && state.distanceKm > CONFIG.RADIUS_KM){
     return 'الخدمة مش متاحة في منطقتك لسه. الدبوس على بعد ' + km(state.distanceKm) + ' كم من مركز المنطقة.';
   }
-  if(n === 3 && state.area && state.lat !== null && state.distanceKm !== null && state.distanceKm > CONFIG.ZONE_MAX_KM){
+  if(n === 2 && state.area && state.lat !== null && state.distanceKm !== null && state.distanceKm > CONFIG.ZONE_MAX_KM){
     return 'الدبوس بره منطقة ' + state.area + ' بكتير. حرّك الدبوس جوه المنطقة اللي اخترتها، أو اختار المنطقة اللي فيها الدبوس من القائمة — إحنا مش بنغيّرها عنك.';
   }
-  if(n === 4 && !state.when){ return 'اختار الوقت اللي يناسبك.'; }
-  if(n === 4 && !state.payment){ return 'اختار طريقة الدفع.'; }
-  if(n === 4 && clean(state.name).length < 2){ return 'اكتب اسمك، عشان الفني يعرف ينادي عليك.'; }
-  if(n === 4 && !phoneOk(state.phone)){ return 'اكتب رقم موبايل مصري صح، زي 01012345678.'; }
-  if(n === 5 && !state.tech){ return 'اختار الصنايعي اللي هيعمل الشغل.'; }
+  if(n === 2 && !state.when){ return 'اختار الوقت اللي يناسبك.'; }
+  if(n === 2 && !state.payment){ return 'اختار طريقة الدفع.'; }
+  if(n === 2 && clean(state.name).length < 2){ return 'اكتب اسمك، عشان الفني يعرف ينادي عليك.'; }
+  if(n === 2 && !phoneOk(state.phone)){ return 'اكتب رقم موبايل مصري صح، زي 01012345678.'; }
+  if(n === 3 && !state.tech){ return 'اختار الصنايعي اللي هيعمل الشغل.'; }
   return '';
 }
 
 /* الوعد اللي في الصفحة: «لو مكانك بره النطاق، الصفحة هتقولك قبل ما تكمّل».
    الفحص بيحصل في خطوة المكان، والمناطق اللي بنشتغل فيها متعلمة في ZONES. */
 function zoneGate(){
-  if(step !== 3){ return ''; }
+  if(step !== 2){ return ''; }
   var names = ZONES.filter(function(x){ return x.served; }).map(function(x){ return x.name; });
   var msg = 'إحنا لسه بنشتغل في نطاق ' + names.join('، ') + ' بس — اختار منطقة من دول، أو استنى لما نوصلها.';
   /* ١) المنطقة المختارة نفسها لازم تكون مخدومة */
@@ -2382,7 +2448,7 @@ function buildTimes(){
   /* لو الوقت اللي كان مختار خلص، بنشيله */
   if(had && !opts.some(function(o){ return o.v === had; })){
     state.when = '';
-    if(step >= 4){ err(flowErr, 'الوقت اللي كنت مختاره عدّى. اختار وقت تاني.'); }
+    if(step >= 2){ err(flowErr, 'الوقت اللي كنت مختاره عدّى. اختار وقت تاني.'); }
   }
 }
 
@@ -3011,7 +3077,8 @@ function loadTechs(){
      المسار الوحيد دلوقتي إن الزبون يختار بنفسه من اللي فاضيين في الميعاد. */
   host.innerHTML = '<p class="flabel">اختار الصنايعي</p>' +
     '<p class="fhint" id="reqHint">دول الصنايعية الفاضيين في الميعاد اللي اخترته. اختار واحد بنفسك وكمّل.</p>' +
-    '<div id="selfBox">' +
+      '<div id="selfBox">' +
+      '<div id="rebookBox"></div>' +
       '<div id="techList"><p class="fhint">بندوّر على اللي فاضي في الميعاد ده…</p></div>' +
     '</div>' +
     '<p class="fhint" id="techNote"></p>';
@@ -3100,7 +3167,7 @@ function loadTechs(){
           ? distanceKm(pin, { lat: t.lat, lng: t.lng }) : 0;
         if(typeof state.lat === 'number' && dist > (t.radiusKm || 20)){ why.far++; return; }
         if(busy[doc.id]){ why.busy++; return; }
-        rows.push({ id: doc.id, t: t, dist: dist });
+        rows.push({ id: doc.id, t: t, dist: dist, jobs: (typeof ph.freeUsed === 'number' ? ph.freeUsed : 0) });
       });
       rows.sort(function(a, b){
         var ra = a.t.ratingCount ? a.t.ratingSum / a.t.ratingCount : 0;
@@ -3134,6 +3201,17 @@ function loadTechs(){
       }
       list.innerHTML = rows.map(techRow).join('');
       $$('#techList .techpick').forEach(function(b){ b.addEventListener('click', function(){ pickTech(b); }); });
+      paintRebook(rows);
+      if(state.rebookUid){
+        var tb = document.querySelector('#techList .techpick[data-uid="' + state.rebookUid + '"]');
+        if(tb){
+          pickTech(tb);
+          techNote('اخترنا لك <b>' + esc(state.tech.name) + '</b> — اللي اشتغل معاك قبل كده. تقدر تغيّره من اللستة.');
+        } else {
+          techNote('الفني اللي اشتغل معاك قبل كده مش فاضي في الميعاد ده. اختار واحد من اللستة، أو جرّب ميعاد تاني.');
+        }
+        state.rebookUid = '';
+      }
     });
   }).catch(function(){
     var list = $('#techList');
@@ -3152,20 +3230,68 @@ function techTradesText(t){
 
 function techRow(r){
   var t = r.t;
-  var rate = rateTxt(t);
+  var cnt = (typeof t.ratingCount === 'number') ? t.ratingCount : 0;
+  var sum = (typeof t.ratingSum === 'number') ? t.ratingSum : 0;
+  var jobs = (typeof r.jobs === 'number') ? r.jobs : 0;
   var phone = normPhone(t.phone || '');
   var lbl = techTradesText(t);
   /* المسافة تقريبية بالخمسة كيلومترات — مش رقم دقيق يتقاس منه مكان بيته */
   var dist = r.dist ? (r.dist < 5 ? 'قريب منك' : ('على بعد حوالي ' + ar(Math.round(r.dist / 5) * 5) + ' كم')) : '';
-  /* منطقة الفني بس — مكانه التقريبي، من غير دبوس ولا عنوان */
-  var area = t.zone ? ('من ' + t.zone) : '';
+  var meta = [];
+  if(jobs > 0){ meta.push('خلص ' + ar(jobs) + ' شغلانة'); }
+  if(lbl){ meta.push(lbl); }
+  if(dist){ meta.push(dist); }
+  /* التقييم رقم واحد واضح على الشمال، وعدد الشغلانات اللي خلصت في السطر اللي تحته */
+  var rateHtml = cnt
+    ? '<span class="tp-rate"><b>' + ar((Math.round((sum / cnt) * 10) / 10).toFixed(1)) + '</b><i aria-hidden="true">★</i></span>' +
+      '<span class="tp-count">' + ar(cnt) + ' تقييم</span>'
+    : '<span class="tp-count">لسه مفيش تقييمات</span>';
   return '<button type="button" class="techpick" data-uid="' + esc(r.id) + '" data-name="' + esc(t.name || '') + '" data-phone="' + esc(phone) + '" data-photo="' + esc(t.photo || '') + '" data-topic="' + esc(t.notifyTopic || '') + '">' +
       '<span class="tp-wrap">' + (t.photo ? '<img class="tp-face" src="' + esc(t.photo) + '" alt="" loading="lazy">' : '') +
-      '<span class="tp-main"><b>' + esc(t.name || 'صنايعي') + '</b>' +
-      '<span class="tp-meta">' + esc(lbl) + (area ? ' · ' + esc(area) : '') + (dist ? ' · ' + dist : '') + '</span></span></span>' +
-      '<span class="tp-side"><span class="tp-rate">' + rate + '</span>' +
-      '<span class="tp-phone-hint">رقمه ظاهر في «طلباتي»</span>' + '</span>' +
+      '<span class="tp-main"><b>' + esc(t.name || 'صنايعي') + '<span class="tp-ok">موثق</span></b>' +
+      '<span class="tp-meta">' + esc(meta.join(' · ')) + '</span></span></span>' +
+      '<span class="tp-side">' + rateHtml + '</span>' +
     '</button>';
+}
+
+/* «احجز نفس الفني تاني»: آخر فني اشتغل مع الزبون ده، لو فاضي في الميعاد اللي اختاره */
+function paintRebook(rows){
+  var box = document.getElementById('rebookBox');
+  if(!box) return;
+  box.innerHTML = '';
+  if(!fb.user || !rows || !rows.length) return;
+  fb.db.collection('jobs').where('customerUid', '==', fb.user.uid).limit(20).get().then(function(sn){
+    var last = null;
+    sn.forEach(function(d){
+      var j = d.data();
+      if(!j || !j.technicianUid || j.status === 'cancelled'){ return; }
+      var at = (j.createdAt && j.createdAt.seconds) ? j.createdAt.seconds : 0;
+      if(!last || at > last.at){ last = { uid: j.technicianUid, name: j.technicianName || 'صنايعي', at: at }; }
+    });
+    if(!last){ return; }
+    var here = null;
+    for(var i = 0; i < rows.length; i++){ if(rows[i].id === last.uid){ here = rows[i]; break; } }
+    /* مش فاضي في الميعاد ده — منعرضش كارت بيدوس على حاجة مش موجودة */
+    if(!here){ return; }
+    var t = here.t;
+    var cnt = (typeof t.ratingCount === 'number') ? t.ratingCount : 0;
+    var sum = (typeof t.ratingSum === 'number') ? t.ratingSum : 0;
+    var jobs = (typeof here.jobs === 'number') ? here.jobs : 0;
+    var bits = [];
+    if(cnt){ bits.push('★ ' + ar((Math.round((sum / cnt) * 10) / 10).toFixed(1))); }
+    if(jobs){ bits.push('خلص ' + ar(jobs) + ' شغلانة'); }
+    box.innerHTML = '<div class="rebook">' +
+      '<span class="rebook-tag">اشتغل معاك قبل كده</span>' +
+      '<div class="rebook-row">' + (t.photo ? '<img class="tp-face" src="' + esc(t.photo) + '" alt="" loading="lazy">' : '') +
+      '<span class="rebook-main"><b>' + esc(t.name || last.name) + '</b><span class="rebook-meta">' + esc(bits.join(' · ')) + '</span></span></div>' +
+      '<button type="button" class="btn btn-gold rebook-btn" id="rebookGo">احجز نفس الفني تاني</button>' +
+    '</div>';
+    var b = document.getElementById('rebookGo');
+    if(b){ b.addEventListener('click', function(){
+      var target = document.querySelector('#techList .techpick[data-uid="' + last.uid + '"]');
+      if(target){ pickTech(target); try{ target.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(e){} }
+    }); }
+  }).catch(function(){});
 }
 
 /* ======================= التنبيهات (ntfy) =======================
@@ -3279,7 +3405,7 @@ function submitBooking(){
   var blockedNow = blockReasonText();
   if(blockedNow){ err(flowErr, blockedNow); return; }
   var bad = 0, badMsg = '';
-  for(var n = 1; n <= 4; n++){ var mm = validateStep(n); if(mm){ bad = n; badMsg = mm; break; } }
+  for(var n = 1; n <= 2; n++){ var mm = validateStep(n); if(mm){ bad = n; badMsg = mm; break; } }
   if(bad){ setStep(bad); err(flowErr, badMsg); return; }
   var all = state.photos.concat(state.videos);
   if(all.some(function(x){ return x.status === 'uploading' || x.status === 'prep'; })){
@@ -3292,7 +3418,7 @@ function submitBooking(){
   /* من غير صنايعي مختار الطلب مش بيتكتب — والقواعد بترفضه كمان.
      من غير السطر ده الزرار بيفضل «بنبعت…» ومقفول للأبد بعد أول دوسة. */
   if(!state.tech){
-    setStep(5);
+    setStep(3);
     if(state.requestId && fb.db){
       /* الرقم المحفوظ مش دليل إن الطلب موجود — بنتأكد منه قبل ما نقول لأي حد إنه اتبعت */
       err(flowErr, 'بنتأكد من طلبك…');
@@ -4744,6 +4870,20 @@ $$('input, textarea, select').forEach(function(el){
   });
 });
 
+/* الشريط بيفضل في مكانه على الديسكتوب، وبيطفو تحت على الموبايل وقت الحجز بس */
+(function floatNav(){
+  var bar = document.getElementById('flowNavWrap'), wrap = document.getElementById('flowWrap');
+  if(!bar || !wrap || !('IntersectionObserver' in window)){ return; }
+  if(!window.matchMedia || !matchMedia('(max-width:600px)').matches){ return; }
+  bar.classList.add('is-float');
+  try{
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ bar.classList.toggle('is-on', !!e.isIntersecting); });
+    }, { rootMargin: '-60px 0px -60px 0px', threshold: 0 });
+    io.observe(wrap);
+  }catch(e){}
+})();
+
 (function boot(){
   buildTimes();
   var d = readDraft();
@@ -4751,7 +4891,7 @@ $$('input, textarea, select').forEach(function(el){
   if(d){
     try{ restored = applyDraft(d); }catch(e){ restored = false; }
   }
-  var restoreTo = restored ? Math.min(5, Math.max(1, +d.step || 1)) : 1;
+  var restoreTo = restored ? Math.min(3, Math.max(1, +d.step || 1)) : 1;
   setStep(restoreTo);
   /* بنبني سلسلة الهيستوري كاملة (١ ← ٢ ← … ← الخطوة المسترجعة)،
      عشان زرار رجوع المتصفح كمان ينزل خطوة خطوة بدل ما يقفز للأول */
