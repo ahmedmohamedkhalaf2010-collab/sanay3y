@@ -1230,7 +1230,7 @@ function syncOpenJobs(){
       ls.forEach(function(d){ var x = d.data() || {}; if(x.gift === 'tech'){ used++; } });
       var free = Math.max(0, granted - used);
       return fb.db.collection('techs').doc(S.user.uid).set(
-        { openJobs: open, giftDone: settled % every, giftFree: free, giftGranted: granted, updatedAt: firebase.firestore.FieldValue.serverTimestamp() },
+        { openJobs: open, giftDone: settled % every, giftFree: free , updatedAt: firebase.firestore.FieldValue.serverTimestamp() },
         { merge: true });
     }).catch(function(){});
   }).catch(function(){});
