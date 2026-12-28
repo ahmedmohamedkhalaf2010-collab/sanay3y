@@ -2603,15 +2603,20 @@ function bindJobActions(scope){
       var job = null;
       for(var i = 0; i < (S.custRows || []).length; i++){ if(S.custRows[i].id === id){ job = S.custRows[i]; } }
       var fin = job && job.d.finalAmount ? job.d.finalAmount : 0;
-      var v = await askAmount('انت دفعت كام؟', 'الفني سجل ' + ar(fin) + ' جنيه. لو المبلغ مختلف، اكتب اللي دفعته فعلاً والطلب هيفضل مفتوح لحد ما يتظبط.', fin);
+      /* هدية الزبون: اللي بيتدفع = السعر النهائي ناقص الخصم، والفني مش عليه عمولة */
+      var giftDisc = job && Number(job.d.giftDiscount) ? Number(job.d.giftDiscount) : 0;
+      var due = Math.max(0, fin - giftDisc);
+      var v = await askAmount('انت دفعت كام؟',
+        (giftDisc > 0 ? ('عليك هدية: خصم ' + ar(giftDisc) + ' جنيه من ' + ar(fin) + '، فاللي بتدفعه ' + ar(due) + ' جنيه. ') : ('الفني سجل ' + ar(fin) + ' جنيه. '))
+        + 'لو المبلغ مختلف، اكتب اللي دفعته فعلاً والطلب هيفضل مفتوح لحد ما يتظبط.', due);
       if(v === null) return;
-      var agreedNow = job ? ((Number(job.d.price) || 0) + (Number(job.d.extrasApproved) || 0)) : fin;
+      var agreedNow = job ? ((Number(job.d.price) || 0) + (Number(job.d.extrasApproved) || 0)) : due;
       if(v > agreedNow + priceTolerance(agreedNow)){ showPriceStrip(id, v, agreedNow); }
       busy(b, true, 'بنحفظ…');
-      confirmPaid(id, v, fin).then(function(){
+      confirmPaid(id, v, due).then(function(){
         /* لو المبلغ مش مطابق، الطلب بيفضل مفتوح — والتوست لوحده بيطير في ٣ ثواني،
            فالزبون بيلاقي الطلب مفتوح ومش فاهم ليه. بنسيب السبب مكتوب في كارت الطلب. */
-        toast(v === fin ? 'تم التأكيد — الطلب اتقفل' : 'المبلغ مش زي اللي الفني سجله — الطلب فاضل مفتوح، والسبب مكتوب في الطلب');
+        toast(v === due ? 'تم التأكيد — الطلب اتقفل' : 'المبلغ مش زي اللي الفني سجله — الطلب فاضل مفتوح، والسبب مكتوب في الطلب');
         loadCustJobs();
       }).catch(function(){ busy(b, false); toast('ما كملش.'); });
     });
@@ -3994,7 +3999,6 @@ function acceptFinalPrice(id){
       if(r.disc > 0){
         patch.giftCreditUsed = true;
         patch.giftDiscount = r.disc;
-        patch.finalAmount = Math.max(0, price - r.disc);
         chain = fb.db.collection('users').doc(uid).set(
           { giftCredit: r.credits - 1, giftUsedAt: ts, updatedAt: ts }, { merge: true });
       }
@@ -4016,9 +4020,10 @@ function closeJob(id){
   return jobRef(id).get().then(function(snap){
     var d = (snap && snap.exists) ? snap.data() : {};
     var agreed = Number(d.price) || 0;
-    var disc = Number(d.giftDiscount) || 0;
+    /* finalAmount لازم يساوي السعر المتفق عليه (قاعدة فايرستور بتتحقق من ده).
+       خصم الهدية بيتسجل في giftDiscount، واللي بيتدفع = finalAmount - giftDiscount. */
     return jobRef(id).update({
-      status:'done', finalAmount: Math.max(0, agreed - disc), doneAt: ts, closedAt: ts,
+      status:'done', finalAmount: agreed, doneAt: ts, closedAt: ts,
       settled: false, updatedAt: ts
     }).then(function(){
       /* عدّاد هدية الفني بيتحرك على القفل بس — مش على الإلغاء */
