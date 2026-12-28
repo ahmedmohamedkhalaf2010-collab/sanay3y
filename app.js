@@ -766,6 +766,7 @@ function saveTech(){
     })
     .catch(function(e){
       busy(btn, false);
+      if(e && e.message === 'cooldown'){ errBox(box, cooldownMsg(e.until)); return; }
       errBox(box, 'الحفظ ما كملش' + (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني.');
     });
 }
@@ -790,11 +791,6 @@ function saveCust(){
   var uid = S.user.uid;
   var btn = $('#cSave');
   busy(btn, true, 'بنحفظ…');
-  /* نفس فحص الكولداون على مسار الزبون */
-  fb.db.collection('phones').doc(phoneKeyOf(phone)).get().then(function(sn){
-    var until = sn.exists ? cooldownLeft(sn.data()) : 0;
-    if(until){ busy(btn, false); errBox(box, cooldownMsg(until)); throw new Error('cooldown'); }
-  }).catch(function(e){ if(e && e.message === 'cooldown'){ throw e; } });
   var doc = {
     role: 'customer',
     name: name.slice(0, 60),
@@ -808,7 +804,14 @@ function saveCust(){
   }
   if(!S.profile || !S.profile.createdAt){ doc.createdAt = firebase.firestore.FieldValue.serverTimestamp(); }
 
-  fb.db.collection('users').doc(uid).set(doc, { merge:true })
+  /* نفس فحص الكولداون على مسار الزبون — والفحص لازم يوقف الحفظ فعلاً،
+     عشان كده هو أول خطوة في السلسلة مش وعد جنبها. */
+  fb.db.collection('phones').doc(phoneKeyOf(phone)).get()
+    .then(function(sn){
+      var until = sn.exists ? cooldownLeft(sn.data()) : 0;
+      if(until){ throw Object.assign(new Error('cooldown'), { until: until }); }
+      return fb.db.collection('users').doc(uid).set(doc, { merge:true });
+    })
     .then(function(){
       return fb.db.collection('users').doc(uid).collection('private').doc('contact').set({
         phone: phone,
@@ -828,6 +831,7 @@ function saveCust(){
     })
     .catch(function(e){
       busy(btn, false);
+      if(e && e.message === 'cooldown'){ errBox(box, cooldownMsg(e.until)); return; }
       errBox(box, 'الحفظ ما كملش' + (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني.');
       if(window.console && console.error){ console.error('saveCust failed', e && (e.code || e.message || e)); }
       if(box && box.scrollIntoView){ box.scrollIntoView({ block: 'center' }); }
