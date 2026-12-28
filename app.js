@@ -3102,6 +3102,8 @@ function ownerCloseJob(id, btn){
     /* الطلب اللي المالك بيقفله لسه شغل الفني — العمولة بتتحسب بنفس المعادلة */
     return applyCommission(id, jobData, S.user.uid);
   }).then(function(){
+    return bumpTechGift(jobData && jobData.technicianUid);
+  }).then(function(){
     busy(btn, false);
     toast('اتقفلت — التسوية اتسجلت باسمك.');
     loadOwnerUnconfirmed(); loadOwnerAdvanceMismatch();
@@ -4041,9 +4043,6 @@ function closeJob(id){
     return jobRef(id).update({
       status:'done', finalAmount: agreed, doneAt: ts, closedAt: ts,
       settled: false, updatedAt: ts
-    }).then(function(){
-      /* عدّاد هدية الفني بيتحرك على القفل بس — مش على الإلغاء */
-      return bumpTechGift(d.technicianUid);
     });
   });
 }
@@ -4108,10 +4107,13 @@ function confirmPaid(id, amount, finalAmount){
     /* أول ما المبلغين يتطابقوا، العمولة بتتحسب وتتسجل على الطلب نفسه،
        والميعاد بيتفتح تاني عشان الفني يقدر ياخد شغل في نفس الفترة */
     if(!settled){ return; }
-    return releaseSlotLock(custRow(id))
+    var row = custRow(id);
+    return releaseSlotLock(row)
       .then(function(){ return recordCommission(id); })
-      /* عدّاد هدية الزبون بيتحرك على الطلب المسدَّد بس */
-      .then(function(){ return bumpCustGift(S.user.uid); });
+      /* العدّادين بيتحركوا بعد ما الطلب يتسدد — فالهدية بتتفتح للطلب اللي بعده،
+         مش للطلب اللي كسبها */
+      .then(function(){ return bumpCustGift(S.user.uid); })
+      .then(function(){ return bumpTechGift(row && row.technicianUid); });
   });
 }
 
