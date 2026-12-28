@@ -143,12 +143,31 @@ function phoneKeyOf(phone){
   return d.replace(/^0+/, '');
 }
 /* بنسجل الرقم في phones قبل ما نربطه بالحساب — لو الرقم مستعمل بحساب تاني بنرفض */
+/* كولداون الحذف: الرقم اللي حسابه اتقفل مش بيعمل حساب جديد قبل ما المدة تخلص.
+   المدة بتتكتب على مستند الرقم وقت الحذف: ٧ أيام للزبون و١٤ يوم للفني. */
+function cooldownLeft(data){
+  var d = data || {};
+  var u = d.deletedUntil;
+  var t = u && u.seconds ? u.seconds * 1000 : (typeof u === 'number' ? u : 0);
+  return t > Date.now() ? t : 0;
+}
+function cooldownMsg(until){
+  var d = new Date(until);
+  var days = Math.max(1, Math.ceil((until - Date.now()) / 86400000));
+  return 'الرقم ده حسابه اتقفل. تقدر تعمل حساب تاني بعد ' + ar(days) + ' يوم (' +
+    AR_DAY[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + AR_MONTH[d.getMonth()] + ' ' + ar(d.getFullYear()) + ').';
+}
+var AR_DAY = ['الأحد','الاتنين','الثلاث','الأربع','الخميس','الجمعة','السبت'];
+var AR_MONTH = AR_MONTH || ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
 function claimPhone(phone){
   var key = phoneKeyOf(phone);
   if(!key) return Promise.reject(new Error('nophone'));
   var ref = fb.db.collection('phones').doc(key);
   return ref.get().then(function(snap){
     if(snap.exists){
+      var until = cooldownLeft(snap.data());
+      if(until){ var e = new Error('cooldown'); e.until = until; throw e; }
       if(snap.data().uid === S.user.uid){ return ref; }
       throw new Error('phone_taken');
     }
@@ -654,6 +673,11 @@ function saveTech(){
   var btn = $('#tSave');
   busy(btn, true, 'بنحفظ…');
   var claim = claimPhone(phone).catch(function(e){
+    if((e && e.message) === 'cooldown'){
+      errBox(box, cooldownMsg(e.until));
+      busy(btn, false);
+      throw e;
+    }
     if((e && e.message) === 'phone_taken'){
       errBox(box, 'الرقم ده معمول عليه حساب تاني. حساب واحد لكل رقم موبايل.');
       busy(btn, false);
@@ -766,6 +790,11 @@ function saveCust(){
   var uid = S.user.uid;
   var btn = $('#cSave');
   busy(btn, true, 'بنحفظ…');
+  /* نفس فحص الكولداون على مسار الزبون */
+  fb.db.collection('phones').doc(phoneKeyOf(phone)).get().then(function(sn){
+    var until = sn.exists ? cooldownLeft(sn.data()) : 0;
+    if(until){ busy(btn, false); errBox(box, cooldownMsg(until)); throw new Error('cooldown'); }
+  }).catch(function(e){ if(e && e.message === 'cooldown'){ throw e; } });
   var doc = {
     role: 'customer',
     name: name.slice(0, 60),
