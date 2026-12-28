@@ -952,6 +952,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 .rebook-main b{display:block;font-size:.94rem;font-weight:800}
 .rebook-meta{display:block;color:#cfc7b8;font-size:.74rem;margin-top:2px}
 .rebook-btn{width:100%;min-height:46px;font-size:.9rem;margin-top:12px}
+.rebook .techpick{width:100%;margin:10px 0 0}
 
 /* تباعد متساوي جوه الخطوات */
 .fstep .fset:last-of-type{margin-bottom:0}
@@ -982,7 +983,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v151';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v152';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -3276,20 +3277,20 @@ function paintRebook(rows){
     var cnt = (typeof t.ratingCount === 'number') ? t.ratingCount : 0;
     var sum = (typeof t.ratingSum === 'number') ? t.ratingSum : 0;
     var jobs = (typeof here.jobs === 'number') ? here.jobs : 0;
-    var bits = [];
-    if(cnt){ bits.push('★ ' + ar((Math.round((sum / cnt) * 10) / 10).toFixed(1))); }
-    if(jobs){ bits.push('خلص ' + ar(jobs) + ' شغلانة'); }
+    /* نفس كارت الفني اللي تحت بالظبط — نفس المكوّن، مش تصميم تاني لنفس الشخص */
     box.innerHTML = '<div class="rebook">' +
       '<span class="rebook-tag">اشتغل معاك قبل كده</span>' +
-      '<div class="rebook-row">' + (t.photo ? '<img class="tp-face" src="' + esc(t.photo) + '" alt="" loading="lazy">' : '') +
-      '<span class="rebook-main"><b>' + esc(t.name || last.name) + '</b><span class="rebook-meta">' + esc(bits.join(' · ')) + '</span></span></div>' +
+      techRow(here) +
       '<button type="button" class="btn btn-gold rebook-btn" id="rebookGo">احجز نفس الفني تاني</button>' +
     '</div>';
-    var b = document.getElementById('rebookGo');
-    if(b){ b.addEventListener('click', function(){
+    var go = function(){
       var target = document.querySelector('#techList .techpick[data-uid="' + last.uid + '"]');
       if(target){ pickTech(target); try{ target.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(e){} }
-    }); }
+    };
+    var b = document.getElementById('rebookGo');
+    if(b){ b.addEventListener('click', go); }
+    var card = box.querySelector('.techpick');
+    if(card){ card.addEventListener('click', go); }
   }).catch(function(){});
 }
 
