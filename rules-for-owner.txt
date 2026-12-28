@@ -218,7 +218,8 @@ service cloud.firestore {
         && (!('radiusKm' in request.resource.data) || (request.resource.data.radiusKm is number
              && request.resource.data.radiusKm >= 1 && request.resource.data.radiusKm <= 60)));
 
-      allow delete: if isAdmin();
+      /* صاحب الحساب بيقفل حسابه: بيمسح ملفه الشخصي هو، والمالك بيمسح أي حد */
+      allow delete: if isAdmin() || (signedIn() && me() == uid);
 
       /* بيانات التواصل (الموبايل والعنوان) — صاحبها والمالك بس.
          كمان مكان مخصص لتوكنات الإشعارات في المرحلة الجاية. */
@@ -638,6 +639,9 @@ service cloud.firestore {
          عشان الفني يظهر (أو يختفي) في قايمة الزبون. */
       allow write: if isAdmin();
 
+      /* الفني بيقفل حسابه: بيمسح ملفه العام هو (الليدجر والرصيد مش هنا) */
+      allow delete: if isAdmin() || (signedIn() && me() == uid);
+
       /* الفني بيكتب بياناته هو بس، وبالحقول دي بس */
       allow write: if signedIn() && me() == uid
         && myData().role == 'technician'
@@ -755,7 +759,18 @@ service cloud.firestore {
             /* الغرامة بقت من تطبيق الفني، مش من هنا */
             && (!('fineFor' in request.resource.data)
                 || ('fineFor' in resource.data
-                    && request.resource.data.fineFor == resource.data.fineFor)));
+                    && request.resource.data.fineFor == resource.data.fineFor)))
+        /* صاحب الحساب بيقفل حسابه بنفسه: بيحط تاريخ رجوع مرة واحدة بس،
+           مش بيقدر يمسحه ولا يقصّره ولا يلمس أي حقل تاني — الرصيد والعمولات
+           والغرامات بتفضل على المستند زي ما هي. */
+        || (signedIn() && resource.data.uid == me()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['deletedUntil','deletedAt','deletedRole'])
+            && !('deletedUntil' in resource.data)
+            && request.resource.data.deletedUntil is timestamp
+            && request.resource.data.deletedUntil >= request.time + duration.value(7, 'd')
+            && request.resource.data.deletedUntil <= request.time + duration.value(60, 'd')
+            && request.resource.data.deletedRole in ['customer','technician']);
       allow delete: if isAdmin();
     }
 

@@ -1270,6 +1270,7 @@ function syncOpenJobs(){
 }
 
 function renderTechShell(){
+  paintDeleteAccount('technician');
   var p = S.profile;
   syncOpenJobs();
   var pending = techStatus() === 'pending' && !S.instant;
@@ -3490,6 +3491,74 @@ function paintCustFeeNote(){
   }
   if(msgC){ feeBoxC.textContent = msgC; show(feeBoxC, true); } else { show(feeBoxC, false); }
 }
+
+/* ======================= حذف الحساب (كولداون) =======================
+   الزبون أو الفني بيقفل حسابه بنفسه. اللي بيتشال هو الملف الشخصي بس:
+   مستند الرقم بيفضل (وعليه تاريخ الرجوع والرصيد والعمولات)، والليدجر والطلبات
+   مش بيتلمسوا — عشان الفني اللي عليه فلوس ميقدرش يمسحها بحذف حسابه. */
+var DEL_DAYS = { customer: 7, technician: 14 };
+
+function paintDeleteAccount(role){
+  var host = document.getElementById(role === 'technician' ? 'paneProfile' : 'paneCustProfile');
+  if(!host){ return; }
+  var old = host.querySelector('.del-acc'); if(old){ old.remove(); }
+  var days = DEL_DAYS[role] || 7;
+  var box = document.createElement('div');
+  box.className = 'del-acc';
+  box.style.cssText = 'margin-top:22px;padding-top:16px;border-top:1px solid var(--line)';
+  box.innerHTML =
+    '<p class="fhint" style="margin:0 0 10px;line-height:1.9">' +
+      (role === 'technician'
+        ? 'لو قفلت حسابك: بياناتك وشغلك الجاي بيتشالوا من صنايعي، ومش هتقدر تسجل بنفس الرقم قبل ١٤ يوم. اللي عليك من عمولات أو غرامات بيفضل زي ما هو — الحذف مش بيمسحه.'
+        : 'لو قفلت حسابك: بياناتك بتتشال من صنايعي، ومش هتقدر تعمل حساب بنفس الرقم قبل ٧ أيام. طلباتك القديمة وتقييماتك بتفضل في سجل الفني.') +
+    '</p>' +
+    '<button class="btn btn-ghost btn-sm" type="button" id="delAccBtn">احذف حسابي</button>';
+  host.appendChild(box);
+  var b = box.querySelector('#delAccBtn');
+  if(b){ b.addEventListener('click', function(){ askDeleteAccount(role); }); }
+}
+
+function askDeleteAccount(role){
+  var days = DEL_DAYS[role] || 7;
+  var until = Date.now() + days * 86400000;
+  var d = new Date(until);
+  var when = AR_DAY[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + AR_MONTH[d.getMonth()] + ' ' + ar(d.getFullYear());
+  var msg = 'هيتشال حسابك وبياناتك من صنايعي حالاً، وهتخرج من التطبيق.\n\nمش هتقدر تعمل حساب بنفس الرقم قبل ' + when + ' (' + ar(days) + ' يوم).';
+  if(role === 'technician'){ msg += '\n\nاللي عليك من عمولات أو غرامات بيفضل مستحق ومش بيتشال بحذف الحساب.'; }
+  if(!window.confirm(msg)){ return; }
+
+  var phone = (S.contact && S.contact.phone) || '';
+  var key = phoneKeyOf(phone) || (S.profile && S.profile.phoneKey) || '';
+  var btn = document.getElementById('delAccBtn');
+  if(!key){ toast('محتاج رقم موبايل على حسابك الأول — سجّله في بياناتك.'); return; }
+  if(btn){ btn.disabled = true; btn.textContent = 'بنقفل الحساب…'; }
+
+  var F = firebase.firestore.FieldValue;
+  var stamp = firebase.firestore.Timestamp.fromMillis(until);
+  var phoneRef = fb.db.collection('phones').doc(key);
+  phoneRef.get().then(function(sn){
+    if(sn.exists){
+      return phoneRef.update({ deletedUntil: stamp, deletedAt: F.serverTimestamp(), deletedRole: role });
+    }
+    return phoneRef.set({ key: key, uid: S.user.uid, freeUsed: 0,
+      deletedUntil: stamp, deletedAt: F.serverTimestamp(), deletedRole: role });
+  }).then(function(){
+    return fb.db.collection('users').doc(S.user.uid).delete().catch(function(){});
+  }).then(function(){
+    if(role !== 'technician'){ return; }
+    return fb.db.collection('techs').doc(S.user.uid).delete().catch(function(){});
+  }).then(function(){
+    return fb.auth.signOut();
+  }).then(function(){
+    try{ localStorage.removeItem('sanay3yDraft'); }catch(e){}
+    alert('اتقفل حسابك. تقدر ترجع تعمل حساب تاني بعد ' + when + '.');
+    location.reload();
+  }).catch(function(e){
+    if(btn){ btn.disabled = false; btn.textContent = 'احذف حسابي'; }
+    toast('الحذف ما كملش' + (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني أو كلّمنا.');
+  });
+}
+
 function renderCustShell(){
   var cn = String((S.profile && S.profile.name) || '').trim();
   $('#custHi').textContent = (cn && cn !== 'زبون') ? ('أهلاً ' + cn) : 'أهلاً بيك';
@@ -3504,6 +3573,7 @@ function renderCustShell(){
     if(snap.exists){ var tb = $('#tabOwner'); if(tb){ tb.hidden = false; } }
   }).catch(function(){});
   custTabs();
+  paintDeleteAccount('customer');
 }
 
 function fillCustForm(){
