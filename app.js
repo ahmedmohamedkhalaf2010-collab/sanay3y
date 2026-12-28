@@ -1209,8 +1209,24 @@ function hiName(p){
   return (n === 'صنايعي' || n === 'زبون') ? '' : n;
 }
 
+
+/* عدّاد الشغل المفتوح: بوابة «٥ شغل مفتوح في نفس الوقت» بتتقرا من القواعد،
+   فلازم الرقم يبقى صح. الفني بيعدّ شغله المفتوح بنفسه كل مرة يفتح التطبيق،
+   فالرقم بيتصلّح لوحده لو حصل إلغاء من الزبون أو أي حاجة سايبة الرقم غلط. */
+function syncOpenJobs(){
+  if(!S.user || !fb.db){ return; }
+  var OPEN = ['pending','accepted','inspected','final','agreed','parts','working','quoted','approved','in_progress'];
+  fb.db.collection('jobs').where('technicianUid','==',S.user.uid).limit(100).get().then(function(sn){
+    var n = 0;
+    sn.forEach(function(d){ if(OPEN.indexOf((d.data()||{}).status) >= 0){ n++; } });
+    return fb.db.collection('techs').doc(S.user.uid).set(
+      { openJobs: n, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+  }).catch(function(){});
+}
+
 function renderTechShell(){
   var p = S.profile;
+  syncOpenJobs();
   var pending = techStatus() === 'pending' && !S.instant;
   show($('#techPending'), pending);
   /* البانر بيقول «اللي محتاجينه منك» — ولما مفيش حاجة ناقصة لازم يتغيّر،

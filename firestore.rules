@@ -628,7 +628,7 @@ service cloud.firestore {
         && myData().role == 'technician'
         && request.resource.data.keys().hasOnly(['name','trades','appliances','lat','lng','radiusKm','zone','avail',
              'phone','phoneKey','status','ratingSum','ratingCount','locked','updatedAt',
-             'giftDone','giftFree','giftLastAt','giftUsedAt',
+             'giftDone','giftFree','giftLastAt','giftUsedAt','openJobs',
              'photo','idPhoto','idPhotoPath','faceVerified',
              /* الحقول دي بتتكتب من مسارات تانية (المنطقة، أقفال المواعيد، التقييم)
                 وبتفضل موجودة على المستند — من غيرها كل حفظ للفني بيترفض. */
