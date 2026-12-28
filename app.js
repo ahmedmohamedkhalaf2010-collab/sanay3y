@@ -5186,7 +5186,7 @@ function loadOwnerComplaints(){
       return '<article class="job"><header><b>' + esc(x.name || 'زبون') + '</b>' +
         '<span class="badge open">' + esc(x.status || 'new') + '</span></header>' +
         '<p class="msg-text">' + esc(x.what || '') + '</p>' +
-        (x.order ? '<p class="note" style="font-size:.8rem">طلب ' + esc(String(x.order).slice(-8)) + '</p>' : '') +
+        (x.order ? '<p class="note" style="font-size:.8rem">طلب ' + esc(String(x.order).slice(0, 16)) + '</p>' : '') +
         (x.phone ? '<p class="note" style="font-size:.8rem"><bdi dir="ltr">' + esc(x.phone) + '</bdi></p>' : '') +
         (at ? '<p class="note" style="font-size:.75rem;opacity:.7">' + ar(at.getDate()) + '/' + ar(at.getMonth() + 1) + '</p>' : '') +
         (shots.length ? '<div class="photos">' + shots.map(function(u){ return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt=""></a>'; }).join('') + '</div>' : '') +
