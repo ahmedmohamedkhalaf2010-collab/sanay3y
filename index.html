@@ -921,7 +921,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v127';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v132';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -1335,7 +1335,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
             <svg width="19" height="19" aria-hidden="true"><use href="#i-star"/></svg>
             <div>
               <h3>تقييم من الزباين اللي قبلك</h3>
-              <p>النجوم اللي جنب الاسم جاية من شغل خلص وقفله الزبون. لو الفني لسه مفيش له تقييم، مكتوب جنبه «جديد» بدل ما نخترع رقم.</p>
+              <p>النجوم اللي جنب الاسم جاية من شغل خلص وقفله الزبون. لو الفني لسه مفيش له تقييم، مكتوب جنبه «لسه مفيش تقييمات» بدل ما نخترع رقم أو نعرض صفر نجوم.</p>
             </div>
           </li>
           <li>
@@ -1823,6 +1823,15 @@ function starsHTML(value, size){
   for(var i = 0; i < 5; i++){ out += starSVG(Math.max(0, Math.min(1, value - i)), size); }
   return out;
 }
+/* متوسط التقييم بيتكتب رقم واحد واضح مع عدد التقييمات — مش نجمة واحدة ولا آخر تقييم */
+function rateTxt(t){
+  var c = (t && typeof t.ratingCount === 'number') ? t.ratingCount : 0;
+  var s = (t && typeof t.ratingSum === 'number') ? t.ratingSum : 0;
+  if(!c){ return 'لسه مفيش تقييمات'; }
+  var avg = Math.round((s / c) * 10) / 10;
+  return ar(avg.toFixed(1)) + ' من ٥ (' + ar(c) + ' تقييم)';
+}
+
 function paintStars(scope){
   $$('[data-stars]', scope || document).forEach(function(el){
     if(el.getAttribute('data-painted') === '1') return;
@@ -2944,7 +2953,7 @@ function renderOffers(rows, started){
           '<div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="reqCancel">ألغِ الطلب</button></div>' +
           rows.map(function(o, i){
             var t = (tsnaps[i] && tsnaps[i].exists) ? tsnaps[i].data() : {};
-            var rate = t.ratingCount ? ('★ ' + ar((t.ratingSum / t.ratingCount).toFixed(1)) + ' · ' + ar(t.ratingCount) + ' تقييم') : 'جديد';
+            var rate = rateTxt(t);
             var band = '';
             if(typeof t.lat === 'number' && typeof t.lng === 'number'){
               var d = distanceKm(pin, { lat:t.lat, lng:t.lng });
@@ -3139,9 +3148,7 @@ function techTradesText(t){
 
 function techRow(r){
   var t = r.t;
-  var rate = t.ratingCount
-    ? ('★ ' + ar((t.ratingSum / t.ratingCount).toFixed(1)) + ' · ' + ar(t.ratingCount) + ' تقييم')
-    : 'جديد';
+  var rate = rateTxt(t);
   var phone = normPhone(t.phone || '');
   var lbl = techTradesText(t);
   /* المسافة تقريبية بالخمسة كيلومترات — مش رقم دقيق يتقاس منه مكان بيته */

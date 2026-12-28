@@ -1313,6 +1313,15 @@ function bindPhotoInputs(){
   }
 }
 
+/* متوسط التقييم للزبون: رقم واحد + عدد التقييمات، ومن غير تقييمات بنقولها صريحة */
+function rateTxt(t){
+  var c = (t && typeof t.ratingCount === 'number') ? t.ratingCount : 0;
+  var s = (t && typeof t.ratingSum === 'number') ? t.ratingSum : 0;
+  if(!c){ return 'لسه مفيش تقييمات'; }
+  var avg = Math.round((s / c) * 10) / 10;
+  return ar(avg.toFixed(1)) + ' من ٥ (' + ar(c) + ' تقييم)';
+}
+
 /* صورة الفني على كارت الطلب للزبون (بتتجاب من ملف الفني) */
 function hydrateTechFace(host, rows){
   var seen = {};
@@ -1321,10 +1330,17 @@ function hydrateTechFace(host, rows){
     if(!uid || seen[uid]) return;
     seen[uid] = 1;
     fb.db.collection('techs').doc(uid).get().then(function(snap){
-      var url = snap.exists ? (snap.data().photo || '') : '';
-      if(!url) return;
-      $$('[data-face="' + uid + '"]', host).forEach(function(sp){
-        sp.innerHTML = '<img class="techface" src="' + esc(url) + '" alt="">';
+      var td = snap.exists ? (snap.data() || {}) : {};
+      var url = td.photo || '';
+      if(url){
+        $$('[data-face="' + uid + '"]', host).forEach(function(sp){
+          sp.innerHTML = '<img class="techface" src="' + esc(url) + '" alt="">';
+        });
+      }
+      /* متوسط التقييم بيتحسب من مجموع النجوم وعدد التقييمات — بيتحدث مع كل تقييم جديد */
+      var rt = rateTxt(td);
+      $$('[data-rate-uid="' + uid + '"]', host).forEach(function(sp){
+        sp.textContent = rt;
       });
     }).catch(function(){});
   });
@@ -3331,7 +3347,8 @@ function jobCardCust(job){
   var tech = '';
   if(d.technicianUid){
     tech = '<div><dt>الفني</dt><dd><span class="techface-box" data-face="' + esc(d.technicianUid) + '"></span>' + esc(d.technicianName || 'صنايعي') +
-      (d.technicianPhone ? ' · <a href="tel:' + esc(d.technicianPhone) + '">' + esc(d.technicianPhone) + '</a>' : '') + '</dd></div>';
+      (d.technicianPhone ? ' · <a href="tel:' + esc(d.technicianPhone) + '">' + esc(d.technicianPhone) + '</a>' : '') +
+      '<span class="tech-rate" data-rate-uid="' + esc(d.technicianUid) + '"></span></dd></div>';
   }
   var hint = '';
   /* الطلب اللي رجع من فني (مردش في الدقيقتين) ليه كلامه الخاص وزر «اختار فني تاني»،

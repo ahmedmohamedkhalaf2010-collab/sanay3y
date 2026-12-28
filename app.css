@@ -290,3 +290,6 @@ input,textarea,select{min-height:46px;border-radius:var(--radius-sm);font-size:1
 .stat-v{display:block;font-size:1.2rem;margin:3px 0}
 .stat-s{display:block;font-size:.72rem;color:var(--muted);line-height:1.35}
 .msg-text{font-size:.9rem;margin:6px 0;white-space:pre-wrap;word-break:break-word}
+
+/* متوسط تقييم الفني على كارت الطلب */
+.tech-rate{display:block;font-size:12px;opacity:.75;margin-top:2px}
