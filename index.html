@@ -983,7 +983,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v164';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v165';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -2407,9 +2407,11 @@ function buildTimes(){
      الميعاد اللي الفني بيقفله بقى بالساعة: تاريخ_فترة_ساعة. */
   var HOURS = { am:[9,10,11,12], pm:[13,14,15,16,17], eve:[18,19,20,21] };
   function hourLabel(hh){
-    var ap = hh < 12 ? 'الصبح' : (hh <= 16 ? 'بعد الظهر' : 'بالليل');
+    /* كلمة «الظهر» خط هـ+ر بيتقري في حجم صغير كأنه «الظهور»، فبنستخدم اسم الفترة
+       اللي الزبون شايفه فوق: الصبح / بعد العصر / بالليل. الضهر نفسه بيتكتب «الساعة ١٢». */
     var h12 = hh % 12; if(h12 === 0){ h12 = 12; }
-    return 'الساعة ' + ar(h12) + ' ' + ap;
+    var ap = hh < 12 ? 'الصبح' : (hh === 12 ? '' : (hh <= 16 ? 'بعد العصر' : 'بالليل'));
+    return ('الساعة ' + ar(h12) + (ap ? ' ' + ap : ''));
   }
   function isoOf(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function mk(prefix, d, period, pLabel){
