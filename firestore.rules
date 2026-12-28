@@ -511,9 +511,10 @@ service cloud.firestore {
             && request.resource.data.paidAmount is number
             && request.resource.data.paidBy == me()
             && request.resource.data.finalAmount == resource.data.finalAmount
-            && ((request.resource.data.paidAmount == resource.data.finalAmount
+            /* هدية الزبون: اللي بيتدفع = السعر النهائي ناقص الخصم، والتسوية بتتم عليه */
+            && ((request.resource.data.paidAmount == resource.data.finalAmount - resource.data.get('giftDiscount', 0)
                  && request.resource.data.settled == true)
-                || (request.resource.data.paidAmount != resource.data.finalAmount
+                || (request.resource.data.paidAmount != resource.data.finalAmount - resource.data.get('giftDiscount', 0)
                     && request.resource.data.settled == false)))
         /* الزبون بيعلم إنه قيّم الشغل — مرة واحدة، وبعد التسوية بس.
            الباب ده اللي بيفتح تقييم ملف الفني، ومفيش تقييم من غيره. */
