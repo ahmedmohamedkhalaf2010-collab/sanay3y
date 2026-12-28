@@ -983,7 +983,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v163';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v164';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -2415,7 +2415,7 @@ function buildTimes(){
   function mk(prefix, d, period, pLabel){
     var lead = prefix ? (prefix + '، ') : '';
     var v = lead + dLabel(d) + '، ' + pLabel;
-    return { v: v, label: v, date: isoOf(d), period: period };
+    return { v: v, label: v, date: isoOf(d), period: period, pLabel: pLabel };
   }
   var DAYS_AHEAD = 7;
   var opts = [];
@@ -2437,7 +2437,7 @@ function buildTimes(){
   host.innerHTML = opts.map(function(o){
     var on = (o.date === state.date && o.period === state.period) ? ' checked' : '';
     return '<label class="opt-row"><input class="sr-only" type="radio" name="when" value="' + esc(o.v) + '"' +
-      ' data-date="' + esc(o.date) + '" data-period="' + esc(o.period) + '"' + on + '>' +
+      ' data-date="' + esc(o.date) + '" data-period="' + esc(o.period) + '" data-plabel="' + esc(o.pLabel) + '"' + on + '>' +
       '<span class="dot"></span><span>' + o.label + '</span></label>';
   }).join('');
 
@@ -2470,7 +2470,12 @@ function buildTimes(){
   function syncWhen(){
     var sel = document.querySelector('input[name="when"]:checked');
     state.whenBase = sel ? sel.value : '';
-    state.when = state.whenBase + (state.hour ? '، ' + hourLabel(state.hour) : '');
+    var pl = sel ? (sel.getAttribute('data-plabel') || '') : '';
+    /* لما الزبون يختار ساعة، اسم الفترة بيتشال من الأول لأن الساعة نفسها بتقولها:
+       «بكرة، الأربعاء ٣٠ ديسمبر، الساعة ١٠ الصبح» بدل «الصبح» مرتين. */
+    var base = state.whenBase;
+    if(state.hour && pl){ base = base.replace(new RegExp('،\\s*' + pl + '$'), ''); }
+    state.when = base + (state.hour ? '، ' + hourLabel(state.hour) : '');
     err(flowErr, '');
     saveDraft();
   }
