@@ -4003,7 +4003,8 @@ function confirmPaid(id, amount, finalAmount){
 function ledgerDebtOf(list, key, uid){
   var owed = 0;
   (list || []).forEach(function(e){
-    var v = e && e.data ? e.data() : (e || {});
+    /* القيود بتيجي من ledgerEntriesFor بشكل {id, d}، وأحيانًا snapshot ليه data() */
+    var v = (e && e.d) ? e.d : (e && e.data ? e.data() : (e || {}));
     var a = Number(v.amount) || 0;
     var mine = (key && v.phoneKey === key) || (uid && v.technicianUid === uid);
     if(!mine){ return; }
