@@ -2088,9 +2088,14 @@ function acceptJob(id){
   /* البوابة بتقرا الدفتر كمان مش مستند الرقم بس: لو الدفتر بيقول عليه فلوس
      عدّت الحد، ميقدرش ياخد شغل حتى لو مستند الرقم لسه ما اتزامنش. */
   var key0 = (p && p.phoneKey) || '';
-  return ledgerEntriesFor(key0, S.user.uid).then(function(entries){
-    var owed = ledgerDebtOf(entries, key0, S.user.uid);
-    if(owed >= cfgNum('debtCap', 400)){ throw new Error('debt'); }
+  return Promise.all([
+    ledgerEntriesFor(key0, S.user.uid),
+    key0 ? fb.db.collection('phones').doc(key0).get().catch(function(){ return null; }) : Promise.resolve(null)
+  ]).then(function(r){
+    var owedLedger = ledgerDebtOf(r[0], key0, S.user.uid);
+    var owedPhone = (r[1] && r[1].exists) ? (Number((r[1].data() || {}).debt) || 0) : 0;
+    /* بناخد الأعلى من الرقمين — لو أي واحد فيهم بيقول عليه فلوس عدّت الحد، ميقدرش يشتغل */
+    if(Math.max(owedLedger, owedPhone) >= cfgNum('debtCap', 400)){ throw new Error('debt'); }
     return acceptJobTx(id, ref, p, phone);
   });
 }
@@ -3282,6 +3287,15 @@ function loadOwnerBalances(){
     if(syncBtn && !syncBtn.getAttribute('data-bound')){
       syncBtn.setAttribute('data-bound', '1');
       syncBtn.addEventListener('click', function(){
+        /* المالك بيشوف كل رقم هيتغير قبل ما يتكتب — الرصيد مش رقم بيتظبط بالسكوت */
+        var diffs = rows.filter(function(r){ return Math.abs((r.ledger || 0) - (r.debt || 0)) > 0; });
+        if(diffs.length){
+          var msg = diffs.map(function(r){
+            var ph = r.key.length === 10 ? ('0' + r.key) : r.key;
+            return ph + ': ' + ar(r.debt) + ' → ' + ar(r.ledger) + ' جنيه';
+          }).join('\n');
+          if(!window.confirm('الرصيد هيتكتب من الدفتر:\n' + msg + '\n\nتكمل؟')) return;
+        }
         busy(syncBtn, true, 'بنزامن…');
         var fixed = 0, touched = 0;
         var chain = Promise.resolve();
