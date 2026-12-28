@@ -2085,6 +2085,17 @@ function acceptJob(id){
   var ref = fb.db.collection('jobs').doc(id);
   var p = S.profile;
   var phone = (S.contact && S.contact.phone) || '';
+  /* البوابة بتقرا الدفتر كمان مش مستند الرقم بس: لو الدفتر بيقول عليه فلوس
+     عدّت الحد، ميقدرش ياخد شغل حتى لو مستند الرقم لسه ما اتزامنش. */
+  var key0 = (p && p.phoneKey) || '';
+  return ledgerEntriesFor(key0, S.user.uid).then(function(entries){
+    var owed = ledgerDebtOf(entries, key0, S.user.uid);
+    if(owed >= cfgNum('debtCap', 400)){ throw new Error('debt'); }
+    return acceptJobTx(id, ref, p, phone);
+  });
+}
+
+function acceptJobTx(id, ref, p, phone){
   return fb.db.runTransaction(function(tx){
     return tx.get(ref).then(function(snap){
       if(!snap.exists){ throw new Error('gone'); }
@@ -2153,10 +2164,17 @@ function onAcceptClick(btn, id){
       if(card) card.appendChild(ns);
       return;
     }
+    if(msg === 'debt'){
+      var nd = document.createElement('p');
+      nd.className = 'note err';
+      nd.textContent = 'عليك فلوس في الدفتر عدّت الحد — لازم تسدد قبل ما تاخد شغل جديد.';
+      if(card) card.appendChild(nd);
+      return;
+    }
     if((e && e.code) === 'permission-denied'){
       var n2 = document.createElement('p');
       n2.className = 'note err';
-      n2.textContent = 'مقدرناش نقبل الطلب ده. ممكن يكون بعيد عن مسافتك أو تخصصه مش من شغلك.';
+      n2.textContent = 'مقدرناش نقبل الطلب ده. ممكن يكون بعيد عن مسافتك أو تخصصه مش من شغلك، أو عليك رصيد واقف.';
       if(card) card.appendChild(n2);
       return;
     }
@@ -3139,32 +3157,48 @@ function loadOwnerCash(){
         if(!row) return;
         busy(b, true, 'بنأكد…');
         var key = row.d.phoneKey || '';
-        var batch = fb.db.batch();
-        batch.update(fb.db.collection('cashClaims').doc(id), { status: 'confirmed', confirmedAt: firebase.firestore.FieldValue.serverTimestamp(), confirmedBy: S.user.uid });
-        if(key){
-          /* دفع → الرصيد صفر والإيقاف بيتفك في نفس اللحظة، مش محتاج خطوة تانية */
-          batch.set(fb.db.collection('phones').doc(key), {
-            debt: 0,
-            /* علامة إن اللي قبل اللحظة دي اتدفع — الشاشة بتوقف تحسبه */
-            paidAt: firebase.firestore.FieldValue.serverTimestamp(),
-            lockUntil: firebase.firestore.FieldValue.delete(),
-            fineFor: firebase.firestore.FieldValue.delete(),
-            finedAt: firebase.firestore.FieldValue.delete(),
-            fineAmount: firebase.firestore.FieldValue.delete(),
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
-        }
-        batch.set(fb.db.collection('ledger').doc(), {
-          technicianUid: row.d.technicianUid || '',
-          jobId: '',
-          type: 'payment',
-          amount: row.d.amount || 0,
-          by: S.user.uid,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-        batch.commit().then(function(){
-          toast('تم الاستلام — الرصيد اتصفّر والحساب رجع يشتغل');
-          loadOwnerCash(); loadOwnerBalances(); loadOwnerPaidHistory();
+        var paidNow = Number(row.d.amount) || 0;
+        /* الرصيد بيتنقص بقيمة الدفعة بالظبط — مش بيتصفّر.
+           لو حوّل أقل من اللي عليه، الباقي بيفضل عليه في الدفتر وعلى مستند الرقم. */
+        var readPhone = key
+          ? fb.db.collection('phones').doc(key).get().catch(function(){ return null; })
+          : Promise.resolve(null);
+        readPhone.then(function(ps){
+          var pd = ps && ps.exists ? (ps.data() || {}) : {};
+          var debtNow = Number(pd.debt) || 0;
+          var debtAfter = Math.max(0, debtNow - paidNow);
+          var batch = fb.db.batch();
+          batch.update(fb.db.collection('cashClaims').doc(id), { status: 'confirmed', confirmedAt: firebase.firestore.FieldValue.serverTimestamp(), confirmedBy: S.user.uid });
+          if(key){
+            var phoneUpd = {
+              debt: debtAfter,
+              paidAt: firebase.firestore.FieldValue.serverTimestamp(),
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            /* التحذير والإيقاف بيتفكوا لما الرصيد يخلص فعلًا */
+            if(debtAfter <= 0){
+              phoneUpd.lockUntil = firebase.firestore.FieldValue.delete();
+              phoneUpd.fineFor = firebase.firestore.FieldValue.delete();
+              phoneUpd.finedAt = firebase.firestore.FieldValue.delete();
+              phoneUpd.fineAmount = firebase.firestore.FieldValue.delete();
+            }
+            batch.set(fb.db.collection('phones').doc(key), phoneUpd, { merge: true });
+          }
+          batch.set(fb.db.collection('ledger').doc(), {
+            technicianUid: row.d.technicianUid || '',
+            phoneKey: key,
+            jobId: '',
+            type: 'payment',
+            amount: paidNow,
+            by: S.user.uid,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          return batch.commit().then(function(){
+            toast(debtAfter > 0
+              ? 'تم الاستلام — باقي عليه ' + ar(debtAfter) + ' جنيه'
+              : 'تم الاستلام — الرصيد اتصفّر والحساب رجع يشتغل');
+            loadOwnerCash(); loadOwnerBalances(); loadOwnerPaidHistory();
+          });
         }).catch(function(e){ busy(b, false); toast('ما كملش (' + ((e && e.code) || '') + ')'); });
       });
     });
@@ -3175,7 +3209,28 @@ function loadOwnerBalances(){
   var host = $('#ownerBalanceList');
   if(!host) return;
   host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
-  fb.db.collection('phones').limit(500).get().then(function(snap){
+  Promise.all([
+    fb.db.collection('phones').limit(500).get(),
+    fb.db.collection('ledger').limit(2000).get().catch(function(){ return null; }),
+    fb.db.collection('techs').limit(500).get().catch(function(){ return null; })
+  ]).then(function(res){
+    var snap = res[0], led = res[1], tchs = res[2];
+    /* رصيد الدفتر لكل رقم: العمولات والغرامات ناقص الدفعات — ده الرقم اللي المفروض
+       يطابق مستند الرقم بالظبط. أي فرق بينهم بيبان هنا ويتصلّح بزرار واحد. */
+    var uidToKey = {};
+    if(tchs){ tchs.forEach(function(d){ var v = d.data() || {}; if(v.phoneKey){ uidToKey[d.id] = v.phoneKey; } }); }
+    var ledgerByKey = {};
+    if(led){
+      led.forEach(function(d){
+        var v = d.data() || {};
+        var k = v.phoneKey || uidToKey[v.technicianUid] || '';
+        if(!k){ return; }
+        var a = Number(v.amount) || 0;
+        if(!ledgerByKey[k]){ ledgerByKey[k] = 0; }
+        if(v.type === 'commission' || v.type === 'fine'){ ledgerByKey[k] += a; }
+        else if(v.type === 'payment' || v.type === 'waive'){ ledgerByKey[k] -= a; }
+      });
+    }
     var rows = [];
     snap.forEach(function(d){
       var x = d.data() || {};
@@ -3183,8 +3238,10 @@ function loadOwnerBalances(){
       var warns = typeof x.warnCount === 'number' ? x.warnCount : 0;
       var lockUntil = x.lockUntil && x.lockUntil.seconds ? x.lockUntil.seconds * 1000 : 0;
       var fineNow = typeof x.fineAmount === 'number' ? x.fineAmount : 0;
-      if(debt <= 0 && warns <= 0 && lockUntil <= Date.now()) return;
-      rows.push({ key: d.id, uid: x.uid || '', debt: debt, warns: warns, lockUntil: lockUntil, fine: fineNow, cancelFee: 0, freeUsed: typeof x.freeUsed === 'number' ? x.freeUsed : 0, last: typeof x.lastCommission === 'number' ? x.lastCommission : null });
+      var ledgerDebt = Math.max(0, Math.round(ledgerByKey[d.id] || 0));
+      /* صف مستخبي مش معناه إن مفيش فرق — بنعرض أي رقم فيه دفتر */
+      if(debt <= 0 && warns <= 0 && lockUntil <= Date.now() && ledgerDebt <= 0) return;
+      rows.push({ key: d.id, uid: x.uid || '', debt: debt, ledger: ledgerDebt, warns: warns, lockUntil: lockUntil, fine: fineNow, cancelFee: 0, freeUsed: typeof x.freeUsed === 'number' ? x.freeUsed : 0, last: typeof x.lastCommission === 'number' ? x.lastCommission : null });
     });
     if(!rows.length){ host.innerHTML = '<p class="empty">مفيش أرصدة ولا تحذيرات.</p>'; return; }
     /* غرامة الإلغاء قاعدة على مستند المستخدم مش على مستند الرقم — بنجيبها مع كل صف
@@ -3195,16 +3252,24 @@ function loadOwnerBalances(){
         r.cancelFee = us.exists ? (Number(us.data().cancelFeeDue) || 0) : 0;
       }).catch(function(){});
     })).then(function(){
-    rows.sort(function(a, b){ return b.debt - a.debt; });
+    rows.sort(function(a, b){ return Math.max(b.debt, b.ledger) - Math.max(a.debt, a.ledger); });
     var cap = cfgNum('debtCap', 400), limit = cfgNum('unlockLimit', 3);
-    host.innerHTML = rows.map(function(r){
+    var mismatchN = rows.filter(function(r){ return Math.abs((r.ledger || 0) - (r.debt || 0)) > 0; }).length;
+    host.innerHTML = '<div class="actions" style="margin:0 0 12px">' +
+        '<button class="btn btn-gold btn-sm" type="button" id="ownerSyncDebts">زامن الأرصدة' +
+        (mismatchN ? ' (' + ar(mismatchN) + ' مختلف)' : '') + '</button>' +
+        '<span class="note" style="margin:0">الدفتر هو الأصل — الزرار بيكتب رصيد كل رقم من الدفتر.</span>' +
+      '</div>' + rows.map(function(r){
       var phone = r.key.length === 10 ? ('0' + r.key) : r.key;
-      var state = r.lockUntil > Date.now()
+      var mismatch = Math.abs((Number(r.ledger) || 0) - (Number(r.debt) || 0)) > 0;
+      var state = (r.lockUntil > Date.now()
         ? '<span class="badge err">موقوف لحد ' + esc(new Date(r.lockUntil).toLocaleDateString('ar-EG')) + '</span>'
-        : (r.debt >= cap ? '<span class="badge open">عدّى الحد</span>' : '<span class="badge">عليه فلوس</span>');
+        : (r.debt >= cap ? '<span class="badge open">عدّى الحد</span>' : '<span class="badge">عليه فلوس</span>'))
+        + (mismatch ? '<span class="badge err">الرقمين مختلفين</span>' : '');
       return '<article class="job"><header><bdi dir="ltr">' + esc(phone) + '</bdi>' + state + '</header>' +
         '<dl>' +
           '<div><dt>عليه</dt><dd>' + ar(r.debt) + ' جنيه</dd></div>' +
+          '<div><dt>في الدفتر</dt><dd>' + ar(r.ledger) + ' جنيه' + (mismatch ? ' — محتاج مزامنة' : ' — مطابق') + '</dd></div>' +
           '<div><dt>تحذيرات</dt><dd>' + ar(r.warns) + ' من ' + ar(limit) + '</dd></div>' +
           '<div><dt>آخر عمولة</dt><dd>' + (r.last == null ? '—' : ar(r.last) + ' جنيه') + '</dd></div>' +
           '<div><dt>شغل مجاني مستعمل</dt><dd>' + ar(r.freeUsed) + '</dd></div>' +
@@ -3213,6 +3278,25 @@ function loadOwnerBalances(){
         '<div class="actions"><button class="btn btn-green btn-sm" type="button" data-resetacc="' + esc(r.key) + '">صفّر الحساب</button></div>' +
         '</article>';
     }).join('');
+    var syncBtn = $('#ownerSyncDebts');
+    if(syncBtn && !syncBtn.getAttribute('data-bound')){
+      syncBtn.setAttribute('data-bound', '1');
+      syncBtn.addEventListener('click', function(){
+        busy(syncBtn, true, 'بنزامن…');
+        var fixed = 0, touched = 0;
+        var chain = Promise.resolve();
+        rows.forEach(function(r){
+          chain = chain.then(function(){
+            return syncPhoneDebt(r.key, r.uid).then(function(diff){ if(diff){ fixed++; touched += Math.abs(diff); } });
+          });
+        });
+        chain.then(function(){
+          busy(syncBtn, false);
+          toast(fixed ? ('اتزامن ' + ar(fixed) + ' رقم — اتعدّل ' + ar(touched) + ' جنيه') : 'كل الأرصدة مطابقة للدفتر');
+          loadOwnerBalances();
+        }).catch(function(){ busy(syncBtn, false); toast('ما كملش.'); });
+      });
+    }
     $$('[data-resetacc]', host).forEach(function(b){
       b.addEventListener('click', function(){
         var key = b.getAttribute('data-resetacc');
@@ -3226,30 +3310,39 @@ function loadOwnerBalances(){
         busy(b, true, 'بنصفّر…');
         var F = firebase.firestore.FieldValue;
         var ts = F.serverTimestamp();
-        var batch = fb.db.batch();
-        batch.set(fb.db.collection('phones').doc(key), {
-          debt: 0,
-          warnedAt: F.delete(),
-          warnCount: 0,
-          lockUntil: F.delete(),
-          fineFor: F.delete(),
-          finedAt: F.delete(),
-          fineAmount: F.delete(),
-          updatedAt: ts
-        }, { merge: true });
-        if(row.uid){ batch.set(fb.db.collection('users').doc(row.uid), { cancelFeeDue: 0 }, { merge: true }); }
-        if(row.debt > 0 || row.cancelFee > 0){
-          batch.set(fb.db.collection('ledger').doc(), {
-            technicianUid: row.uid || '',
-            jobId: '',
-            type: 'payment',
-            amount: (row.debt || 0) + (row.cancelFee || 0),
-            note: 'owner_reset',
-            by: S.user.uid,
-            createdAt: ts
-          });
-        }
-        batch.commit().then(function(){
+        /* اللي بيتصفّر لازم يتسجل في الدفتر كدفعة بنفس الرقم — من غير كده الدفتر
+           هيفضل يقول عليه فلوس وهو متصفّر، وده بالظبط اللي كنا بنصلحه. */
+        ledgerEntriesFor(key, row.uid).then(function(entries){
+          var fromLedger = ledgerDebtOf(entries, key, row.uid);
+          var owedNow = Math.max(Number(row.debt) || 0, fromLedger) + (Number(row.cancelFee) || 0);
+          var batch = fb.db.batch();
+          batch.set(fb.db.collection('phones').doc(key), {
+            debt: 0,
+            debtLedger: 0,
+            debtSyncedAt: ts,
+            warnedAt: F.delete(),
+            warnCount: 0,
+            lockUntil: F.delete(),
+            fineFor: F.delete(),
+            finedAt: F.delete(),
+            fineAmount: F.delete(),
+            updatedAt: ts
+          }, { merge: true });
+          if(row.uid){ batch.set(fb.db.collection('users').doc(row.uid), { cancelFeeDue: 0 }, { merge: true }); }
+          if(owedNow > 0){
+            batch.set(fb.db.collection('ledger').doc(), {
+              technicianUid: row.uid || '',
+              phoneKey: key,
+              jobId: '',
+              type: 'payment',
+              amount: owedNow,
+              note: 'owner_reset',
+              by: S.user.uid,
+              createdAt: ts
+            });
+          }
+          return batch.commit();
+        }).then(function(){
           toast('اتصفّر — الحساب رجع يشتغل');
           loadOwnerBalances();
         }).catch(function(e){ busy(b, false); toast('ما كملش (' + ((e && e.code) || '') + ')'); });
@@ -3885,6 +3978,52 @@ function confirmPaid(id, amount, finalAmount){
   });
 }
 
+/* ===== رصيد الرقم من الدفتر =====
+   الدفتر هو الأصل: عمولات وغرامات ناقص الدفعات والإعفاءات.
+   مستند الرقم (phones.debt) مجرد نسخة منه، ولازم يطابقه دايمًا. */
+function ledgerDebtOf(list, key, uid){
+  var owed = 0;
+  (list || []).forEach(function(e){
+    var v = e && e.data ? e.data() : (e || {});
+    var a = Number(v.amount) || 0;
+    var mine = (key && v.phoneKey === key) || (uid && v.technicianUid === uid);
+    if(!mine){ return; }
+    if(v.type === 'commission' || v.type === 'fine'){ owed += a; }
+    else if(v.type === 'payment' || v.type === 'waive'){ owed -= a; }
+  });
+  return Math.max(0, Math.round(owed));
+}
+/* كل قيود الدفتر اللي تخص رقم أو حساب — بالرقم وبالحساب، واللي مالوش رقم قديم بيتلقط بالحساب */
+function ledgerEntriesFor(key, uid){
+  var qs = [];
+  if(key){ qs.push(fb.db.collection('ledger').where('phoneKey','==',key).get().catch(function(){ return null; })); }
+  if(uid){ qs.push(fb.db.collection('ledger').where('technicianUid','==',uid).get().catch(function(){ return null; })); }
+  return Promise.all(qs).then(function(rs){
+    var seen = {}, out = [];
+    rs.forEach(function(s){
+      if(!s){ return; }
+      s.forEach(function(d){ if(!seen[d.id]){ seen[d.id] = 1; out.push({ id: d.id, d: d.data() || {} }); } });
+    });
+    return out;
+  });
+}
+/* مزامنة رصيد رقم واحد من الدفتر — بترجّع الفرق اللي اتصلّح */
+function syncPhoneDebt(key, uid){
+  if(!key){ return Promise.resolve(0); }
+  return Promise.all([
+    ledgerEntriesFor(key, uid),
+    fb.db.collection('phones').doc(key).get()
+  ]).then(function(r){
+    var owed = ledgerDebtOf(r[0], key, uid);
+    var pd = r[1].exists ? (r[1].data() || {}) : {};
+    var was = Number(pd.debt) || 0;
+    if(owed === was){ return 0; }
+    return fb.db.collection('phones').doc(key).set({
+      debt: owed, debtLedger: owed, debtSyncedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }).then(function(){ return owed - was; });
+  }).catch(function(){ return 0; });
+}
+
 /* العمولة: نسبة من المبلغ النهائي بحد أدنى، وأول شغلانات مجانية على الرقم */
 function recordCommission(id){
   return applyCommission(id, custRow(id), S.user && S.user.uid);
@@ -3907,13 +4046,15 @@ function applyCommission(id, d, byUid){
       var ts = firebase.firestore.FieldValue.serverTimestamp();
       var debtNow = typeof pd.debt === 'number' ? pd.debt : 0;
       var cap = cfgNum('debtCap', 400);
-      var jobFirst = jobRef(id).update({ commission: comm, commissionAt: ts });
       var batch = fb.db.batch();
       var entry = {
         type: 'commission', technicianUid: d.technicianUid, jobId: id,
         amount: comm, phoneKey: key, at: ts
       };
       if(byUid){ entry.by = byUid; }
+      /* الطلب والدفتر والرصيد في دفعة واحدة — لو واحدة فشلت مفيش حاجة بتتكتب،
+         فمستحيل يبقى الطلب مسجّل والدفتر أو الرصيد ناقص. */
+      batch.update(jobRef(id), { commission: comm, commissionAt: ts });
       batch.set(fb.db.collection('ledger').doc(), entry);
       /* مش قفل فوري: أول مرة يعدّي الحد بنديله تحذير بمهلة، والشغل بيكمل عادي */
       var crossed = comm > 0 && debtNow + comm >= cap && !pd.warnedAt;
@@ -3926,9 +4067,7 @@ function applyCommission(id, d, byUid){
         phoneUpd.warnCount = (typeof pd.warnCount === 'number' ? pd.warnCount : 0) + 1;
       }
       batch.update(fb.db.collection('phones').doc(key), phoneUpd);
-      return jobFirst.then(function(){
-        return batch.commit();
-      }).then(function(){
+      return batch.commit().then(function(){
         return { comm: comm, debt: debtNow + comm, key: key };
       });
     });
