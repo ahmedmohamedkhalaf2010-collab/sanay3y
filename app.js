@@ -1216,11 +1216,23 @@ function hiName(p){
 function syncOpenJobs(){
   if(!S.user || !fb.db){ return; }
   var OPEN = ['pending','accepted','inspected','final','agreed','parts','working','quoted','approved','in_progress'];
-  fb.db.collection('jobs').where('technicianUid','==',S.user.uid).limit(100).get().then(function(sn){
-    var n = 0;
-    sn.forEach(function(d){ if(OPEN.indexOf((d.data()||{}).status) >= 0){ n++; } });
-    return fb.db.collection('techs').doc(S.user.uid).set(
-      { openJobs: n, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+  fb.db.collection('jobs').where('technicianUid','==',S.user.uid).limit(200).get().then(function(sn){
+    var open = 0, settled = 0;
+    sn.forEach(function(d){
+      var x = d.data() || {};
+      if(OPEN.indexOf(x.status) >= 0){ open++; }
+      if(x.settled === true){ settled++; }
+    });
+    var every = cfgNum('giftTechEvery', 25);
+    var granted = Math.floor(settled / every) * GIFT.techFree;
+    return fb.db.collection('ledger').where('technicianUid','==',S.user.uid).limit(500).get().then(function(ls){
+      var used = 0;
+      ls.forEach(function(d){ var x = d.data() || {}; if(x.gift === 'tech'){ used++; } });
+      var free = Math.max(0, granted - used);
+      return fb.db.collection('techs').doc(S.user.uid).set(
+        { openJobs: open, giftDone: settled % every, giftFree: free, giftGranted: granted, updatedAt: firebase.firestore.FieldValue.serverTimestamp() },
+        { merge: true });
+    }).catch(function(){});
   }).catch(function(){});
 }
 
@@ -3102,8 +3114,6 @@ function ownerCloseJob(id, btn){
     /* الطلب اللي المالك بيقفله لسه شغل الفني — العمولة بتتحسب بنفس المعادلة */
     return applyCommission(id, jobData, S.user.uid);
   }).then(function(){
-    return bumpTechGift(jobData && jobData.technicianUid);
-  }).then(function(){
     busy(btn, false);
     toast('اتقفلت — التسوية اتسجلت باسمك.');
     loadOwnerUnconfirmed(); loadOwnerAdvanceMismatch();
@@ -4112,8 +4122,7 @@ function confirmPaid(id, amount, finalAmount){
       .then(function(){ return recordCommission(id); })
       /* العدّادين بيتحركوا بعد ما الطلب يتسدد — فالهدية بتتفتح للطلب اللي بعده،
          مش للطلب اللي كسبها */
-      .then(function(){ return bumpCustGift(S.user.uid); })
-      .then(function(){ return bumpTechGift(row && row.technicianUid); });
+      .then(function(){ return bumpCustGift(S.user.uid); });
   });
 }
 
