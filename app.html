@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="preconnect" href="https://unpkg.com">
-<link rel="stylesheet" href="app.css?v=154">
+<link rel="stylesheet" href="app.css?v=155">
 <style>
 /* بابين الصفة في أول التطبيق — نفس شكل بابين الصفحة الرئيسية */
 #appDoors{margin:0 0 4px}
@@ -33,6 +33,15 @@
 .doors-alt{color:var(--muted);font-size:.88rem;margin:10px 0 0}
 .doors-link{background:none;border:0;padding:0;font:inherit;color:var(--gold);text-decoration:underline;cursor:pointer}
 @media(max-width:560px){.doors{grid-template-columns:1fr}.door{min-height:0}}
+
+.giftcard{border:1px solid rgba(201,168,106,.45);border-radius:16px;padding:14px;margin:0 0 14px;background:rgba(201,168,106,.06)}
+.gift-head{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:8px}
+.gift-head b{font-size:.95rem;font-weight:800;color:var(--gold-bright)}
+.gift-badge{font-size:.72rem;font-weight:800;color:#141210;background:var(--gold);border-radius:999px;padding:3px 9px}
+.gift-count{margin:0 0 6px;font-size:.86rem;color:#e9e3d6}
+.gift-bar{height:7px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden;margin-bottom:8px}
+.gift-bar i{display:block;height:100%;background:var(--gold);border-radius:999px}
+.gift-next{margin:0;font-size:.78rem;color:#cfc7b8;line-height:1.6}
 </style>
 
 <link rel="manifest" href="./manifest.json">
@@ -46,7 +55,7 @@
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v154';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v155';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 
@@ -212,6 +221,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
     </div>
 
     <div id="paneMoney" hidden>
+      <div id="giftBoxTech" hidden></div>
       <div id="moneyList"></div>
     </div>
 
@@ -337,6 +347,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
     </div>
 
     <div id="paneJobs">
+      <div id="giftBoxCust" hidden></div>
       <div id="custJobsList"></div>
     </div>
 
@@ -529,7 +540,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="shared.js?v=3"></script>
-<script src="app.js?v=154"></script>
+<script src="app.js?v=155"></script>
 <script src="install.js?v=6" defer></script>
 </body>
 </html>

@@ -1113,7 +1113,7 @@ function techTabs(){
   if(t === 'feed'){ loadFeed(); }
   if(t === 'mine'){ loadMine(); }
   if(t === 'cal'){ loadCal(); }
-  if(t === 'money'){ loadMoney(); }
+  if(t === 'money'){ loadMoney(); paintGifts(); }
   if(t === 'profile'){ fillTechForm(); bindPhotoInputs(); }
 }
 
@@ -2675,7 +2675,7 @@ function custTabs(){
   show($('#paneJobs'), t === 'jobs');
   show($('#paneCustProfile'), t === 'profile');
   show($('#paneOwner'), t === 'owner');
-  if(t === 'jobs'){ loadCustJobs(); }
+  if(t === 'jobs'){ loadCustJobs(); paintGifts(); }
   /* بنعيد رسم سطر الغرامة بس — مش renderCustShell، لأنها بتنادي custTabs
      وده كان بيعمل استدعاء متكرر بلا نهاية ويخلي الحفظ يقول «ما كملش» بعد ما ينجح. */
   if(t === 'profile'){ fillCustForm(); paintCustFeeNote(); }
@@ -3977,9 +3977,29 @@ function sendFinalPrice(id, amount){
 }
 function acceptFinalPrice(id){
   var ts = firebase.firestore.FieldValue.serverTimestamp();
-  return jobRef(id).update({
-    status:'agreed', finalApprovedBy: S.user.uid, finalApprovedAt: ts,
-    priceApprovedBy: S.user.uid, priceApprovedAt: ts, updatedAt: ts
+  var uid = S.user.uid;
+  return jobRef(id).get().then(function(snap){
+    var d = (snap && snap.exists) ? snap.data() : {};
+    var price = Number(d.price) || 0;
+    return fb.db.collection('users').doc(uid).get().then(function(us){
+      var credits = us.exists ? (Number(us.data().giftCredit) || 0) : 0;
+      if(!credits || price <= 0 || !d.technicianUid){ return { disc: 0, credits: credits }; }
+      return giftDiscountFor(price, d.technicianUid).then(function(disc){ return { disc: disc, credits: credits }; });
+    }).then(function(r){
+      var patch = {
+        status:'agreed', finalApprovedBy: uid, finalApprovedAt: ts,
+        priceApprovedBy: uid, priceApprovedAt: ts, updatedAt: ts
+      };
+      var chain = Promise.resolve();
+      if(r.disc > 0){
+        patch.giftCreditUsed = true;
+        patch.giftDiscount = r.disc;
+        patch.finalAmount = Math.max(0, price - r.disc);
+        chain = fb.db.collection('users').doc(uid).set(
+          { giftCredit: r.credits - 1, giftUsedAt: ts, updatedAt: ts }, { merge: true });
+      }
+      return chain.then(function(){ return jobRef(id).update(patch); });
+    });
   });
 }
 function goForParts(id){
@@ -3996,9 +4016,13 @@ function closeJob(id){
   return jobRef(id).get().then(function(snap){
     var d = (snap && snap.exists) ? snap.data() : {};
     var agreed = Number(d.price) || 0;
+    var disc = Number(d.giftDiscount) || 0;
     return jobRef(id).update({
-      status:'done', finalAmount: agreed, doneAt: ts, closedAt: ts,
+      status:'done', finalAmount: Math.max(0, agreed - disc), doneAt: ts, closedAt: ts,
       settled: false, updatedAt: ts
+    }).then(function(){
+      /* عدّاد هدية الفني بيتحرك على القفل بس — مش على الإلغاء */
+      return bumpTechGift(d.technicianUid);
     });
   });
 }
@@ -4063,7 +4087,10 @@ function confirmPaid(id, amount, finalAmount){
     /* أول ما المبلغين يتطابقوا، العمولة بتتحسب وتتسجل على الطلب نفسه،
        والميعاد بيتفتح تاني عشان الفني يقدر ياخد شغل في نفس الفترة */
     if(!settled){ return; }
-    return releaseSlotLock(custRow(id)).then(function(){ return recordCommission(id); });
+    return releaseSlotLock(custRow(id))
+      .then(function(){ return recordCommission(id); })
+      /* عدّاد هدية الزبون بيتحرك على الطلب المسدَّد بس */
+      .then(function(){ return bumpCustGift(S.user.uid); });
   });
 }
 
@@ -4135,6 +4162,107 @@ function recordCommission(id){
   return applyCommission(id, custRow(id), S.user && S.user.uid);
 }
 /* معادلة العمولة واحدة، بتتنادى من الزبون ومن المالك — من غير ما رقم يضيع */
+/* ======================= الهدايا =======================
+   الفني: كل ٢٥ شغلانة مقفولة → شغلانتين من غير عمولة (بياخد السعر كامل).
+   الزبون: كل ١٠ طلبات مقفولة → خصم على الطلب الجاي بقيمة العمولة اللي كان
+   الفني هيدفعها (١٠٪ وبحد أقصى ١٠٠ جنيه). الخصم بيتطبق لوحده وقت الموافقة
+   على السعر، والطلب بيتسجل هدية فالفني مبيتحسبش عليه عمولة — يعني اللي
+   بيوصله نفس اللي بيوصله في طلب عادي، والمنصة بتكسب صفر على الطلب ده.
+   العدّادات بتتحرك على الشغل المقفول بس، مش على الملغي. */
+var GIFT = { techEvery: 25, techFree: 2, custEvery: 10, custCap: 100 };
+
+/* عدّاد الفني: بيزيد مرة واحدة لكل طلب بيتقفل، وكل ٢٥ بيدّي شغلانتين مجانيتين */
+function bumpTechGift(uid){
+  if(!uid){ return Promise.resolve(null); }
+  var ref = fb.db.collection('techs').doc(uid);
+  var ts = firebase.firestore.FieldValue.serverTimestamp();
+  return ref.get().then(function(s){
+    var d = s.exists ? (s.data() || {}) : {};
+    var done = (Number(d.giftDone) || 0) + 1;
+    var patch = { giftDone: done, updatedAt: ts };
+    if(done % GIFT.techEvery === 0){
+      patch.giftFree = (Number(d.giftFree) || 0) + GIFT.techFree;
+      patch.giftLastAt = ts;
+    }
+    return ref.set(patch, { merge: true });
+  }).catch(function(){ return null; });
+}
+
+/* عدّاد الزبون: بيزيد على الطلب المسدَّد، وكل ١٠ بيدّي هدية واحدة */
+function bumpCustGift(uid){
+  if(!uid){ return Promise.resolve(null); }
+  var ref = fb.db.collection('users').doc(uid);
+  var ts = firebase.firestore.FieldValue.serverTimestamp();
+  return ref.get().then(function(s){
+    var d = s.exists ? (s.data() || {}) : {};
+    var done = (Number(d.giftDone) || 0) + 1;
+    var patch = { giftDone: done, updatedAt: ts };
+    if(done % GIFT.custEvery === 0){
+      patch.giftCredit = (Number(d.giftCredit) || 0) + 1;
+      patch.giftLastAt = ts;
+    }
+    return ref.set(patch, { merge: true });
+  }).catch(function(){ return null; });
+}
+
+/* الخصم = العمولة اللي كان الفني هيدفعها. لو الفني لسه في شغله المجاني
+   أو عنده هدية شغل، عمولته صفر — فالخصم صفر والهدية بتفضل للزبون. */
+function giftDiscountFor(price, techUid){
+  var freeJobs = cfgNum('freeJobs', 3);
+  return fb.db.collection('techs').doc(techUid).get().then(function(t){
+    var d = t.exists ? (t.data() || {}) : {};
+    if((Number(d.giftFree) || 0) > 0){ return 0; }
+    var key = d.phoneKey || '';
+    var ph = key ? fb.db.collection('phones').doc(key).get() : Promise.resolve(null);
+    return ph.then(function(snap){
+      var used = (snap && snap.exists && typeof snap.data().freeUsed === 'number') ? snap.data().freeUsed : 0;
+      if(used < freeJobs){ return 0; }
+      var comm = Math.max(cfgNum('minCommission', 10), Math.round(price * cfgNum('commissionRate', 10) / 100));
+      return Math.min(comm, GIFT.custCap);
+    });
+  }).catch(function(){ return 0; });
+}
+
+/* كارت الهدايا — في حساب الزبون وفي أرباح الفني */
+function paintGifts(){
+  var cust = document.getElementById('giftBoxCust');
+  var tech = document.getElementById('giftBoxTech');
+  if(cust && S.user){
+    fb.db.collection('users').doc(S.user.uid).get().then(function(s){
+      var d = s.exists ? (s.data() || {}) : {};
+      var done = Number(d.giftDone) || 0;
+      var credits = Number(d.giftCredit) || 0;
+      var left = GIFT.custEvery - (done % GIFT.custEvery);
+      cust.hidden = false;
+      cust.innerHTML = '<div class="giftcard">' +
+        '<div class="gift-head"><b>الهدايا</b>' + (credits > 0 ? '<span class="gift-badge">' + credits + ' هدية مستنية</span>' : '') + '</div>' +
+        '<p class="gift-count">' + (done % GIFT.custEvery) + ' من ' + GIFT.custEvery + ' طلبات</p>' +
+        '<div class="gift-bar"><i style="width:' + Math.round(((done % GIFT.custEvery) / GIFT.custEvery) * 100) + '%"></i></div>' +
+        '<p class="gift-next">' + (credits > 0
+          ? 'هديتك جاهزة: خصم بقيمة العمولة (بحد أقصى ' + money(GIFT.custCap) + ') بيتطبق لوحده على أول طلب جاي.'
+          : ('فاضل ' + left + ' طلب وتاخد خصم على اللي بعده.')) + '</p>' +
+      '</div>';
+    }).catch(function(){ cust.hidden = true; });
+  }
+  if(tech && S.user){
+    fb.db.collection('techs').doc(S.user.uid).get().then(function(s){
+      var d = s.exists ? (s.data() || {}) : {};
+      var done = Number(d.giftDone) || 0;
+      var free = Number(d.giftFree) || 0;
+      var left = GIFT.techEvery - (done % GIFT.techEvery);
+      tech.hidden = false;
+      tech.innerHTML = '<div class="giftcard">' +
+        '<div class="gift-head"><b>الهدايا</b>' + (free > 0 ? '<span class="gift-badge">' + free + ' شغلانة من غير عمولة</span>' : '') + '</div>' +
+        '<p class="gift-count">' + (done % GIFT.techEvery) + ' من ' + GIFT.techEvery + ' شغلانة</p>' +
+        '<div class="gift-bar"><i style="width:' + Math.round(((done % GIFT.techEvery) / GIFT.techEvery) * 100) + '%"></i></div>' +
+        '<p class="gift-next">' + (free > 0
+          ? 'معاك ' + free + ' شغلانة من غير عمولة — بتتخصم لوحدها من أول شغل جاي، وبتاخد السعر كامل.'
+          : ('فاضل ' + left + ' شغلانة وتاخد شغلانتين من غير عمولة.')) + '</p>' +
+      '</div>';
+    }).catch(function(){ tech.hidden = true; });
+  }
+}
+
 function applyCommission(id, d, byUid){
   if(!d || !d.technicianUid || d.commission != null){ return Promise.resolve(null); }
   /* العمولة على سعر الشغل بس — الإضافات بتتاخد بسعرها من غير عمولة */
@@ -4142,11 +4270,15 @@ function applyCommission(id, d, byUid){
   var freeJobs = cfgNum('freeJobs', 3);
   return fb.db.collection('techs').doc(d.technicianUid).get().then(function(t){
     var key = t.exists ? (t.data().phoneKey || '') : '';
+    var giftFree = t.exists ? (Number(t.data().giftFree) || 0) : 0;
     if(!key){ return null; }
     return fb.db.collection('phones').doc(key).get().then(function(ph){
       var pd = ph.exists ? ph.data() : {};
       var freeUsed = typeof pd.freeUsed === 'number' ? pd.freeUsed : 0;
-      var comm = freeUsed < freeJobs
+      /* هدية الشغل للفني: عمولة صفر والرصيد بيقل. هدية الزبون: الخصم حل مكان
+         العمولة، فبرضه صفر — الفني بياخد نفس الصافي في الحالتين. */
+      var useGift = giftFree > 0 && !d.giftCreditUsed;
+      var comm = (useGift || d.giftCreditUsed || freeUsed < freeJobs)
         ? 0
         : Math.max(cfgNum('minCommission', 10), Math.round(amount * cfgNum('commissionRate', 10) / 100));
       var ts = firebase.firestore.FieldValue.serverTimestamp();
@@ -4158,6 +4290,8 @@ function applyCommission(id, d, byUid){
         amount: comm, phoneKey: key, at: ts
       };
       if(byUid){ entry.by = byUid; }
+      if(useGift){ entry.gift = 'tech'; }
+      if(d.giftCreditUsed){ entry.gift = 'customer'; entry.giftDiscount = Number(d.giftDiscount) || 0; }
       /* الطلب والدفتر والرصيد في دفعة واحدة — لو واحدة فشلت مفيش حاجة بتتكتب،
          فمستحيل يبقى الطلب مسجّل والدفتر أو الرصيد ناقص. */
       batch.update(jobRef(id), { commission: comm, commissionAt: ts });
@@ -4173,6 +4307,10 @@ function applyCommission(id, d, byUid){
         phoneUpd.warnCount = (typeof pd.warnCount === 'number' ? pd.warnCount : 0) + 1;
       }
       batch.update(fb.db.collection('phones').doc(key), phoneUpd);
+      if(useGift){
+        batch.set(fb.db.collection('techs').doc(d.technicianUid),
+          { giftFree: giftFree - 1, giftUsedAt: ts, updatedAt: ts }, { merge: true });
+      }
       return batch.commit().then(function(){
         return { comm: comm, debt: debtNow + comm, key: key };
       });
