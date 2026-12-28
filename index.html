@@ -921,7 +921,7 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v139';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v140';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -3076,18 +3076,20 @@ function loadTechs(){
       var busy = {};
       res[1].forEach(function(d){ var x = d.data(); busy[x.techUid || x.uid] = 1; });
       var rows = [];
-      var why = { trade: 0, app: 0, slot: 0, far: 0, busy: 0 };
+      var why = { trade: 0, app: 0, slot: 0, far: 0, busy: 0, blocked: 0 };
       res[0].forEach(function(doc){
         var t = doc.data();
         if((t.status || 'active') !== 'active') return;
-        if(t.locked === true) return;
+        if(t.locked === true){ why.blocked++; return; }
         /* اللي عدّت مهلته أو موقوف مش بيظهر للزبون */
         var ph = phoneBy[t.phoneKey] || {};
         var debtV = typeof ph.debt === 'number' ? ph.debt : 0;
         var lockUntilV = ph.lockUntil && ph.lockUntil.seconds ? ph.lockUntil.seconds * 1000 : 0;
         var warnedAtV = ph.warnedAt && ph.warnedAt.seconds ? ph.warnedAt.seconds * 1000 : 0;
-        if(lockUntilV > Date.now()) return;
-        if(debtV >= capV && warnedAtV && Date.now() > warnedAtV + graceH * 3600000) return;
+        /* الفني المقفول أو اللي عدّت مهلته مش بيظهر — بس لازم يتحسب في «ليه مفيش حد»
+           عشان الرسالة متقولش «مفيش صنايعي مسجل» وفيه صنايعي مسجل بس موقوف. */
+        if(lockUntilV > Date.now()){ why.blocked++; return; }
+        if(debtV >= capV && warnedAtV && Date.now() > warnedAtV + graceH * 3600000){ why.blocked++; return; }
         var info = techTradeInfo(t);
         if(!trade || info.trades.indexOf(trade) < 0){ why.trade++; return; }
         /* لو الطلب جهاز، الفني لازم يغطي الجهاز ده — و«جميع الأجهزة» من غير تحديد بيغطي الكل */
@@ -3120,6 +3122,8 @@ function loadTechs(){
           line = 'في صنايعية في تخصصك، بس مكانهم بعيد عنك. جرّب تغيّر المنطقة.';
         } else if(why.busy > 0 && why.trade === 0 && why.app === 0 && why.far === 0){
           line = 'في صنايعي بيشتغل الشغل ده، بس مش فاضي في الميعاد اللي اختارته. ارجع خطوة واختار ميعاد تاني — غالباً هتلاقيه فاضي.';
+        } else if(why.blocked > 0){
+          line = 'في صنايعية في تخصصك، بس مش متاحين دلوقتي. جرّب تاني بعد شوية، أو كلّمنا من زرار واتساب اللي تحت.';
         } else if(why.trade === 0 && why.app === 0 && why.slot === 0 && why.far === 0){
           line = 'مفيش صنايعي مسجل في التخصص ده لسه — بنضيف صنايعية كل أسبوع.';
         } else {
