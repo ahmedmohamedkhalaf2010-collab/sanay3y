@@ -196,9 +196,11 @@ service cloud.firestore {
         && (request.resource.data.get('phoneKey', '') == resource.data.get('phoneKey', '')
             || (resource.data.get('phoneKey', '') == ''
                 && request.resource.data.get('phoneKey', '') != ''))
-        /* الغرامات ووقف الحجز والنزاع مش من حق صاحب الحساب يمسحهم بنفسه */
-        && request.resource.data.get('cancelFeeDue', 0) == resource.data.get('cancelFeeDue', 0)
-        && request.resource.data.get('bookingBlockUntil', null) == resource.data.get('bookingBlockUntil', null)
+        /* الغرامات ووقف الحجز والنزاع مش من حق صاحب الحساب يمسحهم بنفسه.
+           غرامة الفني بتزيد من التطبيق لما يلغي طلب، فبنسمح بالزيادة بس مش بالتصفير. */
+        && request.resource.data.get('cancelFeeDue', 0) >= resource.data.get('cancelFeeDue', 0)
+        && (request.resource.data.get('bookingBlockUntil', null) == resource.data.get('bookingBlockUntil', null)
+            || !('bookingBlockUntil' in resource.data))
         && request.resource.data.get('disputeDue', false) == resource.data.get('disputeDue', false)
         && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
         /* عدّادات الهدايا: بتزيد واحد واحد بس، والرصيد بيتزود واحد أو بيتصرف واحد */
@@ -387,7 +389,16 @@ service cloud.firestore {
             && resource.data.status == 'final'
             && request.resource.data.status == 'agreed'
             && request.resource.data.price == resource.data.price
-            && request.resource.data.finalApprovedBy == me())
+            && request.resource.data.finalApprovedBy == me()
+            /* خصم الهدية ميكونش أكتر من العمولة الحقيقية (١٠٪ وبحد أقصى ١٠٠) */
+            && (!('giftDiscount' in request.resource.data)
+                || (request.resource.data.giftDiscount is number
+                    && request.resource.data.giftDiscount >= 0
+                    && request.resource.data.giftDiscount <= 100
+                    /* العمولة الحقيقية: نسبة من السعر، وبحد أدنى minCommission —
+                       فالخصم لازم يطابق واحدة من الاتنين */
+                    && (request.resource.data.giftDiscount <= resource.data.price * commissionPct() / 100 + 1
+                        || request.resource.data.giftDiscount <= cfgNum('minCommission', 10) + 1))))
         || (resource.data.get('technicianUid', '') == me()
             && resource.data.status == 'agreed'
             && request.resource.data.status == 'parts'
@@ -530,7 +541,10 @@ service cloud.firestore {
             && request.resource.data.status == 'cancelled'
             && request.resource.data.customerUid == resource.data.customerUid
             && request.resource.data.problem == resource.data.problem
-            && request.resource.data.poolKeys.size() == 0)
+            && request.resource.data.poolKeys.size() == 0
+            /* الإلغاء مبيغيّرش غير حالته — مفيش سعر ولا عمولة ولا تسوية بتتكتب معاه */
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status','poolKeys','cancelledAt','cancelReason','cancelBy','updatedAt','releasedAt','releaseReason']))
         /* إضافة مبلغ زيادة: الزبون بس اللي يوافق، وبتتسجل كسطر لوحده */
         || (signedIn() && resource.data.customerUid == me()
             && request.resource.data.status == resource.data.status
@@ -759,8 +773,9 @@ service cloud.firestore {
                 && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data.get('settled', false) == true
                 && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data.get('commission', -1) == request.resource.data.amount
                 && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data.get('technicianUid', '') == request.resource.data.technicianUid)
-            || (request.resource.data.type in ['fine','waive']
-                && request.resource.data.by == me()));
+            /* الغرامات والإعفاءات بتتكتب من المالك بس — الفني ميقدرش
+               يكتب إعفاء لنفسه ولا غرامة على حد */
+            );
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
@@ -808,9 +823,11 @@ service cloud.firestore {
        بيتكتب مرة واحدة من حسابه: إيميله + ملح عشوائي + بصمة الرقم السري.
        الرقم نفسه مش بيتخزن، ومفيش حد بيقدر يقرا البصمة غير حسابه. */
     match /config/owner {
-      allow read: if signedIn() && request.auth.token.email == ownerEmail();
+      allow read: if signedIn() && request.auth.token.email == ownerEmail()
+        && request.auth.token.get('email_verified', false) == true;
       allow create: if signedIn()
         && request.auth.token.email == ownerEmail()
+        && request.auth.token.get('email_verified', false) == true
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.keys().hasOnly(['email','salt','codeHash','fails','lockedUntil','createdAt','updatedAt'])
         && request.resource.data.salt is string
@@ -866,7 +883,7 @@ service cloud.firestore {
 
     /* ---------------- الحاجات القديمة (زي ما هي) ---------------- */
     match /bookings/{docId} {
-      allow create: if request.resource.data.keys().hasOnly(['service','problem','area','address','when','payment','name','phone','lat','lng','accuracy','distanceKm','zone','photos','videos','status','createdAt'])
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['service','problem','area','address','when','payment','name','phone','lat','lng','accuracy','distanceKm','zone','photos','videos','status','createdAt'])
         && request.resource.data.name is string && request.resource.data.name.size() > 1 && request.resource.data.name.size() < 80
         && request.resource.data.phone is string && request.resource.data.phone.size() > 7 && request.resource.data.phone.size() < 25
         && request.resource.data.problem is string && request.resource.data.problem.size() < 2000
@@ -909,7 +926,7 @@ service cloud.firestore {
     }
 
     match /dogReports/{docId} {
-      allow create: if request.resource.data.keys().hasOnly(['kind','place','notes','lat','lng','photos','name','phone','status','createdAt'])
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['kind','place','notes','lat','lng','photos','name','phone','status','createdAt'])
         && request.resource.data.kind is string && request.resource.data.kind.size() < 120
         && request.resource.data.place is string && request.resource.data.place.size() < 250
         && request.resource.data.notes is string && request.resource.data.notes.size() < 1600
