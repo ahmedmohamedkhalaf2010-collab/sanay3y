@@ -693,7 +693,7 @@ function saveTech(){
     .then(function(){
       /* نسخة عامة للعرض: الزبون بيشوف منها الاسم والتخصص والتقييم والرقم
          عشان يختار فني. مفيش هنا أي بيانات زبائن. */
-      return fb.db.collection('techs').doc(uid).set({
+      var pubDoc = {
         name: name.slice(0, 60),
         trades: trades,
         /* الأجهزة اللي بيصلّحها لازم تتنقل للنسخة العامة كمان —
@@ -712,7 +712,12 @@ function saveTech(){
         phoneKey: phoneKeyOf(phone),
         status: techStatus(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, { merge:true });
+      };
+      /* الصورة اللي اترفعت قبل الحفظ بتتكتب هنا كمان: الكتابة عليها وقت الرفع
+         بترفض لو ملف الفني العام لسه مش موجود (القواعد بتطلب الاسم والحرف والرقم)،
+         فكانت بتضيع، والمالك يشوف «مفيش سيلفي» والفني يشوف «بروفايلك كامل». */
+      if(S.profile && S.profile.photo){ pubDoc.photo = S.profile.photo; }
+      return fb.db.collection('techs').doc(uid).set(pubDoc, { merge:true });
     })
     .then(function(){
       busy(btn, false);
@@ -1189,6 +1194,15 @@ function profileStateText(p){
     : 'بروفايلك كامل ✓ — مستني تفعيل صاحب الموقع.';
 }
 
+/* بعد رفع صورة بنحدّث سطر الحالة بس.
+   قبل كده كنا بنعيد رسم الشاشة كلها (renderTechShell)، وده كان بيمسح الاسم
+   والرقم والحرف والمواعيد والدبوس اللي الفني كتبهم ولسه محفظهمش — فكان بيضغط
+   «حفظ البيانات» يلاقي «اكتب رقم موبايل صح» وكل شغله راح. */
+function refreshProfileState(){
+  var ok = $('#tOk');
+  if(ok){ ok.textContent = profileStateText(S.profile || {}); }
+}
+
 /* الاسم الافتراضي («صنايعي»/«زبون») مش اسم بني آدم — مبيتعرضش كإنه اسم */
 function hiName(p){
   var n = (p && p.name) || '';
@@ -1281,7 +1295,7 @@ function bindPhotoInputs(){
       saveSelfie(f).then(function(r){
         var prev = $('#tSelfiePrev'); if(prev){ prev.src = r.data; prev.style.display = 'block'; }
         toast('صورتك اتحفظت');
-        return loadProfile(S.user.uid).then(function(){ renderTechShell(); });
+        return loadProfile(S.user.uid).then(function(){ refreshProfileState(); });
       }).catch(function(e){
         toast((e && e.code === 'permission-denied')
           ? 'احفظ بياناتك الأول (زرار «حفظ البيانات») وبعدين ارفع الصورة.'
@@ -1306,7 +1320,7 @@ function bindPhotoInputs(){
         }).then(function(){
           var prev = $('#tIdPrev'); if(prev){ prev.style.display = 'none'; prev.removeAttribute('src'); }
           toast('البطاقة اتحفظت — الإدارة بس اللي بتشوفها.');
-          return loadProfile(S.user.uid).then(function(){ renderTechShell(); });
+          return loadProfile(S.user.uid).then(function(){ refreshProfileState(); });
         });
       }).catch(function(e){ toast((e && e.message) || 'ما اترفعتش.'); });
     });
@@ -2807,7 +2821,7 @@ function loadOwnerPending(){
         fb.db.collection('techs').doc(r.id).get().catch(function(){ return null; }),
         fb.db.collection('users').doc(r.id).collection('private').doc('id').get().catch(function(){ return null; })
       ]).then(function(res){
-        var photo = res[0] && res[0].exists ? (res[0].data().photo || '') : '';
+        var photo = (res[0] && res[0].exists ? (res[0].data().photo || '') : '') || (r.u && r.u.photo) || '';
         var idp = res[1] && res[1].exists ? (res[1].data().photoData || '') : '';
         if(box){
           box.innerHTML = (photo ? '<img src="' + esc(photo) + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px;margin-inline-end:8px">' : '<span class="badge err">مفيش سيلفي</span>') +
@@ -5012,7 +5026,7 @@ function loadOwnerTechs(){
           (trades ? '<div><dt>الحرف</dt><dd>' + esc(trades) + '</dd></div>' : '') +
           (t.zone ? '<div><dt>المنطقة</dt><dd>' + esc(t.zone) + '</dd></div>' : '') +
           '<div><dt>عليه</dt><dd>' + money(debt) + (debt >= cap ? ' — عدّى الحد' : '') + '</dd></div>' +
-          '<div><dt>المستندات</dt><dd>' + (t.photo ? 'سيلفي ✓' : 'مفيش سيلفي') + ' · ' + (r.u.idPhoto ? 'بطاقة ✓' : 'مفيش بطاقة') + '</dd></div>' +
+          '<div><dt>المستندات</dt><dd>' + ((t.photo || r.u.photo) ? 'سيلفي ✓' : 'مفيش سيلفي') + ' · ' + (r.u.idPhoto ? 'بطاقة ✓' : 'مفيش بطاقة') + '</dd></div>' +
         '</dl>' +
         '<div class="actions">' +
           (st === 'active'
