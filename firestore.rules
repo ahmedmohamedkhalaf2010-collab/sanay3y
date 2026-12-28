@@ -701,12 +701,22 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.amount is number
         && request.resource.data.amount > 0
-        && request.resource.data.screenshot is string
-        && request.resource.data.screenshot.size() > 10
+        /* الصورة نفسها بتروح في المستند المقفول جوه الطلب، فمش لازم نسخة تانية هنا */
+        && (!('screenshot' in request.resource.data) || (request.resource.data.screenshot is string && request.resource.data.screenshot.size() > 10))
         && request.resource.data.keys().hasOnly(['technicianUid','phoneKey','amount','screenshot','status','createdAt','confirmedAt','confirmedBy'])
         && request.resource.data.createdAt == request.time;
       allow update: if isAdmin();
       allow delete: if isAdmin();
+
+      /* صورة التحويل: الفني بيكتبها مرة واحدة، والمالك بس اللي بيقراها */
+      match /private/{docId} {
+        allow read: if isAdmin()
+          || (signedIn() && get(/databases/$(database)/documents/cashClaims/$(claimId)).data.technicianUid == me());
+        allow create: if isTech()
+          && request.resource.data.keys().hasOnly(['data','w','h','bytes','at'])
+          && get(/databases/$(database)/documents/cashClaims/$(claimId)).data.technicianUid == me();
+        allow update, delete: if isAdmin();
+      }
     }
 
     /* ---------------- إعدادات الموقع (المالك بس اللي بيغيّرها) ---------------- */

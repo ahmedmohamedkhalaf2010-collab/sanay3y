@@ -2528,8 +2528,10 @@ async function priceComplaint(jobId, paid, agreed){
 }
 
 /* ======================= ١١) واجهة الزبون ======================= */
+var OWNER_TAB = 'ov';
 function custTabs(){
-  var t = S.tab.customer || 'jobs';
+  var t = S.tab.customer;
+  if(['jobs','profile','owner'].indexOf(t) < 0){ t = 'jobs'; S.tab.customer = 'jobs'; }
   $$('#vCust .tabs button').forEach(function(b){
     b.setAttribute('aria-selected', b.getAttribute('data-tab') === t ? 'true' : 'false');
   });
@@ -2540,7 +2542,8 @@ function custTabs(){
   /* بنعيد رسم سطر الغرامة بس — مش renderCustShell، لأنها بتنادي custTabs
      وده كان بيعمل استدعاء متكرر بلا نهاية ويخلي الحفظ يقول «ما كملش» بعد ما ينجح. */
   if(t === 'profile'){ fillCustForm(); paintCustFeeNote(); }
-  if(t === 'owner'){ loadOwnerCancels(); loadOwnerDisputes(); loadOwnerPending(); loadOwnerJobs(); loadOwnerUnconfirmed(); loadOwnerAdvanceMismatch(); loadOwnerSettings(); loadOwnerBalances(); loadOwnerCash(); loadOwnerLive(); bindOwnerGateReset(); }
+  /* اللوحة بتفتح على التاب اللي كان مفتوح — مش على أول تاب كل مرة */
+  if(t === 'owner'){ ownerTabShow(OWNER_TAB || 'ov'); bindOwnerGateReset(); }
 }
 
 /* لوحة المالك: طلبات الإلغاء اللي محتاجة قرار */
@@ -4036,15 +4039,21 @@ function bindStatic(){
     if(t && t.id === 'feedGoProfile'){ goProfileTab(); }
   });
 
-  $$('#vTech .tabs button').forEach(function(b){
+  $$('#vTech .tabs button[data-tab]').forEach(function(b){
     b.addEventListener('click', function(){
-      S.tab.technician = b.getAttribute('data-tab');
+      var tab = b.getAttribute('data-tab');
+      if(!tab) return;
+      S.tab.technician = tab;
       techTabs();
     });
   });
-  $$('#vCust .tabs button').forEach(function(b){
+  /* [data-tab] بالظبط: تابات لوحة المالك جوه نفس الكارت، ولو اتقريت هنا
+     كانت بترجّع الصفحة لـ«طلباتي» مع أول دوسة على أي تاب جوه اللوحة. */
+  $$('#vCust .tabs button[data-tab]').forEach(function(b){
     b.addEventListener('click', function(){
-      S.tab.customer = b.getAttribute('data-tab');
+      var tab = b.getAttribute('data-tab');
+      if(!tab) return;
+      S.tab.customer = tab;
       custTabs();
     });
   });
@@ -4439,6 +4448,8 @@ var OWNER_TAB_FN = {
 };
 var OWNER_TABS = ['ov','tech','cust','jobs','pay','chat','comp','set'];
 function ownerTabShow(name){
+  if(OWNER_TABS.indexOf(name) < 0){ name = 'ov'; }
+  OWNER_TAB = name;
   OWNER_TABS.forEach(function(n){
     var p = document.getElementById('oPane_' + n);
     if(p){ p.hidden = (n !== name); }
