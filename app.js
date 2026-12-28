@@ -2379,6 +2379,8 @@ function bindJobActions(scope){
       var row = (S.mineRows || []).filter(function(r){ return r.id === id; })[0] || {};
       jobRef(id).update({
         status: 'agreed',
+        /* نفس شرط القواعد: عدّاد الدورات لازم يزيد مع قبول الفني للسعر المحدد */
+        negoRev: (Number((row.d || {}).negoRev) || 0) + 1,
         negoClosedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }).then(function(){ toast('تمام — السعر اتقفل والشغل يبدأ'); loadMine(); })
@@ -4660,6 +4662,8 @@ function negoRefuseSettled(id){
         status: 'open',
         technicianUid: '', technicianName: '', technicianPhone: '',
         price: 0, negoTech: 0, negoCust: 0, negoSettled: false,
+        /* القواعد بتشترط عدّاد الدورات يزيد مع كل رد من الفني — من غيره الرفض بيترفض */
+        negoRev: (Number(d.negoRev) || 0) + 1,
         releasedAt: Date.now(), releaseReason: 'price_refused',
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
