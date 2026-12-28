@@ -983,7 +983,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v162';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v163';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 <a class="skip" href="#main">تخطى للمحتوى</a>
@@ -3514,7 +3514,8 @@ function submitBooking(){
     poolKeys: poolKeys,
     date: state.date || '',
     period: state.period || '',
-    hour: state.hour || '',
+    /* الساعة مش حقل جديد في الطلب: القواعد بتقبل حقول محددة بس،
+       والساعة عايشة جوه slotId والنص اللي الفني بيقراه. */
     slotId: (state.date || '') + '_' + (state.period || '') + (state.hour ? '_' + state.hour : ''),
     availKey: AVAIL_KEYS[new Date((state.date || '2000-01-01') + 'T12:00:00').getDay()] + '_' + (state.period || 'am'),
     lat: state.lat,
