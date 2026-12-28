@@ -3041,7 +3041,17 @@ function loadOwnerCash(){
         var key = row.d.phoneKey || '';
         var batch = fb.db.batch();
         batch.update(fb.db.collection('cashClaims').doc(id), { status: 'confirmed', confirmedAt: firebase.firestore.FieldValue.serverTimestamp(), confirmedBy: S.user.uid });
-        if(key){ batch.set(fb.db.collection('phones').doc(key), { debt: 0 }, { merge: true }); }
+        if(key){
+          /* دفع → الرصيد صفر والإيقاف بيتفك في نفس اللحظة، مش محتاج خطوة تانية */
+          batch.set(fb.db.collection('phones').doc(key), {
+            debt: 0,
+            lockUntil: firebase.firestore.FieldValue.delete(),
+            fineFor: firebase.firestore.FieldValue.delete(),
+            finedAt: firebase.firestore.FieldValue.delete(),
+            fineAmount: firebase.firestore.FieldValue.delete(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+        }
         batch.set(fb.db.collection('ledger').doc(), {
           technicianUid: row.d.technicianUid || '',
           jobId: '',
@@ -3070,10 +3080,19 @@ function loadOwnerBalances(){
       var debt = typeof x.debt === 'number' ? x.debt : 0;
       var warns = typeof x.warnCount === 'number' ? x.warnCount : 0;
       var lockUntil = x.lockUntil && x.lockUntil.seconds ? x.lockUntil.seconds * 1000 : 0;
+      var fineNow = typeof x.fineAmount === 'number' ? x.fineAmount : 0;
       if(debt <= 0 && warns <= 0 && lockUntil <= Date.now()) return;
-      rows.push({ key: d.id, debt: debt, warns: warns, lockUntil: lockUntil, freeUsed: typeof x.freeUsed === 'number' ? x.freeUsed : 0, last: typeof x.lastCommission === 'number' ? x.lastCommission : null });
+      rows.push({ key: d.id, uid: x.uid || '', debt: debt, warns: warns, lockUntil: lockUntil, fine: fineNow, cancelFee: 0, freeUsed: typeof x.freeUsed === 'number' ? x.freeUsed : 0, last: typeof x.lastCommission === 'number' ? x.lastCommission : null });
     });
     if(!rows.length){ host.innerHTML = '<p class="empty">مفيش أرصدة ولا تحذيرات.</p>'; return; }
+    /* غرامة الإلغاء قاعدة على مستند المستخدم مش على مستند الرقم — بنجيبها مع كل صف
+       عشان الزرار يقول الحقيقة: الرصيد لوحده مش دايماً اللي واقف في طريقه. */
+    return Promise.all(rows.map(function(r){
+      if(!r.uid) return 0;
+      return fb.db.collection('users').doc(r.uid).get().then(function(us){
+        r.cancelFee = us.exists ? (Number(us.data().cancelFeeDue) || 0) : 0;
+      }).catch(function(){});
+    })).then(function(){
     rows.sort(function(a, b){ return b.debt - a.debt; });
     var cap = cfgNum('debtCap', 400), limit = cfgNum('unlockLimit', 3);
     host.innerHTML = rows.map(function(r){
@@ -3087,8 +3106,54 @@ function loadOwnerBalances(){
           '<div><dt>تحذيرات</dt><dd>' + ar(r.warns) + ' من ' + ar(limit) + '</dd></div>' +
           '<div><dt>آخر عمولة</dt><dd>' + (r.last == null ? '—' : ar(r.last) + ' جنيه') + '</dd></div>' +
           '<div><dt>شغل مجاني مستعمل</dt><dd>' + ar(r.freeUsed) + '</dd></div>' +
-        '</dl></article>';
+          (r.cancelFee > 0 ? '<div><dt>غرامة إلغاء</dt><dd>' + ar(r.cancelFee) + ' جنيه</dd></div>' : '') +
+        '</dl>' +
+        '<div class="actions"><button class="btn btn-green btn-sm" type="button" data-resetacc="' + esc(r.key) + '">صفّر الحساب</button></div>' +
+        '</article>';
     }).join('');
+    $$('[data-resetacc]', host).forEach(function(b){
+      b.addEventListener('click', function(){
+        var key = b.getAttribute('data-resetacc');
+        var row = rows.filter(function(r){ return r.key === key; })[0];
+        if(!row) return;
+        var msg = 'هيتشال اللي عليه (' + ar(row.debt) + ' جنيه)، وتتحذف التحذيرات' +
+          (row.lockUntil > Date.now() ? ' والإيقاف' : '') +
+          (row.cancelFee > 0 ? ' وغرامة الإلغاء (' + ar(row.cancelFee) + ' جنيه)' : '') +
+          '. الحساب هيرجع يشتغل على طول. تكمل؟';
+        if(!window.confirm(msg)) return;
+        busy(b, true, 'بنصفّر…');
+        var F = firebase.firestore.FieldValue;
+        var ts = F.serverTimestamp();
+        var batch = fb.db.batch();
+        batch.set(fb.db.collection('phones').doc(key), {
+          debt: 0,
+          warnedAt: F.delete(),
+          warnCount: 0,
+          lockUntil: F.delete(),
+          fineFor: F.delete(),
+          finedAt: F.delete(),
+          fineAmount: F.delete(),
+          updatedAt: ts
+        }, { merge: true });
+        if(row.uid){ batch.set(fb.db.collection('users').doc(row.uid), { cancelFeeDue: 0 }, { merge: true }); }
+        if(row.debt > 0 || row.cancelFee > 0){
+          batch.set(fb.db.collection('ledger').doc(), {
+            technicianUid: row.uid || '',
+            jobId: '',
+            type: 'payment',
+            amount: (row.debt || 0) + (row.cancelFee || 0),
+            note: 'owner_reset',
+            by: S.user.uid,
+            createdAt: ts
+          });
+        }
+        batch.commit().then(function(){
+          toast('اتصفّر — الحساب رجع يشتغل');
+          loadOwnerBalances();
+        }).catch(function(e){ busy(b, false); toast('ما كملش (' + ((e && e.code) || '') + ')'); });
+      });
+    });
+    });
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الأرصدة دلوقتي.</p>'; });
 }
 
