@@ -4398,7 +4398,10 @@ function loadMoney(){
         var key = at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0');
         byMonth[key] = byMonth[key] || { earned: 0, commission: 0, count: 0, free: 0 };
         var amount = r.d.finalAmount || 0;
-        var comm = commissionFor(amount, Math.max(0, freeJobs - i));
+        /* العمولة اللي اتسجلت وقت التسوية هي الحقيقة. الحساب من عدد الشغل المجاني
+           كان بيطلع صفر على كل شغلانة لو الفني في أول شغلانه، فيبقى الشهر «مفيش»
+           والمستحق عليه ٣٠ في نفس الشاشة. */
+        var comm = (typeof r.d.commission === 'number') ? r.d.commission : commissionFor(amount, Math.max(0, freeJobs - i));
         byMonth[key].earned += amount;
         byMonth[key].commission += comm;
         byMonth[key].count++;
