@@ -33,6 +33,7 @@ service cloud.firestore {
          هو اللي بيكتب مستند المالك بكوده. */
       return signedIn()
         && request.auth.token.email == ownerEmail()
+        && request.auth.token.get('email_verified', false) == true
         && hasOwnerDoc()
         && ownerDocData().email == request.auth.token.email;
     }
@@ -195,6 +196,17 @@ service cloud.firestore {
         && (request.resource.data.get('phoneKey', '') == resource.data.get('phoneKey', '')
             || (resource.data.get('phoneKey', '') == ''
                 && request.resource.data.get('phoneKey', '') != ''))
+        /* الغرامات ووقف الحجز والنزاع مش من حق صاحب الحساب يمسحهم بنفسه */
+        && request.resource.data.get('cancelFeeDue', 0) == resource.data.get('cancelFeeDue', 0)
+        && request.resource.data.get('bookingBlockUntil', null) == resource.data.get('bookingBlockUntil', null)
+        && request.resource.data.get('disputeDue', false) == resource.data.get('disputeDue', false)
+        && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
+        /* عدّادات الهدايا: بتزيد واحد واحد بس، والرصيد بيتزود واحد أو بيتصرف واحد */
+        && (request.resource.data.get('giftDone', 0) == resource.data.get('giftDone', 0)
+            || request.resource.data.get('giftDone', 0) == resource.data.get('giftDone', 0) + 1)
+        && (request.resource.data.get('giftCredit', 0) == resource.data.get('giftCredit', 0)
+            || request.resource.data.get('giftCredit', 0) == resource.data.get('giftCredit', 0) + 1
+            || request.resource.data.get('giftCredit', 0) == resource.data.get('giftCredit', 0) - 1)
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
         && request.resource.data.name.size() <= 80
@@ -228,7 +240,7 @@ service cloud.firestore {
         && request.resource.data.customerUid == me()
         && request.resource.data.status == 'open'
         && request.resource.data.technicianUid == ''
-        && request.resource.data.trade in ['ac','washer','fridge','heater','general']
+        && request.resource.data.trade in ['electrician','carpenter','plumber','painter','appliances','metal']
         && request.resource.data.zone is string
         && request.resource.data.zone.size() > 0
         && request.resource.data.zone.size() < 60
@@ -513,6 +525,8 @@ service cloud.firestore {
         /* الزبون بيلغي طلبه (قبل ما الفني يبدأ) */
         || (signedIn() && resource.data.customerUid == me()
             && resource.data.status in ['open','pending','accepted']
+            /* بعد «أنا في الطريق» الإلغاء بقى عليه غرامة، فمش بيتنفّذ من هنا */
+            && !resource.data.get('onTheWay', false)
             && request.resource.data.status == 'cancelled'
             && request.resource.data.customerUid == resource.data.customerUid
             && request.resource.data.problem == resource.data.problem
@@ -659,6 +673,8 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.ratedJob)).data.customerUid == me()
         && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.ratedJob)).data.settled == true
         && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.ratedJob)).data.ratedBy == me()
+        /* التقييم مرة واحدة لكل طلب: الطلب مايكونش متقيّم قبل كده */
+        && !('ratedBy' in get(/databases/$(database)/documents/jobs/$(request.resource.data.ratedJob)).data)
         && request.resource.data.ratingCount == resource.data.get('ratingCount', 0) + 1
         && request.resource.data.ratingSum - resource.data.get('ratingSum', 0) >= 1
         && request.resource.data.ratingSum - resource.data.get('ratingSum', 0) <= 5
@@ -707,6 +723,9 @@ service cloud.firestore {
             && request.resource.data.key == resource.data.key
             && request.resource.data.freeUsed == resource.data.get('freeUsed', 0) + 1
             && request.resource.data.lastCommission == getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.lastJobId)).data.commission
+            /* الطلب لازم يكون بتاع نفس الفني صاحب الرقم ده، ومينفعش نفس الطلب يتحسب مرتين */
+            && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.lastJobId)).data.get('technicianUid', '') == resource.data.uid
+            && request.resource.data.lastJobId != resource.data.get('lastJobId', '')
             && request.resource.data.debt == resource.data.get('debt', 0) + request.resource.data.lastCommission
             && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.lastJobId)).data.customerUid == me()
             /* أول مرة الرصيد يوصل الحد: بيتكتب وقت تحذير ومهلة السداد (٣ أيام)، ومفيش قفل */
@@ -734,7 +753,12 @@ service cloud.firestore {
         && request.resource.data.type in ['commission','fine','waive','payment','carry']
         && (isAdmin()
             || (request.resource.data.type == 'commission'
-                && jobDoc(request.resource.data.jobId).customerUid == me())
+                && jobDoc(request.resource.data.jobId).customerUid == me()
+                /* القيد بيتكتب في نفس دفعة التسوية: الطلب مسدَّد، والمبلغ هو
+                   العمولة المكتوبة على الطلب نفسه، والفني هو فني الطلب */
+                && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data.get('settled', false) == true
+                && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data.get('commission', -1) == request.resource.data.amount
+                && getAfter(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data.get('technicianUid', '') == request.resource.data.technicianUid)
             || (request.resource.data.type in ['fine','waive']
                 && request.resource.data.by == me()));
       allow update: if isAdmin();
@@ -835,7 +859,8 @@ service cloud.firestore {
       allow delete: if isAdmin() || (signedIn() && resource.data.uid == me())
         /* الزبون بيفك قفل الميعاد لما الشغل يتقفل أو يتلغي — من غير كده
            ميعاد الفني يفضل محجوز للأبد. */
-        || (signedIn() && jobDoc(resource.data.get('jobId', '')).customerUid == me());
+        || (signedIn() && resource.data.get('jobId', '').size() > 5
+            && jobDoc(resource.data.get('jobId', '')).customerUid == me());
       allow update: if false;
     }
 
@@ -954,7 +979,8 @@ service cloud.firestore {
         && jobDoc(request.resource.data.jobId).get('technicianUid', '') != ''
         && (jobDoc(request.resource.data.jobId).customerUid == me()
             || jobDoc(request.resource.data.jobId).get('technicianUid', '') == me())
-        && jobDoc(request.resource.data.jobId).status in ['accepted','quoted','approved','in_progress','done']
+        /* الرسايل مفتوحة في كل حالات الرحلة الحالية، وبتقفل بعد التسوية بس */
+        && jobDoc(request.resource.data.jobId).status in ['accepted','inspected','final','agreed','parts','working','done','quoted','approved','in_progress']
         && !jobDoc(request.resource.data.jobId).get('settled', false)
         && request.resource.data.at == request.time;
       allow update, delete: if isAdmin();
