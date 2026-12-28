@@ -2978,7 +2978,9 @@ function bindCashClaim(){
     busy(b, true, 'بنرفع الصورة…');
     /* المبلغ بيتقري من سجل الرقم نفسه — نفس الرقم اللي المالك بيصفّره */
     fb.db.collection('phones').doc(key).get().then(function(ph){
-      var owed = ph.exists && typeof ph.data().debt === 'number' ? ph.data().debt : 0;
+      var owedPhone = ph.exists && typeof ph.data().debt === 'number' ? ph.data().debt : 0;
+      /* نفس الرقم اللي على الشاشة — الشغل أو الرقم، الأكبر */
+      var owed = Math.max(owedPhone, Number(S.earnOwed) || 0);
       if(owed <= 0){ throw new Error('nothing_owed'); }
       return compressToFit(f).then(function(r){
         return fb.db.collection('cashClaims').add({
@@ -3048,6 +3050,8 @@ function loadOwnerCash(){
           /* دفع → الرصيد صفر والإيقاف بيتفك في نفس اللحظة، مش محتاج خطوة تانية */
           batch.set(fb.db.collection('phones').doc(key), {
             debt: 0,
+            /* علامة إن اللي قبل اللحظة دي اتدفع — الشاشة بتوقف تحسبه */
+            paidAt: firebase.firestore.FieldValue.serverTimestamp(),
             lockUntil: firebase.firestore.FieldValue.delete(),
             fineFor: firebase.firestore.FieldValue.delete(),
             finedAt: firebase.firestore.FieldValue.delete(),
@@ -3840,11 +3844,32 @@ function loadMoney(){
      من السيرفر الأول، وبعدها بنحسب. */
   var fresh = loadProfile(S.user.uid).catch(function(){ return S; });
   fresh.then(function(){
+  /* رصيد الرقم نفسه (phones) — ده اللي القواعد ولوحة المالك بيشتغلوا بيه */
+  var pk0 = (S.profile && S.profile.phoneKey) || '';
+  var phoneReady = pk0
+    ? fb.db.collection('phones').doc(pk0).get().then(function(sn){
+        var pd = sn.exists ? (sn.data() || {}) : {};
+        S.earnDebtPhone = Number(pd.debt) || 0;
+        /* وقت آخر دفعة اتقبلت: الشغل اللي قبلها خلاص اتدفع ومش بيتحسب تاني */
+        S.earnPaidAt = pd.paidAt && pd.paidAt.seconds ? pd.paidAt.seconds * 1000 : 0;
+      }).catch(function(){ S.earnDebtPhone = 0; S.earnPaidAt = 0; })
+    : Promise.resolve(0);
+  phoneReady.then(function(){
   fb.db.collection('jobs').where('technicianUid', '==', S.user.uid).limit(200).get()
     .then(function(snap){
       var rows = [];
       snap.forEach(function(doc){ rows.push({ id: doc.id, d: doc.data() }); });
       var closed = rows.filter(function(r){ return r.d.status === 'done' && r.d.settled === true; });
+      /* اللي اتدفع خلاص مايتحسبش تاني */
+      if(S.earnPaidAt){
+        closed = closed.filter(function(r){
+          var d0 = r.d;
+          var t = (d0.commissionAt && d0.commissionAt.seconds) ? d0.commissionAt.seconds * 1000
+                : ((d0.paidAt && d0.paidAt.seconds) ? d0.paidAt.seconds * 1000
+                : ((d0.updatedAt && d0.updatedAt.seconds) ? d0.updatedAt.seconds * 1000 : 0));
+          return !t || t > S.earnPaidAt;
+        });
+      }
       var freeJobs = cfgNum('freeJobs', 3);
       var byMonth = {};
       closed.sort(function(a, b){
@@ -3879,7 +3904,11 @@ function loadMoney(){
       }).join('');
       /* الغرامة جزء من اللي عليه — من غيرها الشاشة بتقول صفر وهو عليه فلوس */
       var cancelFee = Number(S.profile && S.profile.cancelFeeDue) || 0;
-      var owed = totalOwed + cancelFee;
+      var owedJobs = totalOwed + cancelFee;
+      /* رقم واحد للحقيقة: الأكبر بين اللي طالع من الشغل واللي متسجل على الرقم.
+         قبل كده الشاشة كانت بتحسب من الشغل وزرار الدفع بيقرا phones،
+         فكانت بتقول «مستحق عليك» وتحتها «مفيش مبلغ عليك تدفعه». */
+      var owed = Math.max(owedJobs, Number(S.earnDebtPhone) || 0);
       S.earnOwed = owed;
       var cap = cfgNum('debtCap', 400);
       host.innerHTML =
@@ -3893,7 +3922,9 @@ function loadMoney(){
         (html || '<p class="empty"><span class="big">💵</span>لسه مفيش شغل مقفول.<br><small>أول ما تقفل شغلانة وتتأكد، هتظهر هنا.</small></p>') +
         '<div class="note ok" style="margin-top:14px">' +
           '<b>الدفع بفودافون كاش: ' + esc(vodaNumber() || 'الرقم لسه مش متحدد — المالك هيضيفه') + '</b><br>' +
-          'حوّل المبلغ اللي عليك على الرقم ده، وبعدها ارفع صورة التحويل. المالك بيراجع ويأكد، والرصيد بيتصفّر.' +
+          (owed > 0
+            ? ('حوّل <b>' + money(owed) + '</b> على الرقم ده، وبعدها ارفع صورة التحويل. المالك بيراجع ويأكد، والرصيد بيتصفّر.')
+            : 'مفيش مبلغ عليك دلوقتي — لو حصل شغل جديد، المبلغ هيظهر هنا.') +
           (vodaNumber()
             ? '<div style="margin-top:10px"><input type="file" id="cashShot" accept="image/*" style="display:none"><button class="btn btn-gold btn-sm" type="button" id="cashClaimBtn">حوّلت — ارفع صورة التحويل</button></div>'
             : '') +
@@ -3901,6 +3932,7 @@ function loadMoney(){
       bindCashClaim();
     })
     .catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب أرباحك دلوقتي.</p>'; });
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب أرباحك دلوقتي.</p>'; });
   });
 }
 
