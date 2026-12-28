@@ -282,3 +282,11 @@ input,textarea,select{min-height:46px;border-radius:var(--radius-sm);font-size:1
 .pend-note{margin:0 0 10px}
 .pend-note b{color:var(--gold-bright)}
 .badge.pending{background:rgba(201,168,106,.18);color:var(--gold-bright);border:1px solid rgba(201,168,106,.5)}
+
+/* ======================= لوحة المالك: الأرقام والشاشات ======================= */
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
+.stat{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:10px 12px}
+.stat-k{display:block;font-size:.78rem;color:var(--muted)}
+.stat-v{display:block;font-size:1.2rem;margin:3px 0}
+.stat-s{display:block;font-size:.72rem;color:var(--muted);line-height:1.35}
+.msg-text{font-size:.9rem;margin:6px 0;white-space:pre-wrap;word-break:break-word}

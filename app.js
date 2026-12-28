@@ -3017,7 +3017,7 @@ function loadOwnerCash(){
       return '<article class="job" data-cash="' + esc(r.id) + '"><header><bdi dir="ltr">' + esc(phone) + '</bdi>' +
         '<span class="badge open">' + money(r.d.amount || 0) + '</span></header>' +
         '<dl><div><dt>الصورة</dt><dd><span data-shotbox="' + esc(r.id) + '">بيحمّل…</span></dd></div></dl>' +
-        '<div class="actions"><button class="btn btn-green btn-sm" type="button" data-cashok="' + esc(r.id) + '">استلمت — صفّر الرصيد</button></div></article>';
+        '<div class="actions"><button class="btn btn-green btn-sm" type="button" data-cashok="' + esc(r.id) + '">تم استلام</button></div></article>';
     }).join('');
     /* صورة الإيصال بتتجاب من مستندها المقفول على المالك */
     rows.forEach(function(r){
@@ -3061,8 +3061,8 @@ function loadOwnerCash(){
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
         batch.commit().then(function(){
-          toast('اتأكد التحويل والرصيد اتصفّر');
-          loadOwnerCash(); loadOwnerBalances();
+          toast('تم الاستلام — الرصيد اتصفّر والحساب رجع يشتغل');
+          loadOwnerCash(); loadOwnerBalances(); loadOwnerPaidHistory();
         }).catch(function(e){ busy(b, false); toast('ما كملش (' + ((e && e.code) || '') + ')'); });
       });
     });
@@ -4413,6 +4413,7 @@ function boot(){
   if(JOIN_TECH){ applyJoinTechFraming(); }
   if(JOIN_CUST){ applyJoinCustFraming(); }
   renderAppDoors();
+  ownerTabsInit();
   showOnly('vLoading');
   ensureFirebase().then(function(){
     fb.auth.onAuthStateChanged(onAuthState);
@@ -4422,6 +4423,297 @@ function boot(){
   });
 }
 
+
+
+/* ======================= لوحة المالك: تابات وشاشات =======================
+   كل تاب بيحمّل بياناته أول مرة يتفتح بس، عشان القراءات تفضل على المجاني. */
+var OWNER_TAB_FN = {
+  ov: function(){ loadOwnerStats(); loadOwnerLive(); },
+  tech: function(){ loadOwnerTechs(); loadOwnerPending(); loadOwnerBalances(); },
+  cust: function(){ loadOwnerCusts(); },
+  jobs: function(){ loadOwnerAllJobs(); loadOwnerJobs(); loadOwnerUnconfirmed(); loadOwnerAdvanceMismatch(); },
+  pay: function(){ loadOwnerCash(); loadOwnerPaidHistory(); },
+  chat: function(){ loadOwnerChats(); },
+  comp: function(){ loadOwnerComplaints(); loadOwnerCancels(); loadOwnerDisputes(); },
+  set: function(){ loadOwnerSettings(); }
+};
+var OWNER_TABS = ['ov','tech','cust','jobs','pay','chat','comp','set'];
+function ownerTabShow(name){
+  OWNER_TABS.forEach(function(n){
+    var p = document.getElementById('oPane_' + n);
+    if(p){ p.hidden = (n !== name); }
+  });
+  $$('#ownerTabs [data-otab]').forEach(function(b){
+    b.setAttribute('aria-selected', b.getAttribute('data-otab') === name ? 'true' : 'false');
+  });
+  var fn = OWNER_TAB_FN[name];
+  if(fn){ try{ fn(); }catch(e){} }
+}
+function ownerTabsInit(){
+  var box = document.getElementById('ownerTabs');
+  if(!box || box.__bound) return;
+  box.__bound = true;
+  $$('#ownerTabs [data-otab]').forEach(function(b){
+    b.addEventListener('click', function(){ ownerTabShow(b.getAttribute('data-otab')); });
+  });
+}
+
+/* نظرة عامة: أرقام محسوبة من الطلبات والعمولات نفسها */
+function loadOwnerStats(){
+  var host = $('#ownerStats');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  Promise.all([
+    fb.db.collection('users').get(),
+    fb.db.collection('jobs').get(),
+    fb.db.collection('ledger').get().catch(function(){ return null; }),
+    fb.db.collection('cashClaims').where('status','==','pending').get().catch(function(){ return null; }),
+    fb.db.collection('complaints').get().catch(function(){ return null; })
+  ]).then(function(r){
+    var users = r[0], jobs = r[1], led = r[2], claims = r[3], comps = r[4];
+    var nTech = 0, nCust = 0, nPend = 0, nBlocked = 0;
+    users.forEach(function(d){
+      var x = d.data() || {};
+      if(x.role === 'technician'){ nTech++; if(x.status === 'pending') nPend++; if(x.status === 'blocked') nBlocked++; }
+      else if(x.role === 'customer'){ nCust++; }
+    });
+    var total = 0, live = 0, done = 0, gross = 0, open = 0;
+    jobs.forEach(function(d){
+      var x = d.data() || {};
+      total++;
+      if(['open','accepted','quoted','approved','in_progress'].indexOf(x.status) >= 0){ live++; }
+      if(x.status === 'open'){ open++; }
+      if(x.status === 'done'){ done++; gross += Number(x.finalAmount || 0); }
+    });
+    var comm = 0, paid = 0;
+    if(led){ led.forEach(function(d){ var v = d.data() || {}; var a = Number(v.amount || 0); if(v.type === 'commission'){ comm += a; } else if(v.type === 'payment'){ paid += a; } }); }
+    var claimN = 0, claimSum = 0;
+    if(claims){ claims.forEach(function(d){ claimN++; claimSum += Number((d.data() || {}).amount || 0); }); }
+    var compN = 0;
+    if(comps){ comps.forEach(function(){ compN++; }); }
+
+    function tile(k, v, sub){
+      return '<div class="stat"><span class="stat-k">' + k + '</span><b class="stat-v">' + v + '</b>' +
+        (sub ? '<span class="stat-s">' + sub + '</span>' : '') + '</div>';
+    }
+    host.innerHTML = '<div class="stats">' +
+      tile('فنيين', ar(nTech), 'مفعّل ' + ar(nTech - nPend - nBlocked) + ' · مراجعة ' + ar(nPend) + ' · موقوف ' + ar(nBlocked)) +
+      tile('زباين', ar(nCust), 'حسابات مسجّلة') +
+      tile('طلبات', ar(total), 'شغّالة ' + ar(live) + ' · خلصت ' + ar(done)) +
+      tile('مفتوحة دلوقتي', ar(open), 'مستنية فني') +
+      tile('فلوس الشغل المكتمل', money(gross), 'إجمالي أسعار الطلبات اللي خلصت') +
+      tile('عمولة المنصة', money(comm), 'من سجل العمولات') +
+      tile('دفعات اتقبلت', money(paid), 'اتأكدت من لوحة المالك') +
+      tile('دفعات مستنية', ar(claimN) + ' · ' + money(claimSum), claimN ? 'محتاجة تأكيدك' : 'مفيش حاجة مستنية') +
+      tile('شكاوى', ar(compN), 'من صفحة «اشتكي»') +
+    '</div>';
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الأرقام دلوقتي.</p>'; });
+}
+
+/* كل الفنيين: تفعيل/إيقاف + رصيد + مستندات */
+function loadOwnerTechs(){
+  var host = $('#ownerTechList');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  Promise.all([
+    fb.db.collection('users').where('role','==','technician').limit(200).get(),
+    fb.db.collection('techs').limit(200).get().catch(function(){ return null; }),
+    fb.db.collection('phones').limit(500).get().catch(function(){ return null; })
+  ]).then(function(r){
+    var users = r[0], techs = r[1], phones = r[2];
+    var tmap = {}, pmap = {};
+    if(techs){ techs.forEach(function(d){ tmap[d.id] = d.data() || {}; }); }
+    if(phones){ phones.forEach(function(d){ pmap[d.id] = d.data() || {}; }); }
+    var rows = [];
+    users.forEach(function(d){ rows.push({ uid: d.id, u: d.data() || {} }); });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش فنيين لسه.</p>'; return; }
+    var cap = cfgNum('debtCap', 400);
+    host.innerHTML = rows.map(function(r){
+      var t = tmap[r.uid] || {};
+      var key = r.u.phoneKey || t.phoneKey || '';
+      var p = key ? (pmap[key] || {}) : {};
+      var debt = Number(p.debt || 0);
+      var lockUntil = p.lockUntil && p.lockUntil.seconds ? p.lockUntil.seconds * 1000 : 0;
+      var st = r.u.status || 'pending';
+      var badge = st === 'active' ? '<span class="badge done">مفعّل</span>'
+        : (st === 'blocked' ? '<span class="badge err">مقفول</span>' : '<span class="badge open">قيد المراجعة</span>');
+      if(lockUntil > Date.now()){ badge += '<span class="badge err">موقوف لحد ' + esc(new Date(lockUntil).toLocaleDateString('ar-EG')) + '</span>'; }
+      var phone = key ? (key.length === 10 ? '0' + key : key) : '';
+      var trades = (t.trades || []).length ? t.trades.join(' · ') : '';
+      return '<article class="job"><header><b>' + esc(r.u.name || 'فني') + '</b>' + badge + '</header>' +
+        '<dl>' +
+          (phone ? '<div><dt>الرقم</dt><dd><bdi dir="ltr">' + esc(phone) + '</bdi></dd></div>' : '') +
+          (trades ? '<div><dt>الحرف</dt><dd>' + esc(trades) + '</dd></div>' : '') +
+          (t.zone ? '<div><dt>المنطقة</dt><dd>' + esc(t.zone) + '</dd></div>' : '') +
+          '<div><dt>عليه</dt><dd>' + money(debt) + (debt >= cap ? ' — عدّى الحد' : '') + '</dd></div>' +
+          '<div><dt>المستندات</dt><dd>' + (t.photo ? 'سيلفي ✓' : 'مفيش سيلفي') + ' · ' + (r.u.idPhoto ? 'بطاقة ✓' : 'مفيش بطاقة') + '</dd></div>' +
+        '</dl>' +
+        '<div class="actions">' +
+          (st === 'active'
+            ? '<button class="btn btn-ghost btn-sm" type="button" data-otblock="' + esc(r.uid) + '">اقفل الحساب</button>'
+            : '<button class="btn btn-green btn-sm" type="button" data-otact="' + esc(r.uid) + '">فعّل الحساب</button>') +
+          (key ? '<button class="btn btn-ghost btn-sm" type="button" data-otclear="' + esc(key) + '">صفّر الرصيد</button>' : '') +
+        '</div></article>';
+    }).join('');
+
+    function setTechStatus(uid, status, msg){
+      var ts = firebase.firestore.FieldValue.serverTimestamp();
+      return fb.db.collection('users').doc(uid).update({ status: status, updatedAt: ts })
+        .then(function(){ return fb.db.collection('techs').doc(uid).set({ status: status, updatedAt: ts }, { merge: true }).catch(function(){}); })
+        .then(function(){ toast(msg); loadOwnerTechs(); });
+    }
+    $$('[data-otact]', host).forEach(function(b){
+      b.addEventListener('click', function(){
+        busy(b, true, '…');
+        setTechStatus(b.getAttribute('data-otact'), 'active', 'الحساب اتفعّل').catch(function(e){ busy(b, false); toast('ما كملش (' + ((e && e.code) || '') + ')'); });
+      });
+    });
+    $$('[data-otblock]', host).forEach(function(b){
+      b.addEventListener('click', function(){
+        busy(b, true, '…');
+        setTechStatus(b.getAttribute('data-otblock'), 'blocked', 'الحساب اتقفل').catch(function(e){ busy(b, false); toast('ما كملش (' + ((e && e.code) || '') + ')'); });
+      });
+    });
+    $$('[data-otclear]', host).forEach(function(b){
+      b.addEventListener('click', function(){
+        var key = b.getAttribute('data-otclear');
+        if(!window.confirm('هيتشال اللي على الرقم ده ويتفك الإيقاف. تكمل؟')) return;
+        busy(b, true, '…');
+        var F = firebase.firestore.FieldValue;
+        fb.db.collection('phones').doc(key).set({
+          debt: 0, warnedAt: F.delete(), warnCount: 0, lockUntil: F.delete(),
+          fineFor: F.delete(), finedAt: F.delete(), fineAmount: F.delete(), updatedAt: F.serverTimestamp()
+        }, { merge: true }).then(function(){ toast('اتصفّر'); loadOwnerTechs(); loadOwnerBalances(); })
+          .catch(function(e){ busy(b, false); toast('ما كملش (' + ((e && e.code) || '') + ')'); });
+      });
+    });
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الفنيين دلوقتي.</p>'; });
+}
+
+/* الزباين */
+function loadOwnerCusts(){
+  var host = $('#ownerCustList');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  Promise.all([
+    fb.db.collection('users').where('role','==','customer').limit(300).get(),
+    fb.db.collection('jobs').limit(500).get().catch(function(){ return null; })
+  ]).then(function(r){
+    var users = r[0], jobs = r[1];
+    var byCust = {};
+    if(jobs){ jobs.forEach(function(d){ var x = d.data() || {}; if(x.customerUid){ byCust[x.customerUid] = (byCust[x.customerUid] || 0) + 1; } }); }
+    var rows = [];
+    users.forEach(function(d){ rows.push({ uid: d.id, u: d.data() || {} }); });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش زباين لسه.</p>'; return; }
+    rows.sort(function(a, b){ return (byCust[b.uid] || 0) - (byCust[a.uid] || 0); });
+    host.innerHTML = rows.map(function(r){
+      var fee = Number(r.u.cancelFeeDue || 0);
+      return '<article class="job"><header><b>' + esc(r.u.name || 'زبون') + '</b>' +
+        '<span class="badge">' + ar(byCust[r.uid] || 0) + ' طلب</span></header>' +
+        '<dl>' +
+          (fee > 0 ? '<div><dt>غرامة إلغاء</dt><dd>' + money(fee) + '</dd></div>' : '') +
+          '<div><dt>الحالة</dt><dd>' + esc(r.u.status || '—') + '</dd></div>' +
+        '</dl></article>';
+    }).join('');
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الزباين دلوقتي.</p>'; });
+}
+
+/* كل الطلبات */
+function loadOwnerAllJobs(){
+  var host = $('#ownerAllJobs');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('jobs').orderBy('createdAt','desc').limit(100).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() || {} }); });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش طلبات لسه.</p>'; return; }
+    host.innerHTML = rows.map(function(r){
+      var x = r.d;
+      var st = STATUS_LABEL[x.status] || TECH_STATUS_LABEL[x.status] || x.status || '—';
+      var at = x.createdAt && x.createdAt.seconds ? new Date(x.createdAt.seconds * 1000) : null;
+      return '<article class="job"><header><b>' + esc(x.service || 'صيانة') + '</b><span class="badge ' + esc(x.status || '') + '">' + esc(st) + '</span></header>' +
+        '<dl>' +
+          '<div><dt>الطلب</dt><dd>' + esc(r.id.slice(-6).toUpperCase()) + (at ? ' · ' + ar(at.getDate()) + '/' + ar(at.getMonth() + 1) : '') + '</dd></div>' +
+          '<div><dt>الفني</dt><dd>' + esc(x.technicianName || '—') + '</dd></div>' +
+          '<div><dt>السعر</dt><dd>' + (Number(x.finalAmount || x.price || 0) ? money(Number(x.finalAmount || x.price || 0)) : '—') + '</dd></div>' +
+        '</dl></article>';
+    }).join('');
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الطلبات دلوقتي.</p>'; });
+}
+
+/* الدفعات اللي اتأكدت */
+function loadOwnerPaidHistory(){
+  var host = $('#ownerPaidList');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('cashClaims').where('status','==','confirmed').limit(100).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() || {} }); });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش دفعات اتأكدت لسه.</p>'; return; }
+    rows.sort(function(a, b){
+      var ta = a.d.confirmedAt && a.d.confirmedAt.seconds ? a.d.confirmedAt.seconds : 0;
+      var tb = b.d.confirmedAt && b.d.confirmedAt.seconds ? b.d.confirmedAt.seconds : 0;
+      return tb - ta;
+    });
+    host.innerHTML = rows.slice(0, 40).map(function(r){
+      var key = r.d.phoneKey || '';
+      var phone = key ? (key.length === 10 ? '0' + key : key) : '';
+      var at = r.d.confirmedAt && r.d.confirmedAt.seconds ? new Date(r.d.confirmedAt.seconds * 1000) : null;
+      return '<article class="job"><header><bdi dir="ltr">' + esc(phone) + '</bdi>' +
+        '<span class="badge done">' + money(r.d.amount || 0) + '</span></header>' +
+        '<dl><div><dt>اتأكدت</dt><dd>' + (at ? (ar(at.getDate()) + '/' + ar(at.getMonth() + 1) + '/' + ar(at.getFullYear())) : '—') + '</dd></div></dl></article>';
+    }).join('');
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الدفعات دلوقتي.</p>'; });
+}
+
+/* المحادثات */
+function loadOwnerChats(){
+  var host = $('#ownerChatList');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('messages').orderBy('at','desc').limit(60).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push(d.data() || {}); });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش رسايل لسه.</p>'; return; }
+    host.innerHTML = rows.map(function(x){
+      var at = x.at && x.at.seconds ? new Date(x.at.seconds * 1000) : null;
+      return '<article class="job"><header><b>' + (x.fromRole === 'technician' ? 'فني' : 'زبون') + '</b>' +
+        '<span class="meta">' + (at ? (ar(at.getDate()) + '/' + ar(at.getMonth() + 1) + ' ' + ar(at.getHours()) + ':' + (at.getMinutes() < 10 ? '0' : '') + ar(at.getMinutes())) : '') + '</span></header>' +
+        '<p class="msg-text">' + esc(x.text || '') + '</p>' +
+        '<p class="note" style="font-size:.75rem;opacity:.7">طلب ' + esc(String(x.jobId || '').slice(-6).toUpperCase()) + '</p></article>';
+    }).join('');
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب المحادثات دلوقتي.</p>'; });
+}
+
+/* الشكاوى */
+function loadOwnerComplaints(){
+  var host = $('#ownerComplaintsList');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('complaints').limit(100).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() || {} }); });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش شكاوى.</p>'; return; }
+    rows.sort(function(a, b){
+      var ta = a.d.createdAt && a.d.createdAt.seconds ? a.d.createdAt.seconds : 0;
+      var tb = b.d.createdAt && b.d.createdAt.seconds ? b.d.createdAt.seconds : 0;
+      return tb - ta;
+    });
+    host.innerHTML = rows.slice(0, 50).map(function(r){
+      var x = r.d;
+      var at = x.createdAt && x.createdAt.seconds ? new Date(x.createdAt.seconds * 1000) : null;
+      var shots = Array.isArray(x.photos) ? x.photos.slice(0, 3) : [];
+      return '<article class="job"><header><b>' + esc(x.name || 'زبون') + '</b>' +
+        '<span class="badge open">' + esc(x.status || 'new') + '</span></header>' +
+        '<p class="msg-text">' + esc(x.what || '') + '</p>' +
+        (x.order ? '<p class="note" style="font-size:.8rem">طلب ' + esc(String(x.order).slice(-8)) + '</p>' : '') +
+        (x.phone ? '<p class="note" style="font-size:.8rem"><bdi dir="ltr">' + esc(x.phone) + '</bdi></p>' : '') +
+        (at ? '<p class="note" style="font-size:.75rem;opacity:.7">' + ar(at.getDate()) + '/' + ar(at.getMonth() + 1) + '</p>' : '') +
+        (shots.length ? '<div class="photos">' + shots.map(function(u){ return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt=""></a>'; }).join('') + '</div>' : '') +
+        '</article>';
+    }).join('');
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الشكاوى دلوقتي.</p>'; });
+}
 
 /* ======================= تنبيهات المتصفح (Web Push عبر Worker مجاني) =======================
    الفني بيشغّل التنبيهات مرة واحدة، والاشتراك بيتخزن في الـWorker (KV) تحت uid بتاعه.
