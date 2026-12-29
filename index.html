@@ -1232,12 +1232,10 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
 
                   <fieldset class="fset">
                     <legend class="flabel">طريقة الدفع</legend>
-                    <div class="payopts">
-                      <label class="payopt"><input class="sr-only" type="radio" name="pay" value="كاش بعد الشغل"><span class="pay-in"><b>كاش</b><small>بتدفع للفني بعد ما الشغل يخلص</small></span></label>
-                      <label class="payopt"><input class="sr-only" type="radio" name="pay" value="كارت (لو الفني بيقبل)"><span class="pay-in"><b>كارت</b><small>لو الفني عنده ماكينة، وبتتفقوا قبل الزيارة</small></span></label>
-                      <label class="payopt"><input class="sr-only" type="radio" name="pay" value="محفظة إلكترونية (لو الفني بيقبل)"><span class="pay-in"><b>محفظة</b><small>فودافون كاش أو غيرها، حسب اتفاقك مع الفني</small></span></label>
+                    <div class="paybox" style="margin-top:10px">
+                      <div class="payline"><span>الدفع</span><b>كاش بعد إتمام الشغل</b></div>
+                      <p>الصفحة مش بتاخد أي دفع. بتدفع للفني كاش بعد ما الشغل يخلص، وبالسعر اللي وافقت عليه بالظبط.</p>
                     </div>
-                    <p class="pay-note">الصفحة مش بتاخد أي دفع. الكاش بيتدفع للفني بعد إتمام الشغل. الكارت والمحفظة بيتفقوا مع الفني قبل الزيارة، ومش كل الفنيين بيقبلوهم.</p>
                   </fieldset>
 
                   <div class="frow">
@@ -1260,8 +1258,8 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
                   <div class="paybox">
                     <div class="payline"><span>السعر</span><b id="reviewPriceLine">بعد الكشف — مش أقل من ١٥٠ جنيه</b></div>
                     <p>الشغل مش بيبدأ غير لما توافق على السعر.</p>
-                    <div class="payline"><span>الدفع</span><b>حسب اللي اخترته</b></div>
-                    <p>الصفحة مش بتاخد أي دفع. الكارت والمحفظة حسب اتفاقك مع الفني.</p>
+                    <div class="payline"><span>الدفع</span><b>كاش بعد الشغل</b></div>
+                    <p>الصفحة مش بتاخد أي دفع. بتدفع للفني كاش بعد ما الشغل يخلص.</p>
                   </div>
                 </div>
               </div>
@@ -1345,7 +1343,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
             </div>
 
             <div class="examples">
-              <p class="ex-note">التلات بطاقات اللي تحت <b>أمثلة</b> بتوضح شكل التقييم على الصفحة، مش تقييمات زباين حقيقيين.</p>
+              <p class="ex-note">التلات بطاقات دي <b>أمثلة</b> بتوضح شكل التقييم على الصفحة.</p>
               <div class="ex-grid">
                 <article class="ex-card">
                   <span class="ex-chip">مثال</span>
@@ -1365,7 +1363,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
               </div>
             </div>
 
-            <p class="proto">التقييم بيتسجل عند صنايعي في لوحة الطلبات، ومش بينشر على الصفحة. الأمثلة اللي فوق <b>مش تقييمات حقيقية</b>.</p>
+            <p class="proto">التقييم بيتسجل عند صنايعي، ومش بينشر على الصفحة.</p>
           </div>
         </div>
       </div>
@@ -1409,7 +1407,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
             <li><span><b>غسالات:</b> طرمبة، تصريف، عصر</span></li>
             <li><span><b>ثلاجات:</b> كباس، ترموستات، تسريب</span></li>
           </ul>
-          <p class="tnote">اللي فوق مثال لشكل الفني في اللستة، مش فني حقيقي ولا تقييم حقيقي. اللي بيظهر لك في الحجز بيانات فنيين مسجلين على صنايعي فعلاً.</p>
+          <p class="tnote">ده شكل كارت الفني اللي بتشوفه في الحجز. اللي بيظهر لك في الحجز بيانات فنيين مسجلين على صنايعي فعلاً.</p>
         </article>
 
         <ul class="tech-points">
@@ -1417,7 +1415,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
             <svg width="19" height="19" aria-hidden="true"><use href="#i-star"/></svg>
             <div>
               <h3>تقييم من الزباين اللي قبلك</h3>
-              <p>النجوم اللي جنب الاسم جاية من شغل خلص وقفله الزبون. لو الفني لسه مفيش له تقييم، مكتوب جنبه «لسه مفيش تقييمات» بدل ما نخترع رقم أو نعرض صفر نجوم.</p>
+              <p>النجوم اللي جنب الاسم جاية من شغل خلص وقفله الزبون. ولو الفني لسه مفيش له تقييم، مكتوب جنبه «لسه مفيش تقييمات».</p>
             </div>
           </li>
           <li>
@@ -1527,7 +1525,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
         </details>
         <details>
           <summary>الدفع إزاي؟</summary>
-          <p class="answer">الكاش بيتدفع للفني بعد إتمام الشغل. الكارت أو المحفظة حسب الفني، ومش كل الفنيين بيقبلوهم، فاسأله قبل الزيارة — رقمه بيظهر لك في اللستة. الصفحة نفسها مش بتاخد أي دفع.</p>
+          <p class="answer">الكاش بيتدفع للفني بعد إتمام الشغل، وبالسعر اللي وافقت عليه بالظبط. الصفحة نفسها مش بتاخد أي دفع.</p>
         </details>
         <details>
           <summary>قطع الغيار؟</summary>
@@ -1574,14 +1572,13 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
     <div>
       <p class="footer-meta" style="margin-top:10px">
         <span class="cov coverage-text">القاهرة الجديدة والتجمع (الخامس والأول والثالث) وبيت الوطن والرحاب ومدينة نصر ومصر الجديدة</span><br>
-        السعر النهائي بيتقال بعد الكشف والزبون بيوافق عليه قبل الشغل. الكاش بيتدفع بعد إتمام الشغل، والكارت أو المحفظة حسب الفني.<br>
-        السعر النهائي بيتقال بعد الكشف وتوافق عليه قبل الشغل، ومفيش أي زيادة على اللي بتدفعه.
+        السعر النهائي بيتقال بعد الكشف وانت اللي توافق عليه قبل الشغل. الكاش بيتدفع بعد إتمام الشغل، ومفيش أي زيادة على اللي بتدفعه.
       </p>
     </div>
     <div class="footer-side">
       <button class="btn btn-ghost btn-sm" type="button" data-open-complaint>شكوى على زيارة</button>
       <a class="footer-link" href="app.html">حسابي وطلباتي</a>
-      <a class="footer-link admin-link" href="#" id="adminLink">لوحة الطلبات</a>
+      <a class="footer-link admin-link" href="#" id="adminLink" hidden>لوحة الطلبات</a>
     </div>
   </div>
   <div class="wrap">
@@ -1702,8 +1699,6 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
         <div id="adminRows" class="arows"></div>
         <h4 class="admin-sub">التقييمات</h4>
         <div id="adminRatings" class="arows"></div>
-        <h4 class="admin-sub">بلاغات الكلاب</h4>
-        <div id="adminDogs" class="arows"></div>
         <h4 class="admin-sub">الشكاوى</h4>
         <div id="adminComplaints" class="arows"></div>
       </div>
@@ -2313,7 +2308,7 @@ function validateStep(n){
     return 'الدبوس بره منطقة ' + state.area + ' بكتير. حرّك الدبوس جوه المنطقة اللي اخترتها، أو اختار المنطقة اللي فيها الدبوس من القائمة — إحنا مش بنغيّرها عنك.';
   }
   if(n === 2 && !state.when){ return 'اختار الوقت اللي يناسبك.'; }
-  if(n === 2 && !state.payment){ return 'اختار طريقة الدفع.'; }
+  if(n === 2 && !state.payment){ state.payment = 'كاش بعد إتمام الشغل'; }
   if(n === 2 && clean(state.name).length < 2){ return 'اكتب اسمك، عشان الفني يعرف ينادي عليك.'; }
   if(n === 2 && !phoneOk(state.phone)){ return 'اكتب رقم موبايل مصري صح، زي 01012345678.'; }
   if(n === 3 && !state.tech){ return 'اختار الصنايعي اللي هيعمل الشغل.'; }
@@ -4444,6 +4439,14 @@ function afterGateSignIn(){
 
 function onAuthChanged(user){
   fb.user = user || null;
+  /* لينك اللوحة للمالك بس: الزائر مش بيشوفه */
+  try{
+    var al = $('#adminLink');
+    if(al){
+      var isOwner = !!(user && String(user.email || '').toLowerCase() === String(CONFIG.ADMIN_EMAIL || '').toLowerCase());
+      al.hidden = !(isOwner || location.hash === '#admin');
+    }
+  }catch(e){}
   if(!user){ fb.profile = null; fb.contact = null; fb.role = ''; return Promise.resolve(); }
   return loadAuthProfile().then(function(){
     var d = $('#authModal');
@@ -4598,19 +4601,6 @@ function ratingCard(r){
       (d.order ? ' · طلب ' + esc(d.order) : '') + '</p>' +
     '<dl class="adtl"><div><dt>التعليق</dt><dd>' + (d.comment ? esc(d.comment) : 'مفيش تعليق') + '</dd></div></dl>' +
     '<footer><button class="btn btn-ghost btn-sm" data-del="ratings:' + r.id + '">مسح</button></footer></article>';
-}
-function dogCard(r){
-  var d = r.d;
-  var loc = (d.lat != null && d.lng != null)
-    ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + d.lat + ',' + d.lng + '">الموقع على الخريطة</a>'
-    : '';
-  return '<article class="acard">' +
-    '<header><b>' + esc(d.kind || 'بلاغ') + '</b><span>' + fmtDate(d.createdAt) + '</span></header>' +
-    '<dl class="adtl">' +
-      '<div><dt>المكان</dt><dd>' + esc(d.place) + '</dd></div>' +
-      '<div><dt>التفاصيل</dt><dd>' + (d.notes ? esc(d.notes) : 'مفيش') + '</dd></div>' +
-    '</dl>' + mediaHTML(d.photos, 'photo') +
-    '<footer>' + loc + '<button class="btn btn-ghost btn-sm" data-del="dogReports:' + r.id + '">مسح</button></footer></article>';
 }
 function complaintCard(r){
   var d = r.d;
@@ -4972,8 +4962,6 @@ function loadAdmin(){
     count:function(n){ $('#adminMsg2').textContent = n ? ('آخر ' + ar(n) + ' طلب') : ''; } });
   fillSection({ host:'#adminRatings', col:'ratings', title:'التقييمات', limit:50, render:ratingCard,
     empty:'مفيش تقييمات لسه.' });
-  fillSection({ host:'#adminDogs', col:'dogReports', title:'بلاغات الكلاب', limit:50, render:dogCard,
-    empty:'مفيش بلاغات كلاب لسه.' });
   fillSection({ host:'#adminComplaints', col:'complaints', title:'الشكاوى', limit:50, render:complaintCard,
     empty:'مفيش شكاوى.' });
 }
@@ -4997,6 +4985,15 @@ $('#adminLink').addEventListener('click', function(e){
   });
 });
 $('#adminClose').addEventListener('click', function(){ showAdmin(false); });
+
+/* المالك بيدخل اللوحة من /#admin. اللينك نفسه مخفي عن الزوار. */
+if(location.hash === '#admin'){
+  var adminEntry = $('#adminLink');
+  if(adminEntry){
+    adminEntry.hidden = false;
+    setTimeout(function(){ try{ adminEntry.click(); }catch(e){} }, 400);
+  }
+}
 $('#adminGateBtn').addEventListener('click', submitGate);
 $('#adminCode').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ submitGate(); } });
 $('#adminCode2').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ submitGate(); } });
