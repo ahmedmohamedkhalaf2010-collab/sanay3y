@@ -1,7 +1,7 @@
 /* صنايعي — service worker بسيط: بيخلي التطبيق يفتح من غير نت،
    وبيحدّث نفسه في الخلفية لما النت يرجع. مش بيلمس أي طلب لـ Firebase
    ولا Cloudinary ولا أي API — دول لازم يروحوا للشبكة على طول. */
-var CACHE = 'sanay3y-v174'; /* زوّد الرقم ده مع كل نشر — ده اللي بيمسح الكاش القديم */
+var CACHE = 'sanay3y-v175'; /* زوّد الرقم ده مع كل نشر — ده اللي بيمسح الكاش القديم */
 var SHELL = [
   './',
   './index.html',
@@ -12,7 +12,9 @@ var SHELL = [
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
-  './apple-touch-icon.png'
+  './apple-touch-icon.png',
+  './fonts/cairo-arabic.woff2',
+  './fonts/cairo-latin-small.woff2'
 ];
 
 self.addEventListener('install', function(e){
@@ -55,17 +57,23 @@ self.addEventListener('fetch', function(e){
     );
     return;
   }
-  /* ملفات ثابتة: المحفوظ الأول، وبنحدّثه في الخلفية */
-  /* ملفات التطبيق: الشبكة الأول عشان الموقع مايفضلش على نسخة قديمة، والمحفوظ بس لو النت فصل */
+  /* ملفات ثابتة: المحفوظ الأول (فوري) وبنحدّثه في الخلفية للزيارة الجاية.
+     كل ملف اسمه فيه رقم النسخة (app.js?v=، shared.js?v=)، والكاش نفسه بيتغير
+     مع كل نشر، فاللي في الكاش مش نسخة قديمة. الصفحات نفسها لسه من الشبكة الأول. */
   e.respondWith(
-    fetch(req).then(function(res){
-      if(res && res.status === 200){
-        var copy = res.clone();
-        caches.open(CACHE).then(function(c){ c.put(req, copy); });
+    caches.match(req).then(function(hit){
+      var net = fetch(req).then(function(res){
+        if(res && res.status === 200){
+          var copy = res.clone();
+          caches.open(CACHE).then(function(c){ c.put(req, copy); });
+        }
+        return res;
+      });
+      if(hit){
+        net.catch(function(){});
+        return hit;
       }
-      return res;
-    }).catch(function(){
-      return caches.match(req);
+      return net.catch(function(){ return caches.match(req); });
     })
   );
 });
