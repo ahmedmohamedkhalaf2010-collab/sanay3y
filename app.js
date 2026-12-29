@@ -743,6 +743,15 @@ function saveTech(){
       }, { merge:true });
     })
     .then(function(){
+      /* حالة التفعيل ملك المالك، مش ملك الفني. بنقراها من السيرفر دلوقتي
+         بالظبط بدل القيمة اللي كانت متحمّلة في الصفحة وقت الدخول — من غير كده
+         فني ات فعّل بعد ما فتح التطبيق، أول ما يحفظ بياناته بيرجع pending
+         لوحده. القواعد بتقارن status بحالة مستند users، فبنكتب نفس اللي عليه. */
+      return fb.db.collection('users').doc(uid).get().then(function(s){
+        return (s && s.exists && s.data() && s.data().status) ? s.data().status : 'pending';
+      });
+    })
+    .then(function(liveStatus){
       /* نسخة عامة للعرض: الزبون بيشوف منها الاسم والتخصص والتقييم والرقم
          عشان يختار فني. مفيش هنا أي بيانات زبائن. */
       var pubDoc = {
@@ -762,7 +771,7 @@ function saveTech(){
         avail: avail,
         phone: phone,
         phoneKey: phoneKeyOf(phone),
-        status: techStatus(),
+        status: liveStatus,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
       /* الصورة اللي اترفعت قبل الحفظ بتتكتب هنا كمان: الكتابة عليها وقت الرفع
