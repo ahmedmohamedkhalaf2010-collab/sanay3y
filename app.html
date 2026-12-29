@@ -55,7 +55,7 @@
 </head>
 <body>
 <script>/* بيلد ستامب: بيمنع نسخة قديمة متخزنة في البراوزر إنها تفضل شغالة */
-(function(){var B='v172';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
+(function(){var B='v173';var s=location.search||'';if(s.indexOf('b='+B)>=0){return;}
 var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.hash);}catch(e){}})();</script>
 
 
@@ -136,14 +136,14 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
   <!-- ============ اختيار الصفة ============ -->
   <section id="vRole" hidden>
     <div class="card" style="margin-top:28px">
-      <h1>أهلاً بيك 👋</h1>
+      <h1>أهلاً بيك</h1>
       <p style="color:var(--muted)">قبل أي حاجة: انت مين في صنايعي؟ اختار مرة واحدة، وبنفتكرها بعد كده.</p>
 
       <div class="choice two" id="roleChoice">
         <label>
           <input type="radio" name="role" value="customer">
           <div class="choice-body">
-            <div class="choice-emoji">🏠</div>
+            <div class="choice-emoji"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></div>
             <h3>زبون</h3>
             <p>عندي جهاز عايز يتصلح، وعايز ألاقي فني قريب مني.</p>
             <p class="cost">تطلب فني وتتابع الطلب. مفيش بيانات زيادة.</p>
@@ -152,7 +152,7 @@ var q=s?(s+'&b='+B):('?b='+B);try{location.replace(location.pathname+q+location.
         <label>
           <input type="radio" name="role" value="technician">
           <div class="choice-body">
-            <div class="choice-emoji">🧰</div>
+            <div class="choice-emoji"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 21H3l7.3-7.3a4 4 0 0 0 5-5z" transform="rotate(-45 12 12)"/><path d="M9 15l-4 4"/></svg></div>
             <h3>صنايعي</h3>
             <p>بشتغل في التكييف أو الأجهزة، وعايز الطلبات اللي في منطقتي.</p>
             <p class="cost">مراجعة للحساب، وبياناتك: تخصصك، منطقتك، مسافتك، صورة شخصية، وصورة البطاقة.</p>

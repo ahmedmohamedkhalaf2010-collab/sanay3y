@@ -687,10 +687,8 @@ function saveTech(){
   busy(btn, true, 'بنحفظ…');
   var claim = claimPhone(phone).catch(function(e){
     if((e && e.message) === 'cooldown'){
-      var m2 = cooldownMsg(e.until);
-      errBox(box, m2);
-      S.notice = m2;
-      showAppBanner(m2);
+      errBox(box, '');
+      showAppBanner(cooldownMsg(e.until));
       busy(btn, false);
       throw e;
     }
@@ -784,9 +782,7 @@ function saveTech(){
       busy(btn, false);
       if(e && e.message === 'cooldown'){
         var m = cooldownMsg(e.until);
-        errBox(box, m);
-        S.notice = m;
-        errBox(document.getElementById('roleErr'), m);
+        errBox(box, '');
         showAppBanner(m);
         return;
       }
@@ -855,11 +851,8 @@ function saveCust(){
     .catch(function(e){
       busy(btn, false);
       if(e && e.message === 'cooldown'){
-        var mc = cooldownMsg(e.until);
-        errBox(box, mc);
-        S.notice = mc;
-        errBox(document.getElementById('roleErr'), mc);
-        showAppBanner(mc);
+        errBox(box, '');
+        showAppBanner(cooldownMsg(e.until));
         return;
       }
       errBox(box, 'الحفظ ما كملش' + (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني.');
@@ -3579,10 +3572,10 @@ function askDeleteAccount(role){
       if(role === 'technician'){ S.tab.technician = 'profile'; if(typeof techTabs === 'function'){ techTabs(); } }
       else { S.tab.customer = 'profile'; if(typeof custTabs === 'function'){ custTabs(); } }
     }catch(e){}
+    /* الرسالة في الشريط بس — مش مرتين على نفس الشاشة */
     var el2 = document.getElementById('delAccErr');
-    if(el2){ el2.textContent = msg; el2.hidden = false; }
+    if(el2){ el2.hidden = true; el2.textContent = ''; }
     showAppBanner(msg);
-    toast(msg);
   }
   /* الترتيب مقصود: الملف الشخصي الأول. لو القواعد رفضت المسح، الحساب بيفضل
      زي ما هو ومفيش أي حاجة اتغيرت — مش بنقفل الرقم على حساب لسه موجود. */
