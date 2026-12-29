@@ -1,11 +1,13 @@
 /* صنايعي — service worker بسيط: بيخلي التطبيق يفتح من غير نت،
    وبيحدّث نفسه في الخلفية لما النت يرجع. مش بيلمس أي طلب لـ Firebase
    ولا Cloudinary ولا أي API — دول لازم يروحوا للشبكة على طول. */
-var CACHE = 'sanay3y-v177'; /* زوّد الرقم ده مع كل نشر — ده اللي بيمسح الكاش القديم */
+var CACHE = 'sanay3y-v178'; /* زوّد الرقم ده مع كل نشر — ده اللي بيمسح الكاش القديم */
 var SHELL = [
   './',
   './index.html',
   './app.html',
+  './logo-header.svg',
+  './icon.svg',
   './app.css',
   './app.js',
   './manifest.json',

@@ -24,7 +24,7 @@
 <meta name="twitter:title" content="صنايعي | اختار ميعادك والفني، والسعر بعد الكشف">
 <meta name="twitter:description" content="اختار الخدمة وابعت الطلب من الصفحة. السعر النهائي بيتقال بعد الكشف والزبون بيوافق عليه قبل الشغل، والدفع كاش بعد إتمام الشغل.">
 <meta name="twitter:image" content="https://ahmedmohamedkhalaf2010-collab.github.io/sanay3y/og.jpg">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b0c'/%3E%3Crect x='12' y='17' width='40' height='17' rx='4' fill='none' stroke='%23e0c48d' stroke-width='3'/%3E%3Cpath d='M18 28h28' stroke='%23e0c48d' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M22 41c0 5-3 6-3 10M32 41c0 5-3 6-3 10M42 41c0 5-3 6-3 10' stroke='%23e0c48d' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -112,10 +112,9 @@ a{color:inherit}
   min-height:76px;padding-block:14px;flex-wrap:wrap;
 }
 .brand{
-  /* Arabic ascenders and dots need more than a 1.0 line box or the top gets shaved */
-  font-weight:900;font-size:1.6rem;line-height:1.35;padding-top:2px;
-  color:var(--gold-bright);
+  display:inline-block;line-height:0;color:var(--gold-bright);text-decoration:none;
 }
+.brand-mark{display:block;width:116px;height:auto}
 .brand::after{
   content:"";display:block;height:1px;width:100%;margin-top:8px;
   background:linear-gradient(90deg,var(--gold),transparent);
@@ -1026,7 +1025,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
 
 <header class="site-header">
   <div class="wrap header-inner">
-    <span class="brand" id="brand">صنايعي</span>
+    <a class="brand" id="brand" href="./" aria-label="صنايعي"><img class="brand-mark" src="./logo-header.svg" alt="صنايعي" width="116" height="48"></a>
     <nav class="site-nav" aria-label="أقسام الصفحة">
       <a href="#book">احجز</a>
       <a href="app.html">حسابي</a>
