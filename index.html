@@ -24,8 +24,7 @@
 <meta name="twitter:title" content="صنايعي | اختار ميعادك والفني، والسعر بعد الكشف">
 <meta name="twitter:description" content="اختار الخدمة وابعت الطلب من الصفحة. السعر النهائي بيتقال بعد الكشف والزبون بيوافق عليه قبل الشغل، والدفع كاش بعد إتمام الشغل.">
 <meta name="twitter:image" content="https://ahmedmohamedkhalaf2010-collab.github.io/sanay3y/og.jpg">
-<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -115,7 +114,7 @@ a{color:inherit}
 .brand{
   display:inline-block;line-height:0;color:var(--gold-bright);text-decoration:none;
 }
-.brand-mark{display:block;width:112px;height:auto}
+.brand-mark{display:block;width:116px;height:auto}
 .brand::after{
   content:"";display:block;height:1px;width:100%;margin-top:8px;
   background:linear-gradient(90deg,var(--gold),transparent);
@@ -247,7 +246,6 @@ h2 .accent{color:var(--gold-bright)}
   .card h3{margin:0;font-size:.95rem;line-height:1.35}
   .card p{margin:0;font-size:.78rem;line-height:1.5;color:var(--muted)}
   .card-na{margin:2px 0 0;align-self:flex-start;font-size:.68rem;padding:2px 7px}
-  .card.card-dog{grid-column:1/-1}
   .tiles{grid-template-columns:1fr 1fr;gap:8px}
   .tile-in{padding:12px 10px;gap:6px}
   .tile-in b{font-size:.9rem;line-height:1.3}
@@ -612,14 +610,6 @@ select:invalid{color:#7d7770}
 .tile.is-na{opacity:.55;cursor:not-allowed}
 .tile.is-na .tile-in{cursor:not-allowed}
 
-/* ---------- dogs ---------- */
-.dogs{background:var(--bg-2);border-block:1px solid var(--line)}
-.dogs-grid{display:grid;gap:26px}
-.dogs-form{
-  background:var(--surface);border:1px solid rgba(201,168,106,.16);border-radius:20px;padding:20px 16px;
-}
-.dogs-form > .btn-wa{width:100%;margin-top:6px}
-.dogs-side{display:grid;gap:12px;align-content:start}
 .side-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
 .side-card h3{margin:0 0 12px;font-size:.95rem;font-weight:800}
 .side-card ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -702,14 +692,12 @@ select:invalid{color:#7d7770}
   .ex-grid{grid-template-columns:repeat(3,1fr)}
   .app-card{padding:12px}
   .app-body{padding:20px 20px 8px}
-  .dogs-form{padding:24px}
   .complaint-strip{padding:26px}
 }
 @media (min-width:900px){
   .site-nav{display:flex}
   .app-card{max-width:860px;margin-inline:auto}
   .tech-wrap{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:34px;align-items:start}
-  .dogs-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:34px}
   .app-body{padding:24px 26px 10px}
   .review .rrow{grid-template-columns:110px 1fr}
 }
@@ -722,7 +710,6 @@ select:invalid{color:#7d7770}
 }
 .hero-link svg{color:var(--gold);flex:none}
 .hero-link:hover{color:var(--gold-bright);border-bottom-color:var(--gold-line)}
-.card-dog{background:linear-gradient(180deg,rgba(201,168,106,.07),rgba(201,168,106,0)),var(--surface)}
 .card-link{
   display:inline-flex;align-items:center;min-height:36px;margin-top:12px;
   color:var(--gold-bright);font-size:.86rem;font-weight:700;text-decoration:none;
@@ -882,8 +869,6 @@ input,textarea,select{scroll-margin-block:150px}
 .aerr{color:#f0c2c2;font-size:14px;padding:8px 0;margin:0 0 8px}
 .acard .adtl dd{overflow-wrap:anywhere}
 .admin-sub{scroll-margin-top:70px}
-.dogs-form .btn-green{width:100%}
-.dogs-form .btn[disabled]{opacity:.65}
 
 /* ===== طبقة التوحيد: نفس المقياس في كل الصفحة ===== */
 body{font-size:var(--fs-base);line-height:1.7}
@@ -1018,7 +1003,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   <symbol id="i-user" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M12 12.2a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2Zm7.2 8.3a7.2 7.2 0 0 0-14.4 0"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M12 2.6 4.8 5.4v6c0 4.4 3 8.3 7.2 9.9 4.2-1.6 7.2-5.5 7.2-9.9v-6L12 2.6Z"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m8.6 11.9 2.4 2.4 4.5-4.7"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.5h3l1.6-2.4h7.8L17.5 8.5h3v10h-17v-10Z"/><circle cx="12" cy="13.4" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
-  <symbol id="i-dog" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.5 6.5 6.8l4.2 1.4"/><path d="M23 12.5l2.5-5.7-4.2 1.4"/><path d="M9 12.5c-1.6 2-2.4 4-2.4 6.3 0 4.2 2.4 6.9 5.4 6.9h8c3 0 5.4-2.7 5.4-6.9 0-2.3-.8-4.3-2.4-6.3"/><path d="M11.4 12.4h9.2"/><path d="M13 16.6h.01"/><path d="M19 16.6h.01"/><path d="M16 19.4v1.8"/><path d="M13.6 21.6c.7.7 1.5 1 2.4 1s1.7-.3 2.4-1"/><path d="M16 25.7v2.6"/></g></symbol>
+  
   <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.2l3.09 6.26 6.91 1-5 4.87 1.18 6.88L12 17.77l-6.18 3.24L7 14.13l-5-4.87 6.91-1z"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17"/><path d="M8 3.5v4"/><path d="M16 3.5v4"/></g></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12 3.5 21 20H3L12 3.5Z"/><path d="M12 9.5v4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="17" r=".9" fill="currentColor"/></symbol>
@@ -1026,7 +1011,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
 
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" id="brand" href="./" aria-label="صنايعي"><img class="brand-mark" src="./logo-header.svg" alt="صنايعي" width="112" height="46"></a>
+    <a class="brand" id="brand" href="./" aria-label="صنايعي"><img class="brand-mark" src="./logo-header.svg" alt="صنايعي" width="116" height="48"></a>
     <nav class="site-nav" aria-label="أقسام الصفحة">
       <a href="#book">احجز</a>
       <a href="app.html">حسابي</a>
@@ -4087,128 +4072,6 @@ paintTradeFrom(MIN_JOB_PRICE);
 
 /* توفر الأنواع وسعر الإعدادات بيتحدّثوا أول ما الزبون يلمس الصفحة (شوف kickAuth في boot) */
 
-/* ======================= ١١) بلاغ الكلاب ======================= */
-var dogGeo = null;
-var dogPhotoUrl = '';
-var dogPhotoState = 'none'; /* none | uploading | done | failed */
-var geoOut = $('#geoOut');
-var dogGeoBtn = $('#geoBtn');
-if(dogGeoBtn) dogGeoBtn.addEventListener('click', function(){
-  if(!navigator.geolocation){ geoOut.textContent = 'المتصفح مش بيدعم تحديد الموقع. اكتب الشارع أو أقرب علامة.'; geoOut.classList.remove('ok'); return; }
-  geoOut.textContent = 'بحدد الموقع...';
-  geoOut.classList.remove('ok');
-  navigator.geolocation.getCurrentPosition(function(pos){
-    dogGeo = { lat: pos.coords.latitude.toFixed(5), lon: pos.coords.longitude.toFixed(5) };
-    geoOut.textContent = 'تم تحديد الموقع التقريبي: ' + dogGeo.lat + ', ' + dogGeo.lon;
-    geoOut.classList.add('ok');
-  }, function(){
-    geoOut.textContent = 'مش قادر أحدد الموقع من المتصفح. اكتب اسم الشارع أو أقرب علامة.';
-    geoOut.classList.remove('ok');
-  }, { timeout: 10000, maximumAge: 60000 });
-});
-
-var dogSending = false;
-if($('#dogSend')) $('#dogSend').addEventListener('click', function(){
-  if(dogSending) return;
-  var box = $('#dogErr');
-  var loc = clean($('#dogLoc').value);
-  var notes = clean($('#dogNotes').value);
-  var type = ($('input[name="dogtype"]:checked') || {}).value || '';
-  if(!loc && !dogGeo){ err(box, 'اكتب المكان، أو دوس «استخدم موقعي».'); $('#dogLoc').focus(); return; }
-  if(dogPhotoState === 'uploading'){ err(box, 'استنى الصورة تترفع ثانية.'); return; }
-
-  if(!fb.user && !(fb.auth && fb.auth.currentUser)){
-    err(box, 'سجّل دخول الأول عشان نبعت البلاغ. الضغط على «سجّل دخول» بيفتح التسجيل.');
-    openAuthGate('dog');
-    return;
-  }
-  var btn = $('#dogSend');
-  dogSending = true;
-  setBusy(btn, true, 'بنبعت البلاغ…');
-  err(box, '');
-
-  var timeout = new Promise(function(_, reject){ setTimeout(function(){ reject(new Error('timeout')); }, 30000); });
-  Promise.race([
-    ensureFirebase().then(function(){
-      return fb.db.collection('dogReports').add({
-        kind: type,
-        place: (loc || 'موقع على الخريطة').slice(0, 200),
-        notes: notes.slice(0, 1400),
-        lat: dogGeo ? +dogGeo.lat : null,
-        lng: dogGeo ? +dogGeo.lon : null,
-        photos: dogPhotoUrl ? [dogPhotoUrl] : [],
-        name: '',
-        phone: '',
-        status: 'new',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-    }),
-    timeout
-  ]).then(function(){
-    dogSending = false;
-    setBusy(btn, false);
-    show($('.dogs-form'), false);
-    show($('#dogOk'), true);
-  }).catch(function(e){
-    dogSending = false;
-    setBusy(btn, false);
-    var msg = (e && e.code === 'permission-denied')
-      ? 'السيرفر رفض البلاغ. كلّمنا على واتساب.'
-      : 'البلاغ ما اتبعتش. اتأكد من النت ودوس «ابعت البلاغ» تاني.';
-    err(box, msg);
-  });
-});
-if($('#dogAgain')) $('#dogAgain').addEventListener('click', function(){
-  show($('#dogOk'), false);
-  show($('.dogs-form'), true);
-  $('#dogLoc').value = ''; $('#dogNotes').value = '';
-  dogGeo = null; dogPhotoUrl = ''; dogPhotoState = 'none';
-  geoOut.textContent = ''; geoOut.classList.remove('ok');
-  err($('#dogErr'), '');
-});
-
-
-/* ---------- صورة البلاغ ---------- */
-$$('.photo').forEach(function(box){
-  var input = $('.photo-input', box);
-  var prev = $('.photo-prev', box);
-  var img = $('img', prev);
-  var fn = $('.fn', prev);
-  var rm = $('.photo-x', prev);
-  var label = $('.photo-txt', box);
-  if(!input) return;
-  input.addEventListener('change', function(){
-    var f = input.files && input.files[0];
-    var box2 = $('#dogErr');
-    if(!f){ show(prev, false); return; }
-    if(!/^image\//.test(f.type || '')){ err(box2, 'اختار صورة بس.'); input.value = ''; return; }
-    err(box2, '');
-    img.src = URL.createObjectURL(f);
-    fn.textContent = 'بيترفع…';
-    show(prev, true);
-    if(label) label.textContent = 'تغيير الصورة';
-    dogPhotoState = 'uploading';
-    compressImage(f, 1600, 0.82).then(function(small){
-      if(small.size > CONFIG.MAX_PHOTO_MB * 1024 * 1024){ throw new Error('الصورة كبيرة أوي، أقصى حجم ' + ar(CONFIG.MAX_PHOTO_MB) + ' ميجا.'); }
-      return uploadToCloudinary(small, 'photo');
-    }).then(function(url){
-      dogPhotoUrl = url; dogPhotoState = 'done';
-      fn.textContent = 'الصورة اترفعت';
-    }).catch(function(e){
-      dogPhotoUrl = ''; dogPhotoState = 'failed';
-      fn.textContent = 'ما اترفعتش';
-      err(box2, ((e && e.message) || 'الصورة ما اترفعتش.') + ' — تقدر تبعت البلاغ من غيرها.');
-    });
-  });
-  if(rm){
-    rm.addEventListener('click', function(){
-      input.value = ''; show(prev, false); img.removeAttribute('src'); fn.textContent = '';
-      dogPhotoUrl = ''; dogPhotoState = 'none';
-      if(label) label.textContent = 'ضيف صورة للكلب (اختياري)';
-    });
-  }
-});
-
 /* ======================= ١٢) الشكوى ======================= */
 var modal = $('#complaintModal');
 var lastFocus = null;
@@ -4342,7 +4205,6 @@ var authReason = 'booking';
 var AUTH_COPY = {
   booking: ['ادخل الأول عشان تبعت الطلب','الحساب بيربط الطلب بيك، وبيخلي الفني يعرف يوصل لك. دقيقة واحدة.'],
   complaint: ['ادخل الأول عشان تبعت الشكوى','الشكوى بتتربط بحسابك، عشان نقدر نرجع لك ونقولك إيه اللي حصل. دقيقة واحدة.'],
-  dog: ['ادخل الأول عشان تبعت البلاغ','البلاغ بيتربط بحسابك، عشان نرجع لك لو محتاجين تفاصيل عن المكان. دقيقة واحدة.'],
   rate: ['ادخل الأول عشان تقيّم الزيارة','التقييم بيتربط بحسابك، عشان يبان للفني وللناس بجد. دقيقة واحدة.']
 };
 function authSetCopy(){
@@ -4355,7 +4217,7 @@ function authSetCopy(){
 function openAuthGate(reason){
   var d = $('#authModal');
   if(!d) return;
-  /* كل فورم بيقول السبب بتاعه: الطلب غير الشكوى غير البلاغ غير التقييم. */
+  /* كل فورم بيقول السبب بتاعه: الطلب غير الشكوى غير التقييم. */
   authReason = AUTH_COPY[reason] ? reason : 'booking';
   setAuthMode(false);
   authSetCopy();
