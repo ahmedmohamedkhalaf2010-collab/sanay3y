@@ -3859,17 +3859,30 @@ function saveGuestAccount(){
   /* كلمة السر الأول، وبعدها الإيميل: لو الإيميل مستخدم على حساب تاني،
      بنرجّع كلمة السر عشوائية تاني عشان الحساب يفضل متماسك. */
   u.updatePassword(pw).then(function(){
-    return u.updateEmail(em);
-  }).then(function(){
+    /* الإيميل: لو المشروع بيسمح بالتغيير المباشر بنغيّره على طول.
+       لو مش مسموح (حماية تعداد الإيميلات في Firebase)، بنبعت لينك تأكيد
+       على الإيميل الجديد — الحساب بياخده بعد ما يدوس على اللينك. */
+    return u.updateEmail(em).then(function(){ return 'set'; })
+      .catch(function(e){
+        if(e && e.code === 'auth/operation-not-allowed'){
+          return u.verifyBeforeUpdateEmail(em).then(function(){ return 'sent'; });
+        }
+        throw e;
+      });
+  }).then(function(mode){
     var c = document.getElementById('keepCard'); if(c) c.hidden = true;
     var d = document.getElementById('keepDone');
     if(d){
       d.className = 'keepdone ok';
-      d.textContent = 'تم — حسابك بقى ' + em + '. تقدر تدخل بيه في أي وقت من «حسابي» وتشوف طلبك.';
+      d.textContent = mode === 'set'
+        ? 'تم — حسابك بقى ' + em + '. تقدر تدخل بيه في أي وقت من «حسابي» وتشوف طلبك.'
+        : 'بعتنا لينك تأكيد على ' + em + '. افتح إيميلك ودوس على اللينك، وبعدها ادخل من «حسابي» بالإيميل ده وكلمة السر اللي اخترتها. لو اللينك ما وصلش، طلبك زي ما هو ومحفوظ برقم الموبايل اللي كتبته.';
       d.hidden = false;
     }
     var hint = document.getElementById('okHint');
-    if(hint) hint.innerHTML = 'تابع الحالة من <a href="app.html">حسابي ← طلباتي</a> بإيميلك وكلمة السر اللي اخترتهم.';
+    if(hint) hint.innerHTML = mode === 'set'
+      ? 'تابع الحالة من <a href="app.html">حسابي ← طلباتي</a> بإيميلك وكلمة السر اللي اخترتهم.'
+      : 'بعد ما تدوس على لينك التأكيد، تابع الحالة من <a href="app.html">حسابي ← طلباتي</a>.';
   }).catch(function(err){
     var code = (err && err.code) || '';
     try{ u.updatePassword(randPass()); }catch(e){}
