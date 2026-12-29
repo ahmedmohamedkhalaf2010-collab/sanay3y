@@ -1649,7 +1649,6 @@ function jobCardTech(job, opts){
     else if(st === 'quoted'){ step = '<span class="badge open">مستني موافقة الزبون على ' + money(d.price || 0) + (qUsed ? ' (محاولة ' + ar(qUsed) + ' من ٣)' : '') + '</span>'; }
     if(st === 'quoted' && Number(d.negoCust) > 0){ step = negoLine(d); }
     else if(st === 'approved' && !job.d.onTheWay){ step = '<button class="btn btn-gold btn-sm" type="button" data-way="' + job.id + '">أنا في الطريق</button>'; }
-    else if(st === 'approved' && !job.d.advancePaid){ step = '<span class="badge">مستني المقدّم من الزبون قبل ما يبدأ الشغل</span>'; }
     else if(st === 'approved'){ step = '<button class="btn btn-green btn-sm" type="button" data-start="' + job.id + '">ابدأ الشغل</button>'; }
     else if(st === 'in_progress'){ step = '<button class="btn btn-green btn-sm" type="button" data-finish="' + job.id + '">خلصت — المبلغ النهائي</button>'; }
     else if(st === 'done' && !d.settled && !d.disputed){ step = '<button class="btn btn-red btn-sm" type="button" data-unpaid="' + job.id + '">الزبون مادفعش</button>'; }
@@ -1667,8 +1666,7 @@ function jobCardTech(job, opts){
           '<button class="btn btn-gold btn-sm" type="button" data-nego-counter="' + job.id + '">اقترح رقم تاني</button>';
       }
     }
-    var advBtn = (Number(d.advancePaid) > 0 && !d.advanceReceivedByTech && (st === 'approved' || st === 'in_progress'))
-      ? '<button class="btn btn-ghost btn-sm" type="button" data-advance-ok="' + job.id + '">استلمت المقدّم</button>' : '';
+    var advBtn = '';
     var chatBtnT = chatAllowed(d) ? '<button class="btn btn-ghost btn-sm" type="button" data-chat="' + esc(job.id) + '">الرسايل</button>' : '';
     /* الفني بيلغي طلب قبله: الغرامة بتتحسب عليه، والطلب بيرجع للسوق */
     var cancelBtnT = (['accepted','inspected','final','quoted','agreed','parts','working','approved','in_progress'].indexOf(st) >= 0)
@@ -1686,11 +1684,11 @@ function jobCardTech(job, opts){
       '</div>';
   }
   /* شارة الحالة لازم تقول نفس اللي بيقوله زرار الخطوة:
-     لو المقدّم هو اللي بيقفل «ابدأ الشغل»، الشارة متقولش «ابدأ» قبله */
+     لو الزبون لسه موافق، الشارة تقول نفس اللي بيقوله زرار الخطوة */
   var badgeLabel = opts.pending ? 'طلب جديد — ردك مطلوب'
     : (TECH_STATUS_LABEL[d.status] || STATUS_LABEL[d.status] || d.status || '');
   if(d.status === 'accepted' && d.onTheWay){ badgeLabel = 'الفني في الطريق'; }
-  if(opts.accepted && d.status === 'approved' && !(Number(d.advancePaid) > 0)){ badgeLabel = 'الزبون وافق — مستني المقدّم'; }
+  if(opts.accepted && d.status === 'approved' && !d.onTheWay){ badgeLabel = 'الزبون وافق — ابدأ الشغل'; }
   return '<article class="job' + (opts.accepted ? ' is-mine' : '') + (opts.pending ? ' is-new' : '') + '" data-job="' + esc(job.id) + '">' +
     '<header><b>' + esc(d.service || 'صيانة') + '</b>' +
       '<span class="badge ' + esc(d.status || 'open') + '">' + esc(badgeLabel) + '</span>' +
@@ -1868,12 +1866,8 @@ function loadFeed(){
 
 /* لو رصيده وصل الحد، بيشوف ليه وكام ويدفع إزاي — من غير ما يفتح حاجة */
 /* حالة الحساب: سليم / تحذير بمهلة السداد (٣ أيام) / موقوف مؤقتاً + غرامة / إيقاف أسبوع */
-/* المقدّم: نص المبلغ (أو النسبة اللي في الـconfig) بيتدفع كاش بعد الاتفاق وقبل الشغل */
-function advanceOf(d){
-  var pct = cfgNum('advancePct', 50);
-  var price = typeof d.price === 'number' ? d.price : 0;
-  return Math.max(0, Math.round(price * pct / 100));
-}
+/* المقدّم اتقفل: مفيش أي دفع قبل الشغل. الدفع كاش بعد إتمام الشغل بس. */
+function advanceOf(d){ return 0; }
 
 /* الإضافات: الفني بيضيف القطعة بسعرها، والزبون بيوافق قبل ما تتحسب */
 function extrasApproved(list){
@@ -2186,8 +2180,7 @@ function loadRequests(){
 function loadMine(){
   var host = $('#mineList');
   host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
-  /* تحديث حيّ على «شغلي» كمان: الفني الواقف مستني المقدّم مش هيعمل ريفريش،
-     فلازم نفس المستند اللي بيتغيّر يوصل للكارت المفتوح */
+  /* تحديث حيّ على «شغلي» كمان: الكارت المفتوح لازم يشوف تغيّر المستند من غير ريفريش */
   if(S.live.mine){ try{ S.live.mine(); }catch(e){} }
   S.live.mine = fb.db.collection('jobs').where('technicianUid', '==', S.user.uid).limit(50).onSnapshot(function(snap){
       var rows = [];
@@ -2611,13 +2604,6 @@ function bindJobActions(scope){
           if(!err || (err.message !== 'over' && err.message !== 'low')) toast('ما كملش.'); });
     });
   });
-  $$('[data-advance-ok]', scope).forEach(function(b){
-    b.addEventListener('click', function(){
-      busy(b, true, '…');
-      markAdvanceReceived(b.getAttribute('data-advance-ok')).then(function(){ toast('اتسجل إنك استلمت المقدّم'); loadMine(); })
-        .catch(function(){ busy(b, false); toast('ما كملش.'); });
-    });
-  });
   $$('[data-final-ok]', scope).forEach(function(b){
     b.addEventListener('click', function(){
       busy(b, true, '…');
@@ -2703,26 +2689,6 @@ function bindJobActions(scope){
         approvedBy: S.user.uid
       }).then(function(){ toast('وافقت على القطعة'); loadCustJobs(); })
         .catch(function(){ busy(b, false); toast('ما اتحفظتش.'); });
-    });
-  });
-  $$('[data-advance]', scope).forEach(function(b){
-    b.addEventListener('click', function(){
-      var id = b.getAttribute('data-advance');
-      var job = null;
-      for(var i = 0; i < (S.custRows || []).length; i++){ if(S.custRows[i].id === id){ job = S.custRows[i]; } }
-      if(!job) return;
-      var amt = advanceOf(job.d);
-      if(!amt){ toast('السعر لسه مش متفق عليه.'); return; }
-      busy(b, true, 'بنحفظ…');
-      fb.db.collection('jobs').doc(id).update({
-        advancePaid: amt,
-        advanceAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }).then(function(){
-        toast('اتسجل المقدّم ' + money(amt) + ' — الفني هيبدأ');
-        repaintJob(id, { advancePaid: amt }, 'cust');
-        loadCustJobs();
-      }).catch(function(){ busy(b, false); toast('ما اتحفظش. جرّب تاني.'); });
     });
   });
   $$('[data-paid]', scope).forEach(function(b){
@@ -3095,32 +3061,6 @@ function loadOwnerUnconfirmed(){
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الطلبات دلوقتي.</p>'; });
 }
 
-/* الزبون سجل مقدّم والفني ما أكدش استلامه: الفلوس مش واضحة، والمالك بيسأل الطرفين. */
-function loadOwnerAdvanceMismatch(){
-  var host = $('#ownerAdvanceMismatch');
-  if(!host) return;
-  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
-  fb.db.collection('jobs').limit(300).get().then(function(snap){
-    var rows = [];
-    snap.forEach(function(d){
-      var x = d.data();
-      if((Number(x.advancePaid) || 0) > 0 && !x.advanceReceivedByTech){ rows.push({ id: d.id, d: x }); }
-    });
-    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش مقدّمات مفتوحة — كل مقدّم اتسجل، الفني أكد استلامه.</p>'; return; }
-    host.innerHTML = rows.map(function(r){
-      var d = r.d;
-      return '<article class="job"><header><b>' + esc(d.service || 'صيانة') + '</b>' +
-        '<span class="badge err">الفني مأكدش الاستلام</span><span class="meta">' + esc(d.when || '') + '</span></header>' +
-        '<dl>' +
-          '<div><dt>الفني</dt><dd>' + esc(d.technicianName || '—') + '</dd></div>' +
-          '<div><dt>الزبون</dt><dd>' + esc(d.customerName || '—') + '</dd></div>' +
-          '<div><dt>المقدّم اللي الزبون سجله</dt><dd>' + ar(Number(d.advancePaid) || 0) + ' جنيه</dd></div>' +
-          '<div><dt>حالة الطلب</dt><dd>' + esc(d.status || '—') + '</dd></div>' +
-        '</dl></article>';
-    }).join('');
-  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الطلبات دلوقتي.</p>'; });
-}
-
 /* إعدادات المنصة: الأرقام اللي الموقع كله بيشتغل بيها، المالك بس اللي بيغيّرها */
 var CFG_FIELDS = [
   ['minJobPrice','أقل سعر للشغل','جنيه','أقل سعر الفني يقدر يسعّر بيه، وأقل مبلغ نهائي مسموح'],
@@ -3131,7 +3071,6 @@ var CFG_FIELDS = [
   ['finePct','نسبة الغرامة','٪','نسبة الغرامة من المبلغ اللي عليه بعد المهلة، مرة واحدة لكل واقعة'],
   ['fineMin','أقل غرامة','جنيه','الحد الأدنى للغرامة مهما كان المبلغ'],
   ['graceHours','مهلة التحذير','ساعة','قد إيه بعد تحذير الرصيد قبل الغرامة والإيقاف'],
-  ['advancePct','نسبة المقدّم','%','المقدّم اللي الزبون بيدفعه كاش قبل بداية الشغل'],
   ['lockDays','مدة الإيقاف','يوم','مدة إيقاف الحساب بعد الغرامة أو المخالفة'],
   ['unlockLimit','مرات فتح الحساب','مرة','أقصى عدد مرات فتح الحساب الموقوف'],
   ['cancelFee','غرامة الإلغاء (قديمة)','جنيه','بتتستخدم لو الرقمين اللي تحت مش متسجلين'],
@@ -3142,7 +3081,7 @@ var CFG_FIELDS = [
 /* القيم الافتراضية اللي الكود بيمشي بيها لو الرقم مش مكتوب في الإعدادات */
 var CFG_DEFAULT = {
   minJobPrice: 150, commissionRate: 10, minCommission: 10, freeJobs: 3, debtCap: 400,
-  finePct: 20, fineMin: 20, graceHours: 24, advancePct: 50, lockDays: 7, unlockLimit: 3,
+  finePct: 20, fineMin: 20, graceHours: 24, lockDays: 7, unlockLimit: 3,
   cancelFee: 50, cancelFeeCust: 20, cancelFeeTech: 50, custBlockDays: 1
 };
 function loadOwnerSettings(){
@@ -3216,7 +3155,7 @@ function ownerCloseJob(id, btn){
   }).then(function(){
     busy(btn, false);
     toast('اتقفلت — التسوية اتسجلت باسمك.');
-    loadOwnerUnconfirmed(); loadOwnerAdvanceMismatch();
+    loadOwnerUnconfirmed();
   }).catch(function(e){
     busy(btn, false);
     toast(e && e.message === 'already' ? 'الطلب متقفل خلاص.' : 'ما اتحفظتش.');
@@ -3788,16 +3727,14 @@ function jobCardCust(job){
       '<button class="btn btn-ghost btn-sm" type="button" data-reject="' + job.id + '">مش موافق</button>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-price-complaint="' + job.id + '">شكوى عن السعر</button></div>';
   } else if((st === 'approved' || st === 'in_progress') && d.onTheWay && !d.cancelRequest){
-    /* المقدّم بيفضل متاح وهو في الطريق — الميعاد اللي بيتدفع فيه هو الوصول */
     actions = '<div class="actions">' +
-      ((st === 'approved' && !d.advancePaid) ? '<button class="btn btn-gold btn-sm" type="button" data-advance="' + job.id + '">دفعت المقدّم ' + money(advanceOf(d)) + '</button>' : '') +
       '<button class="btn btn-red btn-sm" type="button" data-cancelreq="' + job.id + '">اطلب إلغاء</button></div>';
   } else if((st === 'approved' || st === 'in_progress') && d.cancelRequest){
     actions = '<div class="actions"><span class="badge open">طلب إلغاء مستني المالك</span></div>';
-  } else if(st === 'approved' && !d.advancePaid){
-    actions = '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-advance="' + job.id + '">دفعت المقدّم ' + money(advanceOf(d)) + '</button></div>';
-  } else if(st === 'approved' && d.advancePaid){
-    actions = '<div class="actions"><span class="badge done">المقدّم اتدفع ' + money(d.advancePaid) + ' — مستني الفني يبدأ</span></div>';
+  } else if(st === 'approved'){
+    actions = '<div class="actions"><span class="badge done">وافقت على السعر — الفني هيكشف ويبدأ الشغل، ومفيش أي دفع قبل ما يخلص.</span></div>';
+  } else if(st === 'in_progress'){
+    actions = '<div class="actions"><span class="badge open">الفني بيشتغل دلوقتي</span></div>';
   } else if(st === 'done' && d.disputed){
     actions = '<div class="actions"><span class="badge err">الطلب في نزاع — المالك هيكلمك</span></div>';
   } else if(st === 'done' && !d.settled){
@@ -4145,11 +4082,6 @@ function quoteJob(id, price){
       return jobRef(id).update(patch);
     });
   });
-}
-/* الفني بيأكد إنه استلم المقدّم. الرقم نفسه بيفضل رقم الزبون — مفيش حد بيمسح رقم حد. */
-function markAdvanceReceived(id){
-  var ts = firebase.firestore.FieldValue.serverTimestamp();
-  return jobRef(id).update({ advanceReceivedByTech: true, advanceReceivedAt: ts, updatedAt: ts });
 }
 function startJob(id){
   return jobRef(id).update({
@@ -5326,7 +5258,7 @@ var OWNER_TAB_FN = {
   ov: function(){ loadOwnerStats(); loadOwnerLive(); },
   tech: function(){ loadOwnerTechs(); loadOwnerPending(); loadOwnerBalances(); },
   cust: function(){ loadOwnerCusts(); },
-  jobs: function(){ loadOwnerAllJobs(); loadOwnerJobs(); loadOwnerUnconfirmed(); loadOwnerAdvanceMismatch(); },
+  jobs: function(){ loadOwnerAllJobs(); loadOwnerJobs(); loadOwnerUnconfirmed(); },
   pay: function(){ loadOwnerCash(); loadOwnerPaidHistory(); },
   chat: function(){ loadOwnerChats(); },
   comp: function(){ loadOwnerComplaints(); loadOwnerCancels(); loadOwnerDisputes(); },

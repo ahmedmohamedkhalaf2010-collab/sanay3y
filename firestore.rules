@@ -486,7 +486,6 @@ service cloud.firestore {
             && resource.data.status == 'approved'
             && request.resource.data.status == 'in_progress'
             && request.resource.data.price == resource.data.price
-            && resource.data.get('advancePaid', 0) > 0
             && isTech())
         /* الزبون بيوافق على السعر */
         || (signedIn() && resource.data.customerUid == me()
@@ -553,14 +552,6 @@ service cloud.firestore {
             && request.resource.data.extras is list
             && request.resource.data.extras.size() == resource.data.extras.size() + 1
             && request.resource.data.extras[request.resource.data.extras.size() - 1].approvedBy == me())
-        /* الزبون بيسجل المقدّم (نص المبلغ) كاش بعد الاتفاق وقبل بداية الشغل */
-        || (signedIn() && resource.data.customerUid == me()
-            && resource.data.status == 'approved'
-            && request.resource.data.status == 'approved'
-            && request.resource.data.advancePaid is number
-            && request.resource.data.advancePaid > 0
-            && request.resource.data.advancePaid <= resource.data.price
-            && !('advancePaid' in resource.data))
         /* طلب إلغاء بعد ما الفني اتحرك: السبب إجباري، والمالك بس اللي يوافق */
         || (signedIn() && resource.data.customerUid == me()
             && resource.data.status in ['approved','in_progress']
