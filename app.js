@@ -3551,7 +3551,15 @@ function askDeleteAccount(role){
   var errBoxEl = document.getElementById('delAccErr');
   function delFail(msg){
     if(btn){ btn.disabled = false; btn.textContent = 'احذف حسابي'; }
-    if(errBoxEl){ errBoxEl.textContent = msg; errBoxEl.hidden = false; errBoxEl.scrollIntoView({ block:'center' }); }
+    /* التاب لازم يتفتح تاني: أي إعادة رسم بترجع لتاب «طلباتي»، والرسالة
+       كانت بتقعد في تاب مخفي ومحدش يشوفها. */
+    try{
+      if(role === 'technician'){ S.tab.technician = 'profile'; if(typeof techTabs === 'function'){ techTabs(); } }
+      else { S.tab.customer = 'profile'; if(typeof custTabs === 'function'){ custTabs(); } }
+    }catch(e){}
+    var el2 = document.getElementById('delAccErr');
+    if(el2){ el2.textContent = msg; el2.hidden = false; }
+    if(el2 && el2.scrollIntoView){ try{ el2.scrollIntoView({ block:'center' }); }catch(e){} }
     toast(msg);
   }
   /* الترتيب مقصود: الملف الشخصي الأول. لو القواعد رفضت المسح، الحساب بيفضل
