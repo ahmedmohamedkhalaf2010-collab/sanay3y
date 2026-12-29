@@ -3317,6 +3317,12 @@ function loadTechs(){
         /* لو الطلب جهاز، الفني لازم يغطي الجهاز ده — و«جميع الأجهزة» من غير تحديد بيغطي الكل */
         if(appType && info.appliances.indexOf(appType) < 0){ why.app++; return; }
         if(!t.avail || !t.avail[availKey]){ why.slot++; return; }
+        /* ساعات شغل الفني: لو الزبون حدد ساعة، الفني لازم يكون شغال فيها بالظبط */
+        if(state.hour){
+          var wdKey = String(availKey).split('_')[0];
+          var fH = t.avail[wdKey + '_from'], tH = t.avail[wdKey + '_to'];
+          if(typeof fH === 'number' && typeof tH === 'number' && !(state.hour >= fH && state.hour < tH)){ why.slot++; return; }
+        }
         if(typeof t.lat !== 'number' || typeof t.lng !== 'number'){ why.far++; return; }
         var dist = (typeof state.lat === 'number' && typeof state.lng === 'number')
           ? distanceKm(pin, { lat: t.lat, lng: t.lng }) : 0;

@@ -652,8 +652,22 @@ function saveTech(){
   var name = clean($('#tName').value);
   var phone = normPhone($('#tPhone').value);
   var trades = $$('#tradeChips input:checked').map(function(i){ return i.value; });
+  /* مواعيد الشغل: كل يوم من ساعة لساعة. الفترات (صبح/بعد العصر/بالليل)
+     بتتشتق من الساعات دي، عشان باقي الموقع القديم يفضل شغال زي ما هو. */
   var avail = {};
-  $$('#availGrid input:checked').forEach(function(i){ avail[i.getAttribute('data-avail')] = true; });
+  $$('#availGrid [data-day-on]').forEach(function(cb){
+    if(!cb.checked) return;
+    var d = cb.getAttribute('data-day-on');
+    var fs = document.querySelector('[data-day-from="' + d + '"]');
+    var ts = document.querySelector('[data-day-to="' + d + '"]');
+    var from = fs ? Number(fs.value) : 9, to = ts ? Number(ts.value) : 17;
+    if(!(to > from)) return;
+    avail[d + '_from'] = from;
+    avail[d + '_to'] = to;
+    if(from < 13 && to > 9){ avail[d + '_am'] = true; }
+    if(from < 18 && to > 13){ avail[d + '_pm'] = true; }
+    if(from < 22 && to > 18){ avail[d + '_eve'] = true; }
+  });
   var radius = +($('#tRadius').value || CONFIG.DEFAULT_RADIUS);
   var area = clean($('#tArea').value);
   var pin = S.maps.techPin;
@@ -672,7 +686,7 @@ function saveTech(){
   if(chatPhoneIn(name) || chatPhoneIn(area)){ errBox(box, 'الأرقام وبيانات التواصل مش بتتكتب في الاسم أو العنوان. رقمك ليه خانته، والاتفاق على صنايعي.'); return; }
   if(!trades.length){ stop(null, 'اختار نوع شغل واحد على الأقل.'); return; }
   if(trades.length > MAX_TRADES){ stop(null, 'تقدر تختار ' + ar(MAX_TRADES) + ' أنواع شغل بالكتير.'); return; }
-  if(!Object.keys(avail).length){ stop(null, 'اختار موعد واحد على الأقل من المواعيد اللي بتشتغل فيها.'); return; }
+  if(!Object.keys(avail).length){ stop(null, 'علّم على يوم واحد على الأقل وحدد ساعات شغلك فيه (من كام لكام).'); return; }
   if(!pin){ stop($('#tGeo'), 'حدد مكانك الأول (دوس «استخدم موقعي» أو علّم على الخريطة) — من غيره مفيش حفظ.'); return; }
 
   var zone = nearestZone(pin);
@@ -1506,20 +1520,35 @@ function fillTechForm(){
   }
   var grid = $('#availGrid');
   if(grid && !grid.getAttribute('data-built')){
+    var hourOpts = function(sel){ var o = ''; for(var hh = 6; hh <= 23; hh++){ o += '<option value="' + hh + '"' + (hh === sel ? ' selected' : '') + '>' + ar(hh) + '</option>'; } return o; };
     grid.innerHTML = DAYS.map(function(d){
-      return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
-        '<span style="min-width:58px;font-size:.86rem;color:var(--muted)">' + d.label + '</span>' +
-        PERIODS.map(function(pr){
-          return '<label class="chip-sm" style="display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:.82rem;cursor:pointer">' +
-            '<input type="checkbox" data-avail="' + d.id + '_' + pr.id + '" style="margin:0">' + pr.label + '</label>';
-        }).join('') +
+      return '<div class="availrow">' +
+        '<label class="availday"><input type="checkbox" data-day-on="' + d.id + '"> ' + d.label + '</label>' +
+        '<span class="availio">من</span><select data-day-from="' + d.id + '" aria-label="من ساعة">' + hourOpts(9) + '</select>' +
+        '<span class="availio">لـ</span><select data-day-to="' + d.id + '" aria-label="لحد ساعة">' + hourOpts(17) + '</select>' +
       '</div>';
     }).join('');
     grid.setAttribute('data-built', '1');
-    $$('#availGrid input').forEach(function(i){ i.addEventListener('change', function(){ errBox($('#tErr'), ''); }); });
+    $$('#availGrid input, #availGrid select').forEach(function(i){ i.addEventListener('change', function(){ errBox($('#tErr'), ''); }); });
   }
   var haveAvail = p.avail || {};
-  $$('#availGrid input').forEach(function(i){ i.checked = !!haveAvail[i.getAttribute('data-avail')]; });
+  $$('#availGrid [data-day-on]').forEach(function(cb){
+    var d = cb.getAttribute('data-day-on');
+    var from = haveAvail[d + '_from'], to = haveAvail[d + '_to'];
+    if(typeof from !== 'number' || typeof to !== 'number'){
+      /* صنايعي قديم مسجل بالفترات بس: بنحوّل اختياره لساعات مرة واحدة */
+      var hasAm = !!haveAvail[d + '_am'], hasPm = !!haveAvail[d + '_pm'], hasEve = !!haveAvail[d + '_eve'];
+      if(hasAm || hasPm || hasEve){
+        from = hasAm ? 9 : (hasPm ? 13 : 18);
+        to = hasEve ? 22 : (hasPm ? 18 : 13);
+      }
+    }
+    var on = (typeof from === 'number' && typeof to === 'number');
+    cb.checked = on;
+    var fs = grid.querySelector('[data-day-from="' + d + '"]');
+    var ts = grid.querySelector('[data-day-to="' + d + '"]');
+    if(on){ if(fs) fs.value = String(from); if(ts) ts.value = String(to); }
+  });
 
   var have = p.trades || [];
   $$('#tradeChips input').forEach(function(i){ i.checked = have.indexOf(i.value) >= 0; });
