@@ -432,14 +432,14 @@ section[id]{scroll-margin-top:14px}
 }
 .chip:hover{color:var(--gold-bright);border-color:var(--gold-line)}
 
-input[type="text"],input[type="tel"],select,textarea{
+input[type="text"],input[type="tel"],input[type="email"],input[type="password"],select,textarea{
   width:100%;font-family:inherit;font-size:1rem;line-height:1.6;color:var(--ink);
   background:var(--surface-2);border:1px solid var(--line);border-radius:12px;
   padding:13px 14px;appearance:none;
 }
 textarea{resize:vertical;min-height:96px}
-input[type="text"]::placeholder,textarea::placeholder{color:#7d7770}
-input[type="text"]:focus,select:focus,textarea:focus{
+input[type="text"]::placeholder,input[type="email"]::placeholder,input[type="password"]::placeholder,textarea::placeholder{color:#7d7770}
+input[type="text"]:focus,input[type="email"]:focus,input[type="password"]:focus,select:focus,textarea:focus{
   outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,106,.14);
 }
 select{
@@ -790,6 +790,15 @@ select:invalid{color:#7d7770}
 .okbox .okhint { font-size: 13.5px; color: #9a948a; }
 .oknav { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 16px 0 10px; }
 .okline { color: #4cd07d; font-size: 14.5px; margin: 10px 0; }
+.keepcard { text-align: right; margin: 18px 0 4px; padding: 18px 16px; border: 1px solid var(--gold-line); border-radius: 16px; background: rgba(201,168,106,.06); }
+.keepcard h3 { font-size: 19px; margin: 0 0 6px; color: #f4eee3; }
+.keepcard .keepsub { color: #c9c2b5; font-size: 14.5px; line-height: 1.75; margin: 0 0 14px; }
+.keepcard .flabel { margin: 0 0 8px; }
+.keepcard input { margin: 0 0 14px; }
+.keepbtns { display: flex; gap: 10px; }
+.keepbtns .btn { flex: 1 1 0; min-height: 50px; }
+.keepdone { text-align: right; margin: 16px 0 4px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); color: #d8d2c6; font-size: 14.5px; line-height: 1.8; }
+.keepdone.ok { border-color: rgba(31,157,85,.45); background: rgba(31,157,85,.10); }
 .modal-alt { font-size: 13px; color: #9a948a; margin-top: 12px; text-align: center; }
 .modal-alt a { color: #e0c48d; }
 
@@ -1274,9 +1283,25 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
                 <span class="okic"><svg width="34" height="34" aria-hidden="true"><use href="#i-check"/></svg></span>
                 <h3>وصلنا طلبك</h3>
                 <p>رقم الطلب <b id="okRef">—</b>. بعتنا الطلب لـ <b id="okTech">الصنايعي</b> ومستنيين رده — عنده دقيقتين يوافق أو يعتذر، ولو مردش بيرجعلك تختار فني تاني ومش بيتحسب عليه حاجة. أول ما يقبل هيظهر في «طلباتي» به اسمه، وبعدها هيكشف ويبعتلك سعر نهائي واحد توافق عليه قبل ما يبدأ.</p>
-                <p class="okhint">تابع الحالة من <a href="app.html">حسابي ← طلباتي</a>. ولو محتاج تعدّل حاجة، كلّم الفني من الطلب نفسه.</p>
+                <p class="okhint" id="okHint">تابع الحالة من <a href="app.html">حسابي ← طلباتي</a>. ولو محتاج تعدّل حاجة، كلّم الفني من الطلب نفسه.</p>
                 <button class="btn btn-ghost btn-sm" id="okAgain" type="button">اطلب حاجة تانية</button>
               </div>
+
+              <!-- الزائر اللي حجز من غير حساب: عرض اختياري إنه يحتفظ بالحساب -->
+              <div class="keepcard" id="keepCard" hidden>
+                <h3>احتفظ بحسابك</h3>
+                <p class="keepsub">إنت حجزت من غير حساب. لو حفظت الحساب بإيميل وكلمة سر تختارهم، تقدر تدخل بيهم في أي وقت وتشوف طلبك وحالة الصنايعي.</p>
+                <label class="flabel" for="keepEmail">الإيميل</label>
+                <input id="keepEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com">
+                <label class="flabel" for="keepPass">كلمة السر</label>
+                <input id="keepPass" type="password" autocomplete="new-password" placeholder="٦ حروف على الأقل">
+                <div class="keepbtns">
+                  <button class="btn btn-green" id="keepSave" type="button">احفظ حسابي</button>
+                  <button class="btn btn-ghost" id="keepSkip" type="button">تخطي</button>
+                </div>
+                <p class="note err" id="keepErr" hidden></p>
+              </div>
+              <div class="keepdone" id="keepDone" hidden></div>
             </div>
           </div>
 
@@ -3784,6 +3809,90 @@ function pushCardHere(){
   }catch(e){}
 }
 
+/* ====== الزائر بيحتفظ بحسابه بعد ما يبعت الطلب (اختياري) ======
+   الحساب اللي اتفتح في الخلفية إيميله @guest.sanay3y.app — بنسأله مرة واحدة
+   لو عايز يبقى ليه إيميل وكلمة سر يفتكرهم. لو رفض، الطلب زي ما هو. */
+function cuNow(){
+  try{ if(fb.user) return fb.user; }catch(e){}
+  try{ if(fb.auth && fb.auth.currentUser) return fb.auth.currentUser; }catch(e){}
+  return null;
+}
+function isGuestUser(u){ return !!(u && u.email && /@guest\.sanay3y\.app$/i.test(String(u.email))); }
+function keepMsg(el, msg){ if(!el) return; el.hidden = !msg; el.textContent = msg || ''; }
+function resetKeepCard(){
+  var c = document.getElementById('keepCard'), d = document.getElementById('keepDone');
+  if(c) c.hidden = true;
+  if(d){ d.hidden = true; d.textContent = ''; d.className = 'keepdone'; }
+  keepMsg(document.getElementById('keepErr'), '');
+  var ei = document.getElementById('keepEmail'); if(ei) ei.value = '';
+  var pi = document.getElementById('keepPass'); if(pi) pi.value = '';
+  var b = document.getElementById('keepSave'); if(b){ b.disabled = false; b.textContent = 'احفظ حسابي'; }
+}
+function showKeepCard(){
+  resetKeepCard();
+  var u = cuNow();
+  var hint = document.getElementById('okHint');
+  if(!isGuestUser(u)){
+    /* حساب حقيقي: الرسالة القديمة زي ما هي */
+    return;
+  }
+  if(hint){ hint.innerHTML = 'إنت حجزت من غير حساب. لو حفظت الحساب تحت، تقدر تدخل في أي وقت وتشوف طلبك. غير كده رقم طلبك ورقم الموبايل اللي كتبته هما اللي بيتابعوا بيهم.'; }
+  var c = document.getElementById('keepCard');
+  if(c) c.hidden = false;
+}
+function randPass(){
+  var a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', o = '';
+  for(var i = 0; i < 24; i++){ o += a.charAt(Math.floor(Math.random() * a.length)); }
+  return o;
+}
+function saveGuestAccount(){
+  var u = cuNow();
+  var errEl = document.getElementById('keepErr');
+  if(!u){ keepMsg(errEl, 'محتاجين نتأكد من طلبك الأول. حدّث الصفحة وجرّب تاني.'); return; }
+  var em = String((document.getElementById('keepEmail') || {}).value || '').trim().toLowerCase();
+  var pw = String((document.getElementById('keepPass') || {}).value || '');
+  if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(em)){ keepMsg(errEl, 'اكتب إيميل مظبوط، زي name@example.com'); return; }
+  if(pw.length < 6){ keepMsg(errEl, 'كلمة السر ٦ حروف أو أرقام على الأقل.'); return; }
+  var btn = document.getElementById('keepSave');
+  if(btn){ btn.disabled = true; btn.textContent = 'بنحفظ…'; }
+  keepMsg(errEl, '');
+  /* كلمة السر الأول، وبعدها الإيميل: لو الإيميل مستخدم على حساب تاني،
+     بنرجّع كلمة السر عشوائية تاني عشان الحساب يفضل متماسك. */
+  u.updatePassword(pw).then(function(){
+    return u.updateEmail(em);
+  }).then(function(){
+    var c = document.getElementById('keepCard'); if(c) c.hidden = true;
+    var d = document.getElementById('keepDone');
+    if(d){
+      d.className = 'keepdone ok';
+      d.textContent = 'تم — حسابك بقى ' + em + '. تقدر تدخل بيه في أي وقت من «حسابي» وتشوف طلبك.';
+      d.hidden = false;
+    }
+    var hint = document.getElementById('okHint');
+    if(hint) hint.innerHTML = 'تابع الحالة من <a href="app.html">حسابي ← طلباتي</a> بإيميلك وكلمة السر اللي اخترتهم.';
+  }).catch(function(err){
+    var code = (err && err.code) || '';
+    try{ u.updatePassword(randPass()); }catch(e){}
+    var msg = code === 'auth/email-already-in-use' ? 'الإيميل ده مستخدم على حساب تاني — جرّب إيميل غيره.'
+      : code === 'auth/invalid-email' ? 'الإيميل مش مظبوط.'
+      : code === 'auth/weak-password' ? 'كلمة السر ضعيفة — ٦ حروف على الأقل.'
+      : code === 'auth/requires-recent-login' ? 'محتاجين تحديث للصفحة الأول. طلبك متسجل — جرّب بعد ما تحدّث.'
+      : 'مقدرناش نحفظ الحساب دلوقتي. طلبك متسجل عادي ورقمه فوق.';
+    keepMsg(errEl, msg);
+    if(btn){ btn.disabled = false; btn.textContent = 'احفظ حسابي'; }
+  });
+}
+document.getElementById('keepSave').addEventListener('click', saveGuestAccount);
+document.getElementById('keepSkip').addEventListener('click', function(){
+  var c = document.getElementById('keepCard'); if(c) c.hidden = true;
+  var d = document.getElementById('keepDone');
+  if(d){
+    d.className = 'keepdone';
+    d.textContent = 'تمام. طلبك متسجل ورقمه فوق، والصنايعي هيوصله على رقم الموبايل اللي كتبته.';
+    d.hidden = false;
+  }
+});
+
 function showSuccess(id){
   var ref = 'SN-' + String(id).slice(-6).toUpperCase();
   $('#okRef').textContent = ref;
@@ -3792,6 +3901,8 @@ function showSuccess(id){
   show(bookOk, true);
   try{ history.replaceState({ s: 5 }, ''); }catch(e){}
   scrollToPanel();
+  /* الزائر اللي حجز من غير حساب: عرض «احتفظ بحسابك» قبل أي حاجة */
+  try{ showKeepCard(); }catch(e){}
   /* الزبون لسه بعيد عن التطبيق — بنسأله يشغّل التنبيهات هنا عشان يعرف أول ما فني يقبل */
   setTimeout(pushCardHere, 600);
 }
