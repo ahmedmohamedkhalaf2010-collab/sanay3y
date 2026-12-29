@@ -1991,6 +1991,77 @@ function ensureFirebase(){
   return fbPromise;
 }
 
+
+/* ======================= حساب الضيف =======================
+   الزائر بيحجز من غير ما يعمل حساب: بنفتحله حساب في الخلفية (إيميل وكلمة سر
+   عشوائيين، مش بيشوفهم). Anonymous auth مقفولة على المشروع، ودي الطريقة
+   المجانية المتاحة. الملف الشخصي بيتكتب وقت الإرسال بس بالاسم والرقم اللي كتبهم. */
+function phoneKeyOf(phone){
+  var d = normPhone(phone);
+  return d ? d.replace(/^0+/, '') : '';
+}
+function ensureGuestSession(){
+  if(fb.user) return Promise.resolve(fb.user);
+  return ensureFirebase().then(function(){
+    if(fb.user) return fb.user;
+    if(!fb.auth) throw new Error('no-auth');
+    var email = 'guest.' + Date.now() + '.' + Math.random().toString(36).slice(2, 8) + '@guest.sanay3y.app';
+    var pass = 'g' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + 'A1';
+    return fb.auth.createUserWithEmailAndPassword(email, pass).then(function(cred){
+      fb.user = cred.user;
+      return cred.user;
+    });
+  });
+}
+var OPEN_STATUSES = ['pending','accepted','inspected','final','agreed','parts','working','quoted','approved','in_progress'];
+function prepareCustomerProfile(){
+  return ensureGuestSession().then(function(u){
+    var key = phoneKeyOf(state.phone);
+    if(!key) throw new Error('اكتب رقم موبايل صح.');
+    var phoneRef = fb.db.collection('phones').doc(key);
+    var phoneSnap = null;
+    return phoneRef.get().then(function(sn){
+      phoneSnap = sn;
+      if(sn.exists){
+        var d = sn.data() || {};
+        /* حساب واحد لكل رقم: الرقم اللي على حساب تاني مينفعش يتحجز بيه */
+        if(d.uid && d.uid !== u.uid){ throw new Error('الرقم ده معمول عليه حساب تاني. حساب واحد لكل رقم موبايل.'); }
+        var until = d.deletedUntil && d.deletedUntil.seconds ? d.deletedUntil.seconds * 1000 : 0;
+        if(until > Date.now()){ throw new Error('الرقم ده حسابه اتقفل — تقدر ترجع تحجز بيه بعد ' + Math.ceil((until - Date.now())/86400000) + ' يوم.'); }
+      }
+      return fb.db.collection('users').doc(u.uid).get();
+    }).then(function(us){
+      var seq = Promise.resolve();
+      if(!us.exists){
+        seq = seq.then(function(){
+          return fb.db.collection('users').doc(u.uid).set({
+            role: 'customer',
+            name: clean(state.name).slice(0, 60) || 'زبون',
+            status: 'active',
+            phoneKey: key,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        });
+      }
+      if(!phoneSnap || !phoneSnap.exists){
+        seq = seq.then(function(){
+          return phoneRef.set({ key: key, uid: u.uid, freeUsed: 0, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        });
+      }
+      return seq;
+    }).then(function(){
+      fb.role = 'customer';
+      /* منع التكرار: طلبين مفتوحين في نفس الوقت لنفس الحساب */
+      return fb.db.collection('jobs').where('customerUid', '==', u.uid).limit(10).get();
+    }).then(function(js){
+      var open = 0;
+      js.forEach(function(d){ var x = d.data() || {}; if(OPEN_STATUSES.indexOf(x.status) >= 0){ open++; } });
+      if(open >= 2){ throw new Error('عندك طلب مفتوح بالفعل. كمّل الطلب ده الأول، وبعدها اعمل طلب جديد.'); }
+    });
+  });
+}
+
 var leafletPromise = null;
 function ensureLeaflet(){
   if(window.L) return Promise.resolve(window.L);
@@ -2925,7 +2996,15 @@ function askOffers(){
   var panel = document.getElementById('reqPanel');
   if(!panel) return;
   if(!fb.user){ try{ var cu = (fb.auth && fb.auth.currentUser) || (window.firebase && firebase.auth ? firebase.auth().currentUser : null); if(cu){ fb.user = cu; if(!fb.auth && window.firebase && firebase.auth){ fb.auth = firebase.auth(); } } }catch(e){} }
-  if(!fb.user){ panel.hidden = false; panel.innerHTML = '<p class="note err">سجّل دخول الأول عشان نبعت طلبك للصنايعية.</p>'; renderTechGate(); return; }
+  if(!fb.user){
+    /* طلب العروض كمان من غير حساب: بنفتح جلسة في الخلفية ونكمل */
+    panel.hidden = false;
+    panel.innerHTML = '<p class="fhint">بنجهز طلبك…</p>';
+    ensureGuestSession().then(function(){ askOffers(); }).catch(function(){
+      panel.innerHTML = '<p class="note err">مش قادرين نجهز طلبك دلوقتي. جرّب تاني بعد شوية.</p>';
+    });
+    return;
+  }
   var pin = { lat: state.lat, lng: state.lng };
   var near = nearestZone(pin);
   var trade = state.trade || '';
@@ -3172,7 +3251,10 @@ function loadTechs(){
   /* الزر بيتنادى من مستمع واحد على الصفحة (delegation) عشان يشتغل مهما اتعاد رسم البانل */
   if(!state.date || !state.period){ techNote('اختار الميعاد الأول.'); return; }
   ensureFirebase().then(function(){
-    if(!fb.user){ renderTechGate(); return; }
+    if(!fb.user){
+      /* الزائر مش محتاج يسجل: بنفتحله جلسة في الخلفية ويكمّل */
+      return ensureGuestSession().then(function(){ return loadTechs(); }).catch(function(){ renderTechGate(); });
+    }
     var slot = techSlotId(), availKey = techAvailKey();
     var trade = state.trade || '';
     var appType = state.appliance || '';
@@ -3487,7 +3569,18 @@ function submitBooking(){
     }
     return;
   }
-  if(!fb.user){ openAuthGate(); return; }
+  if(!fb.user || !fb.role){
+    /* مفيش حساب؟ بنعمله في الخلفية بالاسم والرقم اللي كتبهم، وبعدها نكمل الإرسال */
+    setBusy(flowSubmit, true, 'بنجهز طلبك…');
+    prepareCustomerProfile().then(function(){
+      setBusy(flowSubmit, false);
+      submitBooking();
+    }).catch(function(e){
+      setBusy(flowSubmit, false);
+      err(flowErr, (e && e.message) || 'مش قادرين نكمل دلوقتي. جرّب تاني.');
+    });
+    return;
+  }
   if(fb.role && fb.role !== 'customer'){
     err(flowErr, 'الحجز للزبائن بس. حسابك مسجل صنايعي — شوف الطلبات اللي في مسافتك من «حسابي».');
     return;
