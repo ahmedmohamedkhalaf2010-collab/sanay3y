@@ -656,17 +656,19 @@ function saveTech(){
      بتتشتق من الساعات دي، عشان باقي الموقع القديم يفضل شغال زي ما هو. */
   var avail = {};
   $$('#availGrid [data-day-on]').forEach(function(cb){
-    if(!cb.checked) return;
     var d = cb.getAttribute('data-day-on');
     var fs = document.querySelector('[data-day-from="' + d + '"]');
     var ts = document.querySelector('[data-day-to="' + d + '"]');
     var from = fs ? Number(fs.value) : 9, to = ts ? Number(ts.value) : 17;
-    if(!(to > from)) return;
-    avail[d + '_from'] = from;
-    avail[d + '_to'] = to;
-    if(from < 13 && to > 9){ avail[d + '_am'] = true; }
-    if(from < 18 && to > 13){ avail[d + '_pm'] = true; }
-    if(from < 22 && to > 18){ avail[d + '_eve'] = true; }
+    var on = cb.checked && (to > from);
+    /* كل يوم بيتكتب بالكامل — الساعات والفترات — بنفس القيمة true/false.
+       من غير كده اليوم اللي الفني بيقفله بيفضل على السيرفر بعلامة فترة قديمة
+       (merge بيدمج الخرايط جوه بعضها، مش بيشيل مفاتيح). */
+    avail[d + '_from'] = on ? from : 0;
+    avail[d + '_to'] = on ? to : 0;
+    avail[d + '_am'] = !!(on && from < 13 && to > 9);
+    avail[d + '_pm'] = !!(on && from < 18 && to > 13);
+    avail[d + '_eve'] = !!(on && from < 22 && to > 18);
   });
   var radius = +($('#tRadius').value || CONFIG.DEFAULT_RADIUS);
   var area = clean($('#tArea').value);
@@ -1552,7 +1554,7 @@ function fillTechForm(){
         to = hasEve ? 22 : (hasPm ? 18 : 13);
       }
     }
-    var on = (typeof from === 'number' && typeof to === 'number');
+    var on = (typeof from === 'number' && typeof to === 'number' && from > 0 && to > from);
     cb.checked = on;
     var fs = grid.querySelector('[data-day-from="' + d + '"]');
     var ts = grid.querySelector('[data-day-to="' + d + '"]');
