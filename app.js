@@ -145,6 +145,19 @@ function phoneKeyOf(phone){
 /* بنسجل الرقم في phones قبل ما نربطه بالحساب — لو الرقم مستعمل بحساب تاني بنرفض */
 /* كولداون الحذف: الرقم اللي حسابه اتقفل مش بيعمل حساب جديد قبل ما المدة تخلص.
    المدة بتتكتب على مستند الرقم وقت الحذف: ٧ أيام للزبون و١٤ يوم للفني. */
+/* شريط رسالة ثابت فوق الشاشة: أي رفض مهم لازم يتقري مهما كان التاب المفتوح،
+   لأن أي إعادة رسم بترجع لتاب تاني والرسالة كانت بتضيع. */
+function showAppBanner(msg){
+  var old = document.getElementById('appBanner'); if(old){ old.remove(); }
+  var d = document.createElement('div');
+  d.id = 'appBanner';
+  d.style.cssText = 'position:fixed;top:10px;inset-inline:10px;z-index:99999;background:#2a1215;border:1px solid #a33;color:#ffd9d9;padding:12px 14px;border-radius:14px;font-size:.9rem;line-height:1.9;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer';
+  d.textContent = msg;
+  d.title = 'دوس عشان تقفل الرسالة';
+  d.addEventListener('click', function(){ d.remove(); });
+  document.body.appendChild(d);
+}
+
 function cooldownLeft(data){
   var d = data || {};
   var u = d.deletedUntil;
@@ -677,6 +690,7 @@ function saveTech(){
       var m2 = cooldownMsg(e.until);
       errBox(box, m2);
       S.notice = m2;
+      showAppBanner(m2);
       busy(btn, false);
       throw e;
     }
@@ -773,6 +787,7 @@ function saveTech(){
         errBox(box, m);
         S.notice = m;
         errBox(document.getElementById('roleErr'), m);
+        showAppBanner(m);
         return;
       }
       errBox(box, 'الحفظ ما كملش' + (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني.');
@@ -3559,7 +3574,7 @@ function askDeleteAccount(role){
     }catch(e){}
     var el2 = document.getElementById('delAccErr');
     if(el2){ el2.textContent = msg; el2.hidden = false; }
-    if(el2 && el2.scrollIntoView){ try{ el2.scrollIntoView({ block:'center' }); }catch(e){} }
+    showAppBanner(msg);
     toast(msg);
   }
   /* الترتيب مقصود: الملف الشخصي الأول. لو القواعد رفضت المسح، الحساب بيفضل
