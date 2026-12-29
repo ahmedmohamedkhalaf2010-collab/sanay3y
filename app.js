@@ -854,7 +854,14 @@ function saveCust(){
     })
     .catch(function(e){
       busy(btn, false);
-      if(e && e.message === 'cooldown'){ errBox(box, cooldownMsg(e.until)); return; }
+      if(e && e.message === 'cooldown'){
+        var mc = cooldownMsg(e.until);
+        errBox(box, mc);
+        S.notice = mc;
+        errBox(document.getElementById('roleErr'), mc);
+        showAppBanner(mc);
+        return;
+      }
       errBox(box, 'الحفظ ما كملش' + (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني.');
       if(window.console && console.error){ console.error('saveCust failed', e && (e.code || e.message || e)); }
       if(box && box.scrollIntoView){ box.scrollIntoView({ block: 'center' }); }
