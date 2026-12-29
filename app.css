@@ -47,7 +47,7 @@ small{color:var(--muted)}
   border-bottom:1px solid var(--line);
 }
 .top .wrap{display:flex;align-items:center;gap:12px;min-height:58px}
-.brand{font-weight:900;font-size:1.15rem;letter-spacing:.5px}
+.brand{font-weight:900;font-size:1.15rem;letter-spacing:.5px;line-height:1.4;padding-top:2px;display:inline-block}
 .brand span{color:var(--gold)}
 .top .spacer{flex:1}
 .top a.plain{color:var(--muted);font-size:.9rem}
