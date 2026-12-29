@@ -674,7 +674,9 @@ function saveTech(){
   busy(btn, true, 'بنحفظ…');
   var claim = claimPhone(phone).catch(function(e){
     if((e && e.message) === 'cooldown'){
-      errBox(box, cooldownMsg(e.until));
+      var m2 = cooldownMsg(e.until);
+      errBox(box, m2);
+      S.notice = m2;
       busy(btn, false);
       throw e;
     }
@@ -766,7 +768,13 @@ function saveTech(){
     })
     .catch(function(e){
       busy(btn, false);
-      if(e && e.message === 'cooldown'){ errBox(box, cooldownMsg(e.until)); return; }
+      if(e && e.message === 'cooldown'){
+        var m = cooldownMsg(e.until);
+        errBox(box, m);
+        S.notice = m;
+        errBox(document.getElementById('roleErr'), m);
+        return;
+      }
       errBox(box, 'الحفظ ما كملش' + (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني.');
     });
 }
@@ -1085,6 +1093,9 @@ function route(){
     showOnly('vRole');
     $('#who').textContent = S.user.email || '';
     preselectJoinRole();
+    /* رسالة رفض التسجيل (كولداون الحذف) لازم تفضل قدامه هنا كمان،
+       لأن الشاشة بترجع لاختيار الصفة بعد أي إعادة توجيه. */
+    if(S.notice){ errBox($('#roleErr'), S.notice); }
     return;
   }
   if(S.profile.role === 'technician'){
@@ -1121,7 +1132,7 @@ function pickRole(){
   /* users rule محتاجة اسم على الأقل حرفين — بناخد من جوجل لو موجود */
   if(doc.name.length < 2){ doc.name = role === 'technician' ? 'صنايعي' : 'زبون'; }
   fb.db.collection('users').doc(uid).set(doc, { merge:true })
-    .then(function(){ busy(btn, false); return loadProfile(uid); })
+    .then(function(){ busy(btn, false); S.notice = ''; errBox(box, ''); return loadProfile(uid); })
     .then(function(){
       route();
       toast(role === 'technician' ? 'تمام، كمّل بياناتك عشان توصلك الطلبات' : 'تمام، كمّل بياناتك عشان تحجز في دقتين');
@@ -3512,7 +3523,8 @@ function paintDeleteAccount(role){
         ? 'لو قفلت حسابك: بياناتك وشغلك الجاي بيتشالوا من صنايعي، ومش هتقدر تسجل بنفس الرقم قبل ١٤ يوم. اللي عليك من عمولات أو غرامات بيفضل زي ما هو — الحذف مش بيمسحه.'
         : 'لو قفلت حسابك: بياناتك بتتشال من صنايعي، ومش هتقدر تعمل حساب بنفس الرقم قبل ٧ أيام. طلباتك القديمة وتقييماتك بتفضل في سجل الفني.') +
     '</p>' +
-    '<button class="btn btn-ghost btn-sm" type="button" id="delAccBtn">احذف حسابي</button>';
+    '<button class="btn btn-ghost btn-sm" type="button" id="delAccBtn">احذف حسابي</button>' +
+    '<p class="err" id="delAccErr" hidden style="margin:10px 0 0"></p>';
   host.appendChild(box);
   var b = box.querySelector('#delAccBtn');
   if(b){ b.addEventListener('click', function(){ askDeleteAccount(role); }); }
@@ -3536,17 +3548,25 @@ function askDeleteAccount(role){
   var F = firebase.firestore.FieldValue;
   var stamp = firebase.firestore.Timestamp.fromMillis(until);
   var phoneRef = fb.db.collection('phones').doc(key);
-  phoneRef.get().then(function(sn){
+  var errBoxEl = document.getElementById('delAccErr');
+  function delFail(msg){
+    if(btn){ btn.disabled = false; btn.textContent = 'احذف حسابي'; }
+    if(errBoxEl){ errBoxEl.textContent = msg; errBoxEl.hidden = false; errBoxEl.scrollIntoView({ block:'center' }); }
+    toast(msg);
+  }
+  /* الترتيب مقصود: الملف الشخصي الأول. لو القواعد رفضت المسح، الحساب بيفضل
+     زي ما هو ومفيش أي حاجة اتغيرت — مش بنقفل الرقم على حساب لسه موجود. */
+  fb.db.collection('users').doc(S.user.uid).delete().then(function(){
+    if(role !== 'technician'){ return; }
+    return fb.db.collection('techs').doc(S.user.uid).delete();
+  }).then(function(){
+    return phoneRef.get();
+  }).then(function(sn){
     if(sn.exists){
       return phoneRef.update({ deletedUntil: stamp, deletedAt: F.serverTimestamp(), deletedRole: role });
     }
     return phoneRef.set({ key: key, uid: S.user.uid, freeUsed: 0,
       deletedUntil: stamp, deletedAt: F.serverTimestamp(), deletedRole: role });
-  }).then(function(){
-    return fb.db.collection('users').doc(S.user.uid).delete().catch(function(){});
-  }).then(function(){
-    if(role !== 'technician'){ return; }
-    return fb.db.collection('techs').doc(S.user.uid).delete().catch(function(){});
   }).then(function(){
     return fb.auth.signOut();
   }).then(function(){
@@ -3554,8 +3574,10 @@ function askDeleteAccount(role){
     alert('اتقفل حسابك. تقدر ترجع تعمل حساب تاني بعد ' + when + '.');
     location.reload();
   }).catch(function(e){
-    if(btn){ btn.disabled = false; btn.textContent = 'احذف حسابي'; }
-    toast('الحذف ما كملش' + (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني أو كلّمنا.');
+    /* مفيش أي رسالة نجاح هنا: لو أي خطوة اترفضت، بنقولها صريحة */
+    delFail('الحذف ما كملش' + (e && e.code === 'permission-denied'
+      ? ' — السيرفر رفض المسح، وحسابك لسه زي ما هو.'
+      : (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني أو كلّمنا.'));
   });
 }
 
