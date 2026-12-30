@@ -629,6 +629,9 @@ service cloud.firestore {
 
         allow create, update: if signedIn()
           && jobDoc(jobId).get('technicianUid', '') == me()
+          /* موافقة الزبون شرط: مفيش موافقة مكتوبة في private/consent يبقى مفيش رفع صور */
+          && exists(/databases/$(database)/documents/jobs/$(jobId)/private/consent)
+          && get(/databases/$(database)/documents/jobs/$(jobId)/private/consent).data.workPhotos == true
           && docId in ['before', 'after']
           && request.resource.data.kind == docId
           && request.resource.data.data is string

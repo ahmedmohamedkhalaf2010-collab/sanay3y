@@ -1605,6 +1605,30 @@ function workPhotosBlock(job, canUpload){
   '</div>';
 }
 
+/* موافقة الزبون على التصوير: بتتقرا من jobs/{id}/private/consent
+   (الزبون بس اللي بيكتبها، والفني والمالك بيقروها). مفيش موافقة = مفيش صور. */
+function jobPhotoConsent(jobId){
+  return fb.db.collection('jobs').doc(jobId).collection('private').doc('consent').get()
+    .then(function(s){ return !!(s.exists && (s.data() || {}).workPhotos === true); })
+    .catch(function(){ return false; });
+}
+
+function paintConsentRow(row, jobId, on){
+  row.innerHTML = '<span class="consent-lbl">صور قبل وبعد الشغل: <b>' + (on ? 'مسموح' : 'مش مسموح') + '</b></span>' +
+    '<button class="btn btn-ghost btn-sm" type="button" data-consent-toggle="' + esc(jobId) + '" data-on="' + (on ? '1' : '0') + '">' +
+    (on ? 'وقّف الصور' : 'اسمح بالصور') + '</button>';
+}
+
+function hydrateConsentRows(host, rows){
+  if(!window.WORK || !host) return;
+  (rows || []).forEach(function(r){
+    var row = host.querySelector('[data-consent-row="' + r.id + '"]');
+    if(!row || row.getAttribute('data-loaded') === '1') return;
+    row.setAttribute('data-loaded', '1');
+    jobPhotoConsent(r.id).then(function(on){ paintConsentRow(row, r.id, on); });
+  });
+}
+
 function paintWorkSlot(box, jobId, kind, photo){
   if(!box) return;
   var imgBox = box.querySelector('[data-wimg="' + kind + '"]');
@@ -1628,11 +1652,21 @@ function hydrateWorkPhotos(host, rows){
     var box = host.querySelector('[data-workphotos="' + r.id + '"]');
     if(!box || box.getAttribute('data-loaded') === '1') return;
     box.setAttribute('data-loaded', '1');
-    WORK.jobPhotos(fb.db, r.id).then(function(ph){
-      paintWorkSlot(box, r.id, 'before', ph.before);
-      paintWorkSlot(box, r.id, 'after', ph.after);
+    /* الأول موافقة الزبون: لو قال لأ، الفني مش بيشوف أي خانة صور خالص */
+    jobPhotoConsent(r.id).then(function(on){
+      if(!on){
+        box.setAttribute('data-consent', 'no');
+        if(box.parentNode){ box.parentNode.removeChild(box); }
+        return;
+      }
+      box.setAttribute('data-consent', 'yes');
+      return WORK.jobPhotos(fb.db, r.id).then(function(ph){
+        paintWorkSlot(box, r.id, 'before', ph.before);
+        paintWorkSlot(box, r.id, 'after', ph.after);
+      });
     }).catch(function(){});
   });
+  hydrateConsentRows(host, rows);
 }
 
 function openPhotoView(data){
@@ -1658,6 +1692,28 @@ document.addEventListener('click', function(e){
   if(pick){
     var inp = document.querySelector('[data-photo-input="' + pick.getAttribute('data-photo-pick') + '"]');
     if(inp){ inp.click(); }
+    return;
+  }
+  var ct = t.closest('[data-consent-toggle]');
+  if(ct){
+    var cid = ct.getAttribute('data-consent-toggle');
+    var nowOn = ct.getAttribute('data-on') === '1';
+    if(!window.confirm(nowOn
+      ? 'توقّف صور قبل وبعد؟ الصور اللي اترفعت بتفضل زي ما هي، والفني مش هيرفع صور جديدة.'
+      : 'تسمح للفني يصوّر قبل وبعد الشغل؟ الصور بتشوفها انت والفني والإدارة بس.')) return;
+    busy(ct, true, 'بنحفظ…');
+    fb.db.collection('jobs').doc(cid).collection('private').doc('consent').set({
+      workPhotos: !nowOn,
+      at: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }).then(function(){
+      var row = ct.closest('[data-consent-row]');
+      if(row){ paintConsentRow(row, cid, !nowOn); }
+      toast(!nowOn ? 'تمام، الفني هيصوّر قبل وبعد الشغل.' : 'تمام، مفيش صور جديدة على الطلب ده.');
+      loadCustJobs();
+    }).catch(function(){
+      busy(ct, false);
+      toast('ما اتحفظتش — جرّب تاني.');
+    });
     return;
   }
   var del = t.closest('[data-photo-del]');
@@ -2904,9 +2960,12 @@ function bindJobActions(scope){
       busy(b, true, '…');
       /* صورة «بعد» قبل القفل: مش بنمنع القفل، بس بنسأله مرة — الصورة بتحمي
          الفني نفسه لو الزبون قال إن الشغل ناقص. */
-      var ask = window.WORK ? WORK.jobPhotos(fb.db, cid).catch(function(){ return {}; }) : Promise.resolve({});
+      var ask = window.WORK
+        ? jobPhotoConsent(cid).then(function(on){ return on ? WORK.jobPhotos(fb.db, cid) : null; }).catch(function(){ return null; })
+        : Promise.resolve(null);
       ask.then(function(ph){
-        if(window.WORK && !(ph && ph.after && ph.after.data)){
+        /* لو الزبون مقلش صور، مفيش سؤال ولا تحذير خالص */
+        if(ph && !(ph.after && ph.after.data)){
           if(!window.confirm('مفيش صورة بعد الشغل. الصورة بتحمي انت والزبون لو حصل خلاف. تقفل من غير صورة؟')){
             busy(b, false);
             var box = document.querySelector('[data-workphotos="' + cid + '"]');
@@ -3463,6 +3522,55 @@ function loadOwnerJobs(){
         '</dl></article>';
     }).join('');
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الطلبات دلوقتي.</p>'; });
+}
+
+/* لوحة المالك: صور قبل وبعد لآخر الطلبات اللي الزبون وافق على تصويرها.
+   بنقرا موافقة كل طلب الأول، وبعدها الصور — قراءتين للطلب الواحد بالكتير. */
+function loadOwnerPhotos(){
+  var host = document.getElementById('ownerPhotos');
+  if(!host || !window.WORK) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('jobs').limit(40).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() }); });
+    rows.sort(function(a, b){
+      var ta = a.d.createdAt && a.d.createdAt.seconds ? a.d.createdAt.seconds : 0;
+      var tb = b.d.createdAt && b.d.createdAt.seconds ? b.d.createdAt.seconds : 0;
+      return tb - ta;
+    });
+    var top = rows.slice(0, 25);
+    return Promise.all(top.map(function(r){
+      return jobPhotoConsent(r.id).then(function(on){
+        if(!on){ return null; }
+        return WORK.jobPhotos(fb.db, r.id).then(function(ph){
+          if(!ph.before && !ph.after){ return null; }
+          return { r: r, ph: ph };
+        });
+      }).catch(function(){ return null; });
+    }));
+  }).then(function(list){
+    var out = (list || []).filter(Boolean);
+    if(!out.length){ host.innerHTML = '<p class="empty">مفيش صور على الطلبات الأخيرة.</p>'; return; }
+    host.innerHTML = out.map(function(x){
+      var d = x.r.d;
+      function cell(kind, label, p){
+        if(!p || !p.data){ return '<div class="wslot"><span class="wslot-lbl">' + esc(label) + '</span><div class="wslot-img"><span class="wempty">مفيش</span></div></div>'; }
+        return '<div class="wslot"><span class="wslot-lbl">' + esc(label) + '</span>' +
+          '<div class="wslot-img"><img src="' + p.data + '" alt=""></div></div>';
+      }
+      return '<article class="job"><header><b>' + esc(d.service || 'صيانة') + '</b>' +
+        '<span class="badge ' + esc(d.status || '') + '">' + esc(STATUS_LABEL[d.status] || d.status || '') + '</span>' +
+        '<span class="meta">' + esc(d.when || '') + '</span></header>' +
+        '<dl><div><dt>الزبون</dt><dd>' + esc(d.customerName || '—') + '</dd></div>' +
+        '<div><dt>الفني</dt><dd>' + esc(d.technicianName || '—') + '</dd></div></dl>' +
+        '<div class="wgrid">' + cell('before', 'قبل الشغل', x.ph.before) + cell('after', 'بعد الشغل', x.ph.after) + '</div>' +
+        '</article>';
+    }).join('');
+    Array.prototype.forEach.call(host.querySelectorAll('.wslot-img img'), function(img){
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', function(){ openPhotoView(img.getAttribute('src')); });
+    });
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الصور دلوقتي.</p>'; });
 }
 
 /* لوحة المالك: طلبات خلصت والزبون مأكدش التسوية بعد ٢٤ ساعة */
@@ -4273,6 +4381,7 @@ function jobCardCust(job){
     '</dl>' +
     (photos ? '<div class="photos">' + photos + '</div>' : '') +
     (d.technicianUid ? workPhotosBlock(job, false) : '') +
+    ((OPEN_STATUSES.indexOf(st) >= 0) ? '<div class="consent-row" data-consent-row="' + esc(job.id) + '"></div>' : '') +
     payMissLine(d, false) +
     liveBox + hint +
     (st === 'done' ? warrantyCardHtml(job, 'cust') : '') +
@@ -6253,7 +6362,7 @@ var OWNER_TAB_FN = {
   ov: function(){ loadOwnerStats(); loadOwnerLive(); },
   tech: function(){ loadOwnerTechs(); loadOwnerPending(); loadOwnerBalances(); },
   cust: function(){ loadOwnerCusts(); },
-  jobs: function(){ loadOwnerAllJobs(); loadOwnerJobs(); loadOwnerUnconfirmed(); },
+  jobs: function(){ loadOwnerAllJobs(); loadOwnerJobs(); loadOwnerUnconfirmed(); loadOwnerPhotos(); },
   pay: function(){ loadOwnerCash(); loadOwnerPaidHistory(); },
   chat: function(){ loadOwnerChats(); },
   comp: function(){ loadOwnerComplaints(); loadOwnerCancels(); loadOwnerDisputes(); },

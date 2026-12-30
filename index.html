@@ -1300,6 +1300,15 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
                     <div class="payline"><span>الدفع</span><b>كاش بعد الشغل</b></div>
                     <p>الصفحة مش بتاخد أي دفع. بتدفع للفني كاش بعد ما الشغل يخلص.</p>
                   </div>
+                  <div class="paybox" id="workPhotoBox">
+                    <p class="flabel" style="margin:0 0 6px">تحب الفني يصوّر قبل وبعد الشغل؟</p>
+                    <p>الصور بتشوفها انت والفني والإدارة بس، وبتفيدك لو حصل خلاف على الشغل. من غير موافقتك مفيش أي صورة — وده الاختيار الافتراضي.</p>
+                    <div class="phchoice">
+                      <label class="phopt"><input type="radio" name="workPhotos" value="no" checked><span>لأ، من غير صور</span></label>
+                      <label class="phopt"><input type="radio" name="workPhotos" value="yes"><span>أيوه، يصوّر</span></label>
+                    </div>
+                    <p class="fhint" id="workPhotoHint" style="margin:8px 0 0">من غير صور. تقدر تغيّر رأيك في أي وقت من «طلباتي» طول ما الطلب مفتوح.</p>
+                  </div>
                 </div>
               </div>
 
@@ -1690,6 +1699,11 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   #authForm input{width:100%;margin-bottom:10px}
   #adminJobs .acard.is-open{border-color:rgba(201,168,106,.45)}
   
+.phchoice{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.phopt{display:flex;align-items:center;gap:8px;border:1px solid rgba(201,168,106,.35);border-radius:12px;padding:10px 14px;cursor:pointer;flex:1 1 140px}
+.phopt input{width:18px;height:18px}
+.consent-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;border:1px solid rgba(201,168,106,.25);border-radius:12px;font-size:.85rem}
+.consent-row b{color:#e0c48d}
 /* صور شغل الفني في كارت الاختيار */
 .techpick-wrap{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
 .techpick-wrap .techpick{margin-bottom:0}
@@ -2209,6 +2223,7 @@ function compressImage(file, maxSide, quality){
 var state = {
   requestId: '',
   svc:'', problem:'', area:'', addr:'', when:'', payment:'', name:'', phone:'',
+  workPhotos:false,
   lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, date:'', period:'', hour:'', whenBase:'',
   photos:[], videos:[], tech:null,
   /* الطلب العاجل «دلوقتي»: علامة بس، والزيادة بتيجي من إعدادات المالك */
@@ -2217,6 +2232,19 @@ var state = {
   onBehalf:false, forName:'', forPhone:'', forRelation:''
 };
 var step = 1, TOTAL = 3;
+/* موافقة التصوير: افتراضي «لأ»، والزبون بيغيّرها من هنا أو من «طلباتي» بعد الحجز */
+document.addEventListener('change', function(e){
+  var t = e.target;
+  if(!t || t.name !== 'workPhotos') return;
+  state.workPhotos = (t.value === 'yes');
+  var hint = document.getElementById('workPhotoHint');
+  if(hint){
+    hint.textContent = state.workPhotos
+      ? 'تمام — الفني هيصوّر قبل وبعد الشغل، وتشوف الصور في طلبك. تقدر توقفها في أي وقت.'
+      : 'من غير صور. تقدر تغيّر رأيك في أي وقت من «طلباتي» طول ما الطلب مفتوح.';
+  }
+});
+
 /* «احجز نفس الفني تاني» جاي من «طلباتي»: بنختاره لوحده في آخر خطوة لو فاضي */
 try{
   var __techParam = (new URLSearchParams(location.search)).get('tech') || '';
@@ -3881,6 +3909,13 @@ function submitBooking(){
           urgent: urgent,
           urgentPremium: urgentFee,
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }).then(function(){
+        /* موافقة التصوير: مستند مستقل في private، الزبون بس اللي بيكتبه،
+           والفني بيقراه قبل ما يشوف أي خانة صور. الافتراضي: مفيش موافقة. */
+        return ref.collection('private').doc('consent').set({
+          workPhotos: state.workPhotos === true,
+          at: firebase.firestore.FieldValue.serverTimestamp()
         });
       }).then(function(){ return ref; });
     }),
