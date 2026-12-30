@@ -4243,6 +4243,9 @@ function repaintJob(id, patch, side){
     bindJobActions(fresh);
     /* الكارت الجديد بيتولد من غير صور الشغل، فبنجيبها تاني */
     hydrateWorkPhotos(fresh.parentNode, [row]);
+    /* ونفس الكلام لحالة الضمان: من غير كده زرار «العيب رجع» بيختفي
+       بعد أي إعادة رسم لحد ما الصفحة تتفتح من جديد. */
+    if(fresh.querySelector('[data-warranty]')){ hydrateWarranty(fresh, [row], side); }
     rec.res = 'ok';
   }catch(e){
     rec.res = 'threw:' + String(e && e.message || e).slice(0, 60);
