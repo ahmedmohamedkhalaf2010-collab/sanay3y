@@ -1148,6 +1148,15 @@ function route(){
     if(S.notice){ errBox($('#roleErr'), S.notice); }
     return;
   }
+  if(S.profile.role === 'technician' && isGuestEmail(S.user && S.user.email)){
+    /* الزائر الآلي اللي بيتفتح في الخلفية عشان يحجز (guest.…@guest.sanay3y.app) مش
+       حساب شغل. لو دخل من «سجّل كفني» كان بيقعد على شاشة الفني «قيد المراجعة»
+       بحساب مش بتاعه، فأول ما يحتاج يبعت بياناته يلاقي نفسه في نص مسار مش مساره. */
+    showOnly('vAuth');
+    setAuthMode(true);
+    errBox($('#authErr'), 'الحساب اللي انت داخل بيه حساب زائر من الحجز، ومش بيفتح شغل الفني. سجّل كفني بإيميلك وكلمة سر — بعد المراجعة هتوصلك الطلبات.');
+    return;
+  }
   if(S.profile.role === 'technician'){
     showOnly('vTech');
     $('#who').textContent = whoLabel();
@@ -1233,7 +1242,7 @@ function startPendingClock(){
   function fmt(ms){
     var total = Math.max(0, Math.ceil(ms / 60000));
     var h = Math.floor(total / 60), m = total % 60;
-    if(h > 0){ return ar(h) + ' ساعة و' + ar(m) + ' دقيقة'; }
+    if(h > 0){ return ar(h) + ' ساعة' + (m > 0 ? (' و' + ar(m) + ' دقيقة') : ''); }
     return ar(m) + ' دقيقة';
   }
   function unlock(){
