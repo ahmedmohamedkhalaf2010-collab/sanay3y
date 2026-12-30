@@ -1901,8 +1901,16 @@ function jobCardTech(job, opts){
   if(opts.accepted){
     var agreed = chatPriceAgreed(d);
     if(agreed && d.customerPhone){
-      contact += '<div><dt>اتصل بالزبون</dt><dd><a class="btn btn-gold btn-sm" href="tel:' + esc(d.customerPhone) + '">اتصل بالزبون · ' + esc(d.customerPhone) + '</a></dd></div>';
+      /* لو الطلب لحد تاني، الرقم اللي بيتفتح هو رقم اللي هيستلم الشغل —
+         ده اللي الفني بيكلمه، مش اللي حجز. */
+      var whoLabel = d.forName
+        ? ('اتصل بـ ' + esc(d.forName) + (d.forRelation ? (' (' + esc(d.forRelation) + ')') : ''))
+        : 'اتصل بالزبون';
+      contact += '<div><dt>' + (d.forName ? 'اللي هيستلم الشغل' : 'اتصل بالزبون') + '</dt><dd><a class="btn btn-gold btn-sm" href="tel:' + esc(d.customerPhone) + '">' + whoLabel + ' · ' + esc(d.customerPhone) + '</a></dd></div>';
       if(d.address){ contact += '<div><dt>العنوان</dt><dd>' + esc(d.address) + '</dd></div>'; }
+      if(d.forName && d.bookerPhone){
+        contact += '<div><dt>الحجز من</dt><dd>' + esc(d.bookerName || '—') + ' · <a href="tel:' + esc(d.bookerPhone) + '">' + esc(d.bookerPhone) + '</a></dd></div>';
+      }
     } else {
       /* جملة واحدة متناقضة كانت بتقول «الرقم بيتفتح بعد الاتفاق» و«كلّمه من الرسايل»
          في نفس السطر. الاتنين صح: الرقم لسه مقفول، والرسايل مفتوحة — فبنقول كده بوضوح. */
@@ -1990,6 +1998,8 @@ function jobCardTech(job, opts){
     '</header>' +
     '<dl>' +
       '<div><dt>المشكلة</dt><dd>' + esc(d.problem || '—') + '</dd></div>' +
+      ((d.customerName && d.name && d.name !== d.customerName)
+        ? '<div><dt>الطلب لـ</dt><dd>' + esc(d.name) + ' — الحجز من ' + esc(d.customerName) + '</dd></div>' : '') +
       '<div><dt>المنطقة</dt><dd>' + zoneLine(d) + '</dd></div>' +
       '<div><dt>الوقت</dt><dd>' + esc(d.when || '—') + '</dd></div>' +
       (isUrgentJob(d) ? '<div><dt>عاجل</dt><dd>الزبون مستني حد حالاً.' +
@@ -2145,7 +2155,16 @@ function loadFeed(){
       return Promise.all(rows.map(function(r){
         return fb.db.collection('jobs').doc(r.id).collection('private').doc('contact').get()
           .then(function(c){
-            if(c.exists){ var ct = c.data(); r.d.customerPhone = ct.phone || ''; r.d.address = ct.address || ''; }
+            if(c.exists){
+              var ct = c.data();
+              r.d.customerPhone = ct.phone || '';
+              r.d.address = ct.address || '';
+              /* الحجز لحد تاني: اللي هيستلم غير اللي حجز */
+              r.d.forName = ct.forName || '';
+              r.d.forRelation = ct.forRelation || '';
+              r.d.bookerName = ct.bookerName || '';
+              r.d.bookerPhone = ct.bookerPhone || '';
+            }
             return r;
           })
           .catch(function(){ return r; });
@@ -2503,6 +2522,10 @@ function loadMine(){
               var ct = c.data();
               r.d.customerPhone = ct.phone || '';
               r.d.address = ct.address || '';
+              r.d.forName = ct.forName || '';
+              r.d.forRelation = ct.forRelation || '';
+              r.d.bookerName = ct.bookerName || '';
+              r.d.bookerPhone = ct.bookerPhone || '';
             }
             return r;
           })
@@ -3492,7 +3515,7 @@ var CFG_FIELDS = [
   ['cancelFeeCust','غرامة إلغاء الزبون','جنيه','بتتحسب على الزبون لو ألغى بعد ما الفني قبل الطلب'],
   ['cancelFeeTech','غرامة إلغاء الفني','جنيه','بتتحسب على الفني لو ألغى طلب قبله'],
   ['custBlockDays','وقف حجز الزبون','يوم','كام يوم الحجز بيتوقف على الزبون بعد إلغاء بعد القبول'],
-  ['urgentPremium','زيادة الطلب العاجل «دلوقتي»','جنيه','الزيادة اللي الزبون بيدفعها لما يحتاج صنايعي حالاً. دي فلوس المنصة: الزبون بيدفعها كاش للفني مع أجره، والفني بيحصّلها وبتتحسب عليه مع العمولة في نفس تحويل فودافون كاش. مفيش عمولة على الزيادة نفسها، وبتتحسب في سقف المديونية. حط 0 لو مش عايزها']
+  ['urgentPremium','زيادة الطلب العاجل «دلوقتي»','جنيه','الزيادة اللي الزبون بيدفعها لما يحتاج صنايعي حالاً. دي زيادة للفني: بياخدها كاش من الزبون مع أجره. الفرق الوحيد إن عمولة المنصة بتتحسب على الإجمالي (سعر الشغل + الزيادة) مش على سعر الشغل لوحده — فالعمولة على شغل ٢٠٠ بزيادة ٥٠ بتبقى ٢٥ بدل ٢٠، والفني بياخد الـ٥٠ كاملة. حط 0 لو مش عايزها']
 ];
 /* القيم الافتراضية اللي الكود بيمشي بيها لو الرقم مش مكتوب في الإعدادات */
 var CFG_DEFAULT = {

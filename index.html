@@ -1247,6 +1247,45 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
                     <input id="cphone" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel" placeholder="01xxxxxxxxx">
                     <p class="fhint">الفني بيكلمك على الرقم ده، ومش بيظهر لحد تاني.</p>
                   </div>
+
+                  <!-- الحجز لحد تاني: اللي بيحجز مش اللي هيستلم الشغل.
+                       الطلب بيتبعت للفني عادي، وبيانات اللي هيستلم هي اللي بتظهر له. -->
+                  <div class="frow">
+                    <label for="onBehalfOn" style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid rgba(201,168,106,.45);border-radius:14px;background:#191713;cursor:pointer">
+                      <input id="onBehalfOn" type="checkbox" style="margin-top:4px;width:18px;height:18px;accent-color:#c9a86a;flex:0 0 auto">
+                      <span>
+                        <b style="color:#e0c48d">الطلب لحد تاني</b>
+                        <span style="display:block;color:#a9a49a;font-size:.85rem;margin-top:3px;line-height:1.7">
+                          بتحجز لأمك أو لجارك أو لصاحب الشقة. الفني هيكلم اللي هيستلم الشغل، والعنوان فوق لازم يكون عنوانه هو.
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                  <div id="onBehalfBox" hidden>
+                    <div class="frow">
+                      <label class="flabel" for="forName">اسم اللي هيستلم الشغل</label>
+                      <input id="forName" type="text" maxlength="60" placeholder="مثال: أم محمد">
+                    </div>
+                    <div class="frow">
+                      <label class="flabel" for="forPhone">رقمه</label>
+                      <input id="forPhone" type="tel" inputmode="numeric" maxlength="15" placeholder="01xxxxxxxxx">
+                      <p class="fhint">ده الرقم اللي الفني هيكلمه بعد ما يتفقوا على السعر.</p>
+                    </div>
+                    <div class="frow">
+                      <label class="flabel" for="forRelation">صفته ليك</label>
+                      <select id="forRelation">
+                        <option value="">اختار</option>
+                        <option value="أمي">أمي</option>
+                        <option value="أبويا">أبويا</option>
+                        <option value="مراتي">مراتي</option>
+                        <option value="ابني">ابني</option>
+                        <option value="جار">جار</option>
+                        <option value="صاحب الشقة">صاحب الشقة</option>
+                        <option value="قريبي">قريبي</option>
+                        <option value="تاني">حد تاني</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
 
                 <!-- خطوة ٣: الفني والتأكيد -->
@@ -2173,7 +2212,9 @@ var state = {
   lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, date:'', period:'', hour:'', whenBase:'',
   photos:[], videos:[], tech:null,
   /* الطلب العاجل «دلوقتي»: علامة بس، والزيادة بتيجي من إعدادات المالك */
-  urgent:false
+  urgent:false,
+  /* الحجز لحد تاني: اللي بيحجز مش اللي هيستلم الشغل */
+  onBehalf:false, forName:'', forPhone:'', forRelation:''
 };
 var step = 1, TOTAL = 3;
 /* «احجز نفس الفني تاني» جاي من «طلباتي»: بنختاره لوحده في آخر خطوة لو فاضي */
@@ -2198,6 +2239,7 @@ function saveDraft(){
         when: state.when, date: state.date, period: state.period, hour: state.hour,
         payment: state.payment, name: state.name, phone: state.phone,
         urgent: !!state.urgent,
+        onBehalf: !!state.onBehalf, forName: state.forName, forPhone: state.forPhone, forRelation: state.forRelation,
         lat: state.lat, lng: state.lng, zone: state.zone, distanceKm: state.distanceKm,
         addrAuto: !!state.addrAuto,
         photos: state.photos.filter(function(p){ return p.remote; }).map(function(p){ return p.remote; }),
@@ -2329,6 +2371,10 @@ function validateStep(n){
   if(n === 2 && !state.payment){ state.payment = 'كاش بعد إتمام الشغل'; }
   if(n === 2 && clean(state.name).length < 2){ return 'اكتب اسمك، عشان الفني يعرف ينادي عليك.'; }
   if(n === 2 && !phoneOk(state.phone)){ return 'اكتب رقم موبايل مصري صح، زي 01012345678.'; }
+  if(n === 2 && state.onBehalf){
+    if(clean(state.forName).length < 2){ return 'اكتب اسم اللي هيستلم الشغل.'; }
+    if(!phoneOk(state.forPhone)){ return 'اكتب رقم موبايل صح للي هيستلم الشغل.'; }
+  }
   if(n === 3 && !state.tech){ return 'اختار الصنايعي اللي هيعمل الشغل.'; }
   return '';
 }
@@ -3055,6 +3101,8 @@ function renderReview(){
     ['الموقع', where],
     ['الوقت', state.when || '—'],
     state.urgent ? ['عاجل', 'طلب عاجل — زيادة ' + urgentMoney() + ' جنيه تتدفع كاش للفني مع أجره'] : null,
+    state.onBehalf ? ['الطلب لـ', clean(state.forName) + (state.forRelation ? (' (' + state.forRelation + ')') : '') + ' — الحجز من ' + (clean(state.name) || '—')] : null,
+    state.onBehalf ? ['موبايل اللي هيستلم', normPhone(state.forPhone) || '—'] : null,
     ['الدفع', state.payment || '—'],
     ['الاسم', clean(state.name) || '—'],
     ['الموبايل', normPhone(state.phone) || '—'],
@@ -3702,13 +3750,18 @@ function submitBooking(){
      لأنها الخانة اللي الفني بيشوفها قبل ما يقبل الطلب. */
   var urgent = !!state.urgent;
   var urgentFee = urgent ? urgentMoney() : 0;
+  /* الحجز لحد تاني: اسم اللي هيستلم هو اللي بيمشي على الطلب (الفني بيقراه)،
+     واسم اللي بيحجز بيتحفظ في customerName — فالفرق بينهم هو اللي بيقول للفني
+     إن الطلب مش لصاحب الحساب. */
+  var onBehalf = !!state.onBehalf && clean(state.forName).length > 1;
+  var jobName = onBehalf ? clean(state.forName).slice(0, 60) : myName;
   var serviceText = (TRADE_LABEL[trade] || '') + (state.appliance ? (' — ' + (APPLIANCE_LABEL[state.appliance] || '')) : '');
   if(urgent){ serviceText = urgentServiceText(serviceText, urgentFee); }
 
   var doc = {
     customerUid: fb.user.uid,
     customerName: myName,
-    name: myName,
+    name: jobName,
     service: serviceText,
     appliance: state.appliance || '',
     problem: clean(state.problem).slice(0, 1500),
@@ -3772,8 +3825,15 @@ function submitBooking(){
         });
       }).then(function(){
         return ref.collection('private').doc('contact').set({
-          phone: normPhone(state.phone),
+          /* الرقم اللي الفني بيكلمه: رقم اللي هيستلم الشغل لو الحجز لحد تاني */
+          phone: onBehalf ? normPhone(state.forPhone) : normPhone(state.phone),
           address: clean(state.addr).slice(0, 200),
+          onBehalf: onBehalf,
+          forName: onBehalf ? clean(state.forName).slice(0, 60) : '',
+          forPhone: onBehalf ? normPhone(state.forPhone) : '',
+          forRelation: onBehalf ? clean(state.forRelation).slice(0, 30) : '',
+          bookerName: myName,
+          bookerPhone: normPhone(state.phone),
           /* الطلب العاجل: العلامة والمبلغ بيتسجلوا مع بيانات التواصل.
              المبلغ مش داخل في سعر الشغل ولا في حساب العمولة. */
           urgent: urgent,
@@ -5234,6 +5294,10 @@ function applyDraft(d){
   state.name = d.name || '';
   state.phone = d.phone || '';
   state.urgent = (d.urgent === true);
+  state.onBehalf = (d.onBehalf === true);
+  state.forName = d.forName || '';
+  state.forPhone = d.forPhone || '';
+  state.forRelation = d.forRelation || '';
   state.zone = d.zone || '';
   state.lat = (typeof d.lat === 'number') ? d.lat : null;
   state.lng = (typeof d.lng === 'number') ? d.lng : null;
