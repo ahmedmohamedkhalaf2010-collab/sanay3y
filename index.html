@@ -977,7 +977,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   #panelBook{padding-bottom:104px}
 }
 </style>
-<meta name="build" content="2026-12-30.18">
+<meta name="build" content="2026-12-30.19">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها: الـservice worker بيجيب الصفحة من الشبكة الأول،
@@ -5305,6 +5305,9 @@ $$('input, textarea, select').forEach(function(el){
 
 (function boot(){
   buildTimes();
+  /* علامة «عاجل» بتتربط مع أول رسمة، مش مع أول لمسة: هي زرار مستقل
+     ومحتاج يشتغل حتى لو الزبون دوس عليها قبل أي حاجة تانية */
+  try{ initUrgent(); }catch(e){}
   var d = readDraft();
   var restored = false;
   if(d){
@@ -5328,7 +5331,6 @@ $$('input, textarea, select').forEach(function(el){
   function kickAuth(){
     if(authKicked) return; authKicked = true;
     try{ markTradeAvailability(); loadBookingConfig(); }catch(e){}
-    try{ initUrgent(); }catch(e){}
     try{ ensureAuthOnce().then(function(){ prefillFromProfile(); }).catch(function(){}); }catch(e){}
   }
   ['pointerdown','keydown','touchstart','click'].forEach(function(ev){
