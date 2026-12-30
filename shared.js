@@ -167,6 +167,35 @@ function paintTradePrices(map){
   return p;
 }
 
+/* ---------- الطلب العاجل «دلوقتي» ----------
+   الزبون اللي عنده ماسورة مقطوعة أو الكهربا قاطعة بيدفع زيادة مقابل إن حد يجيله حالاً.
+   الزيادة رقم المالك في إعدادات المنصة (config/app.urgentPremium) — مش رقم مكتوب هنا،
+   والرقم اللي تحت افتراضي بس لو المالك لسه ما سجّلش رقم.
+   الزيادة دي مش سعر شغل: بتروح للصنايعي كتحفيز، ومش بتدخل في حساب العمولة. */
+var URGENT_PREMIUM = 50;
+
+function urgentPremiumOf(map){
+  var v = Number(map && map.urgentPremium);
+  if(!isFinite(v) || v < 0){ return URGENT_PREMIUM; }
+  return Math.round(v);
+}
+
+/* وصف الطلب العاجل: بيمشي جوّه خانة «الخدمة» في الطلب، لأنها الخانة الوحيدة
+   اللي الفني بيشوفها قبل ما يقبل. من غيرها الفني مش هيعرف إن الطلب مستعجل. */
+function urgentServiceText(base, premium){
+  var p = Number(premium);
+  if(!isFinite(p) || p < 0){ p = 0; }
+  return String(base || '') + ' — عاجل دلوقتي' + (p ? (' (زيادة ' + p + ' جنيه)') : '');
+}
+
+/* الطلب عاجل ولا لأ — علامة واحدة بتتقرا منها الصفحتين */
+function isUrgentJob(d){
+  if(!d){ return false; }
+  return d.urgent === true
+    || String(d.service || '').indexOf('عاجل دلوقتي') >= 0
+    || String(d.when || '').indexOf('دلوقتي') === 0;
+}
+
 /* ---------- النسخة: الصفحة بتقارن نسختها بنسخة version.json ----------
    جيت هاب بيحط صفحة الموقع في كاش (المتصفح والـCDN) دقايق، فاللي فتح الموقع بعد
    نشر كان بيشوف النسخة القديمة. الصفحة بتحمل رقم نسختها في <meta name="build">،
@@ -221,5 +250,7 @@ window.show = show; window.money = money; window.normPhone = normPhone; window.d
 window.checkBuild = checkBuild;
 window.ownerGate = { unlocked: ownerGateUnlocked, mark: ownerGateMark, clear: ownerGateClear, hash: ownerHash, salt: ownerSalt, digits: ownerDigits };
 window.TRADE_START = TRADE_START; window.tradeStartPrices = tradeStartPrices; window.paintTradePrices = paintTradePrices;
+window.URGENT_PREMIUM = URGENT_PREMIUM; window.urgentPremiumOf = urgentPremiumOf;
+window.urgentServiceText = urgentServiceText; window.isUrgentJob = isUrgentJob;
 window.SY = { emailOk: emailOk, authErrText: authErrText, signInEmail: signInEmail, sendResetEmail: sendResetEmail, writeRating: writeRating, findPlace: findPlace, findPlaces: findPlaces, ar: ar, esc: esc, clean: clean };
 })();

@@ -1977,6 +1977,7 @@ function jobCardTech(job, opts){
   if(opts.accepted && d.status === 'approved' && !d.onTheWay){ badgeLabel = 'الزبون وافق — ابدأ الشغل'; }
   return '<article class="job' + (opts.accepted ? ' is-mine' : '') + (opts.pending ? ' is-new' : '') + '" data-job="' + esc(job.id) + '">' +
     '<header><b>' + esc(d.service || 'صيانة') + '</b>' +
+      (isUrgentJob(d) ? '<span class="badge urgent">⚡ عاجل</span>' : '') +
       '<span class="badge ' + esc(d.status || 'open') + '">' + esc(badgeLabel) + '</span>' +
       (dist != null ? '<span class="meta">' + km(dist) + ' كم منك</span>' : '') +
     '</header>' +
@@ -1984,6 +1985,7 @@ function jobCardTech(job, opts){
       '<div><dt>المشكلة</dt><dd>' + esc(d.problem || '—') + '</dd></div>' +
       '<div><dt>المنطقة</dt><dd>' + zoneLine(d) + '</dd></div>' +
       '<div><dt>الوقت</dt><dd>' + esc(d.when || '—') + '</dd></div>' +
+      (isUrgentJob(d) ? '<div><dt>عاجل</dt><dd>الزبون مستني حد حالاً. الزيادة اللي في الطلب بتروحلك انت، ومش عليها عمولة.</dd></div>' : '') +
       (Number(d.price) > 0 ? '<div><dt>السعر النهائي</dt><dd>' + money(d.price) + '</dd></div>' : '') +
       contact +
     '</dl>' +
@@ -3417,6 +3419,7 @@ function loadOwnerJobs(){
       if(typeof d.price === 'number' && d.price > 0){ money = ' · ' + ar(d.price) + ' جنيه'; }
       if(typeof d.finalAmount === 'number' && d.finalAmount > 0){ money = ' · نهائي ' + ar(d.finalAmount) + ' جنيه'; }
       return '<article class="job"><header><b>' + esc(d.service || 'صيانة') + '</b>' +
+        (isUrgentJob(d) ? '<span class="badge urgent">⚡ عاجل</span>' : '') +
         '<span class="badge ' + esc(d.status) + '">' + esc(STATUS_LABEL[d.status] || d.status) + '</span>' +
         '<span class="meta">' + esc(d.when || '') + '</span></header>' +
         '<dl>' +
@@ -3478,13 +3481,15 @@ var CFG_FIELDS = [
   ['cancelFee','غرامة الإلغاء (قديمة)','جنيه','بتتستخدم لو الرقمين اللي تحت مش متسجلين'],
   ['cancelFeeCust','غرامة إلغاء الزبون','جنيه','بتتحسب على الزبون لو ألغى بعد ما الفني قبل الطلب'],
   ['cancelFeeTech','غرامة إلغاء الفني','جنيه','بتتحسب على الفني لو ألغى طلب قبله'],
-  ['custBlockDays','وقف حجز الزبون','يوم','كام يوم الحجز بيتوقف على الزبون بعد إلغاء بعد القبول']
+  ['custBlockDays','وقف حجز الزبون','يوم','كام يوم الحجز بيتوقف على الزبون بعد إلغاء بعد القبول'],
+  ['urgentPremium','زيادة الطلب العاجل «دلوقتي»','جنيه','الزيادة اللي الزبون بيدفعها لما يحتاج صنايعي حالاً. بتروح للصنايعي كتحفيز إنه يجي بسرعة، ومش بتدخل في حساب العمولة. حط 0 لو مش عايزها']
 ];
 /* القيم الافتراضية اللي الكود بيمشي بيها لو الرقم مش مكتوب في الإعدادات */
 var CFG_DEFAULT = {
   minJobPrice: 150, commissionRate: 10, minCommission: 10, freeJobs: 3, debtCap: 400,
   finePct: 20, fineMin: 20, graceHours: 24, lockDays: 7, unlockLimit: 3,
-  cancelFee: 50, cancelFeeCust: 20, cancelFeeTech: 50, custBlockDays: 1
+  cancelFee: 50, cancelFeeCust: 20, cancelFeeTech: 50, custBlockDays: 1,
+  urgentPremium: 50
 };
 /* سعر بداية كل حرفة: من الإعدادات لو متسجل، وإلا الافتراضي اللي في shared.js */
 function startPricesOf(c){
