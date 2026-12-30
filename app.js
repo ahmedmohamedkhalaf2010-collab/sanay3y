@@ -711,7 +711,11 @@ function saveTech(){
   var refStart = refPhone
     ? resolveReferrer(refPhone).then(function(found){
         if(!found){ throw new Error('ref_bad'); }
-        return found;
+        /* الإحالة بتتقبل قبل أول شغلانة بس، والفحص قبل أي كتابة */
+        return fb.db.collection('phones').doc(phoneKeyOf(phone)).get().then(function(sn){
+          if(sn.exists && (Number(sn.data().freeUsed) || 0) > 0){ throw new Error('ref_late'); }
+          return found;
+        });
       })
     : Promise.resolve(null);
   var claim = refStart.then(function(found){
@@ -720,6 +724,11 @@ function saveTech(){
   }).catch(function(e){
     if((e && e.message) === 'ref_bad'){
       errBox(box, 'الرقم اللي كتبته مش رقم فني مسجل عندنا. اسأل اللي عرّفك على رقمه الصح، أو سيب الخانة فاضية.');
+      busy(btn, false);
+      throw e;
+    }
+    if((e && e.message) === 'ref_late'){
+      errBox(box, 'كود الإحالة بيتكتب قبل أول شغلانة بس — انت خلّصت شغل خلاص، فالإحالة مش هتتحسب.');
       busy(btn, false);
       throw e;
     }
@@ -810,13 +819,21 @@ function saveTech(){
       var phRef = fb.db.collection('phones').doc(phoneKeyOf(phone));
       return phRef.get().then(function(sn){
         if(sn.exists && sn.data().referredBy){ return null; }
+        /* الإحالة بتتقبل قبل أول شغلانة بس. من غير الشرط ده، فني قديم بيدخل
+           رقم زميله وياخدوا الاتنين شغل مجاني من غير ما حد جديد ييجي —
+           يعني فلوس بتخرج من غير إحالة حقيقية. */
+        if(sn.exists && (Number(sn.data().freeUsed) || 0) > 0){ throw new Error('ref_late'); }
         return phRef.set({
           referredBy: refFound.uid,
           referredByName: refFound.name,
           referredByKey: phoneKeyOf(refPhone),
           referredAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
-      }).catch(function(){ return null; });
+      }).catch(function(e){
+        /* الحفظ كمل، الإحالة بس اللي ما اتكتبتش — لازم تبان للمستخدم */
+        if(e && e.message === 'ref_late'){ toast('كود الإحالة مش هيتحسب — الإحالة قبل أول شغلانة بس.'); }
+        return null;
+      });
     })
     .then(function(){
       busy(btn, false);
@@ -849,6 +866,10 @@ function saveTech(){
       }
       if(e && e.message === 'ref_bad'){
         errBox(box, 'الرقم اللي كتبته مش رقم فني مسجل عندنا. اسأل اللي عرّفك على رقمه الصح، أو سيب الخانة فاضية.');
+        return;
+      }
+      if(e && e.message === 'ref_late'){
+        errBox(box, 'كود الإحالة بيتكتب قبل أول شغلانة بس — انت خلّصت شغل خلاص، فالإحالة مش هتتحسب.');
         return;
       }
       errBox(box, 'الحفظ ما كملش' + (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني.');
