@@ -59,7 +59,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="صنايعي">
 <meta name="application-name" content="صنايعي">
-<meta name="build" content="2026-12-30.21">
+<meta name="build" content="2026-12-30.22">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها من الشبكة (service worker)، مش بإعادة تحميل الصفحة. -->
@@ -394,6 +394,7 @@
           <button type="button" role="tab" data-otab="pay" aria-selected="false">الدفعات</button>
           <button type="button" role="tab" data-otab="chat" aria-selected="false">المحادثات</button>
           <button type="button" role="tab" data-otab="comp" aria-selected="false">الشكاوى</button>
+          <button type="button" role="tab" data-otab="con" aria-selected="false">العقود</button>
           <button type="button" role="tab" data-otab="set" aria-selected="false">الإعدادات</button>
         </div>
 
@@ -458,6 +459,36 @@
           <h2 style="margin-top:22px">نزاعات «مادفعش»</h2>
           <p style="color:var(--muted);font-size:.9rem">لو أيّدت الفني، الزبون بيتقفل عليه الحجز لحد ما تحلّها.</p>
           <div id="ownerDisputeList"><div class="loading"><span class="spin"></span></div></div>
+        </div>
+
+        <!-- عقود الكومباوندات والشركات: سباك وكهربائي تحت الطلب بمبلغ شهري.
+             النسخة الأولى بتسجّل الموقع والحرف والمبلغ بس — مفيش فواتير ولا تحصيل هنا. -->
+        <div id="oPane_con" hidden>
+          <h2 style="margin-top:18px">عقود الكومباوندات والشركات</h2>
+          <p style="color:var(--muted);font-size:.9rem">موقع متعاقد عليه: سباك وكهربائي (أو أي حرفة) تحت الطلب بمبلغ شهري ثابت. التسجيل هنا للمتابعة بس — التحصيل والفاتورة بره الموقع، والطلب نفسه بيتعمل عادي من الموقع.</p>
+          <div class="card" style="margin-top:14px">
+            <h3 style="margin:0 0 10px;font-size:1rem">سجّل موقع جديد</h3>
+            <label class="field" style="margin-bottom:10px"><span>اسم الموقع</span>
+              <input id="ctName" type="text" maxlength="80" placeholder="مثال: كومباوند الرحاب — مبنى الخدمات"></label>
+            <label class="field" style="margin-bottom:10px"><span>المنطقة</span>
+              <input id="ctArea" type="text" maxlength="60" placeholder="التجمع الخامس"></label>
+            <label class="field" style="margin-bottom:10px"><span>مسؤول التواصل</span>
+              <input id="ctContact" type="text" maxlength="60" placeholder="اسم اللي بنكلمه"></label>
+            <label class="field" style="margin-bottom:10px"><span>رقم التواصل</span>
+              <input id="ctPhone" type="tel" inputmode="numeric" maxlength="15" placeholder="01xxxxxxxxx"></label>
+            <fieldset class="fset" style="margin:4px 0 14px"><legend class="flabel">الحرف المطلوبة</legend>
+              <div id="ctTrades" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+            </fieldset>
+            <label class="field" style="margin-bottom:10px"><span>المبلغ الشهري <small style="color:var(--muted)">(جنيه)</small></span>
+              <input id="ctFee" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
+            <label class="field" style="margin-bottom:10px"><span>الصنايعية المتاحين للموقع <small style="color:var(--muted)">(أسماء، اختياري)</small></span>
+              <input id="ctTechs" type="text" maxlength="120" placeholder="مثال: سيد — سباك، محمود — كهربائي"></label>
+            <label class="field" style="margin-bottom:10px"><span>ملاحظات <small style="color:var(--muted)">(اختياري)</small></span>
+              <input id="ctNotes" type="text" maxlength="160" placeholder="مثال: بيتصلوا بعد ٩ الصبح، الدفع أول الشهر"></label>
+            <button class="btn btn-gold" type="button" id="ctSave">سجّل العقد</button>
+            <p class="note err" id="ctErr" hidden></p>
+          </div>
+          <div id="ownerContracts"><div class="loading"><span class="spin"></span></div></div>
         </div>
 
         <div id="oPane_set" hidden>
@@ -571,7 +602,7 @@
 
 <script src="shared.js?v=7"></script>
 <script src="work.js?v=1"></script>
-<script src="app.js?v=186"></script>
+<script src="app.js?v=187"></script>
 <script src="install.js?v=6" defer></script>
 <div id="photoView" class="pv" hidden><img alt=""><button type="button" class="pv-x" aria-label="اقفل">×</button></div>
 </body>

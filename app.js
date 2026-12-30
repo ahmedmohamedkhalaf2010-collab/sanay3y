@@ -6008,6 +6008,158 @@ function negoLine(d){
     '. باقي ' + negoLeftTxt(n.noticeAt - Date.now()) + ' وبعدها بنبلّغ الطرفين إن السعر هيتحدد.</p>';
 }
 
+/* ======================= لوحة المالك: عقود الكومباوندات =======================
+   النسخة الأولى بسيطة عن قصد: المالك بيسجّل الموقع والحرف والمبلغ الشهري ومين بيتكلم
+   معاه، وبيشوفهم كلهم في تاب واحد. مفيش فواتير ولا تحصيل ولا تجديد تلقائي —
+   التحصيل بره الموقع. البيانات في مستند واحد (config/contracts) لأن الكتابة عليه
+   للمالك بس، والنسخة دي بتتظبط بالإيد. */
+var OWNER_CONTRACTS = null;
+
+function contractTradesHTML(){
+  return TRADES.map(function(t){
+    return '<label style="display:flex;gap:8px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03)">' +
+      '<input type="checkbox" name="ctTrade" value="' + esc(t.id) + '">' +
+      '<span style="font-size:.9rem">' + esc(t.label) + '</span></label>';
+  }).join('');
+}
+
+function loadOwnerContracts(){
+  var host = $('#ownerContracts');
+  if(!host){ return; }
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  var tradeBox = $('#ctTrades');
+  if(tradeBox && !tradeBox.innerHTML){ tradeBox.innerHTML = contractTradesHTML(); }
+  var saveBtn = $('#ctSave');
+  if(saveBtn && !saveBtn.__bound){
+    saveBtn.__bound = true;
+    saveBtn.addEventListener('click', function(){ saveOwnerContract(saveBtn); });
+  }
+  fb.db.collection('config').doc('contracts').get().then(function(sn){
+    var d = (sn && sn.exists) ? sn.data() : {};
+    OWNER_CONTRACTS = Array.isArray(d.sites) ? d.sites : [];
+    paintOwnerContracts();
+  }).catch(function(e){
+    host.innerHTML = '<p class="empty">مش قادرين نجيب العقود دلوقتي' +
+      (e && e.code ? ' (' + esc(e.code) + ')' : '') + '. اتأكد إنك داخل بحساب المالك.</p>';
+  });
+}
+
+function contractTradeLabels(list){
+  return (list || []).map(function(x){
+    var t = TRADES.filter(function(y){ return y.id === x; })[0];
+    return t ? t.label : x;
+  }).join('، ');
+}
+
+function contractCard(c){
+  return '<article class="job' + (c.active === false ? ' is-done' : '') + '">' +
+    '<header><b>' + esc(c.name || 'موقع') + '</b>' +
+      '<span class="badge ' + (c.active === false ? 'cancelled' : 'accepted') + '">' +
+        (c.active === false ? 'موقوف' : 'نشط') + '</span>' +
+    '</header>' +
+    '<dl>' +
+      '<div><dt>المنطقة</dt><dd>' + esc(c.area || '—') + '</dd></div>' +
+      '<div><dt>التواصل</dt><dd>' + esc(c.contactName || '—') +
+        (c.phone ? ' · <a href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a>' : '') + '</dd></div>' +
+      '<div><dt>الحرف</dt><dd>' + esc(contractTradeLabels(c.trades) || '—') + '</dd></div>' +
+      '<div><dt>الشهري</dt><dd>' + money(Number(c.fee) || 0) + '</dd></div>' +
+      (c.techs ? '<div><dt>الصنايعية</dt><dd>' + esc(c.techs) + '</dd></div>' : '') +
+      (c.notes ? '<div><dt>ملاحظات</dt><dd>' + esc(c.notes) + '</dd></div>' : '') +
+    '</dl>' +
+    '<div class="actions">' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-contract-toggle="' + esc(c.id) + '">' +
+        (c.active === false ? 'رجّعه نشط' : 'وقّفه') + '</button>' +
+      '<button class="btn btn-red btn-sm" type="button" data-contract-del="' + esc(c.id) + '">مسح</button>' +
+    '</div></article>';
+}
+
+function paintOwnerContracts(){
+  var host = $('#ownerContracts');
+  if(!host){ return; }
+  var list = OWNER_CONTRACTS || [];
+  var active = list.filter(function(c){ return c.active !== false; });
+  var sum = active.reduce(function(s, c){ return s + (Number(c.fee) || 0); }, 0);
+  var head = '<div class="stats" style="margin-top:16px">' +
+    '<div class="stat"><span class="stat-k">مواقع متعاقدة</span><b class="stat-v">' + ar(active.length) +
+      '</b><span class="stat-s">من ' + ar(list.length) + ' مسجل</span></div>' +
+    '<div class="stat"><span class="stat-k">الدخل الشهري المتعاقد عليه</span><b class="stat-v">' + money(sum) +
+      '</b><span class="stat-s">مجموع العقود النشطة</span></div>' +
+    '</div>';
+  if(!list.length){
+    host.innerHTML = head + '<p class="empty" style="margin-top:12px">مفيش عقود مسجلة لسه. سجّل أول موقع من الفورم اللي فوق.</p>';
+    return;
+  }
+  host.innerHTML = head + '<h3 style="margin:16px 0 8px;font-size:1rem">المواقع المسجلة</h3>' +
+    list.map(contractCard).join('');
+  $$('[data-contract-toggle]', host).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-contract-toggle');
+      writeContracts((OWNER_CONTRACTS || []).map(function(c){
+        return c.id === id ? Object.assign({}, c, { active: c.active === false }) : c;
+      }), b);
+    });
+  });
+  $$('[data-contract-del]', host).forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-contract-del');
+      if(!confirm('تمسح العقد ده؟ مش هيرجع.')){ return; }
+      writeContracts((OWNER_CONTRACTS || []).filter(function(c){ return c.id !== id; }), b);
+    });
+  });
+}
+
+/* الكتابة: المستند كله بيتبني من المصفوفة الجديدة في مكان واحد،
+   عشان مفيش طريقتين كتابة يفرّقوا مع الوقت. */
+function writeContracts(next, btn){
+  if(btn){ busy(btn, true, 'بنحفظ…'); }
+  return fb.db.collection('config').doc('contracts').set({
+    sites: next,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }, { merge: true }).then(function(){
+    OWNER_CONTRACTS = next;
+    paintOwnerContracts();
+    if(btn){ busy(btn, false); }
+    return true;
+  }).catch(function(){
+    if(btn){ busy(btn, false); }
+    toast('الحفظ ما كملش — الحفظ للمالك بس.');
+    return false;
+  });
+}
+
+function saveOwnerContract(btn){
+  var errEl = $('#ctErr');
+  if(errEl){ errEl.hidden = true; errEl.textContent = ''; }
+  function fail(m){ if(errEl){ errEl.textContent = m; errEl.hidden = false; } toast(m); }
+  function val(sel){ var el = $(sel); return el ? String(el.value || '') : ''; }
+  var name = clean(val('#ctName')).slice(0, 80);
+  var area = clean(val('#ctArea')).slice(0, 60);
+  var contact = clean(val('#ctContact')).slice(0, 60);
+  var phone = normPhone(val('#ctPhone'));
+  var fee = Number(String(val('#ctFee')).replace(/[^0-9]/g, '')) || 0;
+  var techs = clean(val('#ctTechs')).slice(0, 120);
+  var notes = clean(val('#ctNotes')).slice(0, 160);
+  var trades = $$('input[name="ctTrade"]').filter(function(i){ return i.checked; }).map(function(i){ return i.value; });
+  if(name.length < 2){ return fail('اكتب اسم الموقع.'); }
+  if(phone && (phone.length < 7 || phone.length > 11)){ return fail('رقم التواصل مش مظبوط.'); }
+  if(!trades.length){ return fail('اختار حرفة واحدة على الأقل.'); }
+  if(fee <= 0){ return fail('اكتب المبلغ الشهري.'); }
+  var item = {
+    id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36),
+    name: name, area: area, contactName: contact, phone: phone,
+    trades: trades, fee: fee, techs: techs, notes: notes,
+    active: true, createdAt: Date.now()
+  };
+  writeContracts((OWNER_CONTRACTS || []).concat([item]), btn).then(function(ok){
+    if(!ok){ return; }
+    ['#ctName','#ctArea','#ctContact','#ctPhone','#ctFee','#ctTechs','#ctNotes'].forEach(function(sel){
+      var el = $(sel); if(el){ el.value = ''; }
+    });
+    $$('input[name="ctTrade"]').forEach(function(i){ i.checked = false; });
+    toast('العقد اتسجل.');
+  });
+}
+
 /* ======================= لوحة المالك: تابات وشاشات =======================
    كل تاب بيحمّل بياناته أول مرة يتفتح بس، عشان القراءات تفضل على المجاني. */
 var OWNER_TAB_FN = {
@@ -6018,9 +6170,10 @@ var OWNER_TAB_FN = {
   pay: function(){ loadOwnerCash(); loadOwnerPaidHistory(); },
   chat: function(){ loadOwnerChats(); },
   comp: function(){ loadOwnerComplaints(); loadOwnerCancels(); loadOwnerDisputes(); },
+  con: function(){ loadOwnerContracts(); },
   set: function(){ loadOwnerSettings(); }
 };
-var OWNER_TABS = ['ov','tech','cust','jobs','pay','chat','comp','set'];
+var OWNER_TABS = ['ov','tech','cust','jobs','pay','chat','comp','con','set'];
 function ownerTabShow(name){
   if(OWNER_TABS.indexOf(name) < 0){ name = 'ov'; }
   OWNER_TAB = name;
