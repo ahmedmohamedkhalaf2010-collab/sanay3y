@@ -6533,43 +6533,72 @@ function loadOwnerTechs(){
         setTechStatus(b.getAttribute('data-otblock'), 'blocked', 'الحساب اتقفل').catch(function(e){ busy(b, false); toast('ما كملش (' + ((e && e.code) || '') + ')'); });
       });
     });
-    /* المسح النهائي: الحساب + بيانات التواصل + الصفحة العامة اللي الزبون بيشوفها.
+    /* المسح النهائي: الحساب + بيانات التواصل + الصفحة العامة اللي الزبون بيشوفها + قفل الرقم.
        الصفحة العامة (techs) كانت بتفضل موجودة بعد المسح، فالفني الممسوح كان بيفضل
-       ظاهر في قايمة الزبون — شبح بيستقبل طلبات مش موجود. الخطوات في سلسلة واحدة،
-       ولو أي خطوة رفضت بنقول أي خطوة بالظبط بدل ما نقول «تم» وهي ما تمتش. */
+       ظاهر في قايمة الزبون — شبح بيستقبل طلبات مش موجود. والرقم كمان كان بيقعد
+       مفتوح رغم إن رسالة التأكيد بتقول بيتقفل ١٤ يوم، فبقى بيتقفل بنفس طريقة
+       حذف الفني لحسابه بنفسه (deletedUntil على مستند الرقم، DEL_DAYS.technician).
+       الخطوات في سلسلة واحدة، ولو أي خطوة رفضت بنقول أي خطوة بالظبط بدل ما نقول «تم» وهي ما تمتش. */
     $$('[data-otdel]', host).forEach(function(b){
       b.addEventListener('click', function(){
         var uid = b.getAttribute('data-otdel');
         if(!window.confirm('مسح نهائي: الحساب وبيانات التواصل والصفحة اللي الزبون بيشوفها بتتشال خلاص.\n\nطلباته والفلوس اللي عليه بتفضل في السجل، والرقم بيتقفل ١٤ يوم. تكمل؟')) return;
         busy(b, true, 'بنمسح…');
-        var steps = [
-          ['الحساب', function(){ return fb.db.collection('users').doc(uid).delete(); }],
-          ['بيانات التواصل', function(){ return fb.db.collection('users').doc(uid).collection('private').doc('contact').delete(); }],
-          ['الصفحة العامة', function(){ return fb.db.collection('techs').doc(uid).delete(); }]
-        ];
-        var done = [];
-        var chain = Promise.resolve();
-        steps.forEach(function(st){
-          chain = chain.then(function(){
-            return st[1]().then(function(){ done.push(st[0]); }).catch(function(e){
-              throw { step: st[0], code: (e && e.code) || '' };
+        /* الرقم لازم يتقري قبل المسح: مستند techs (فيه phoneKey) بيتمسح في السلسلة */
+        Promise.all([
+          fb.db.collection('techs').doc(uid).get().catch(function(){ return null; }),
+          fb.db.collection('users').doc(uid).collection('private').doc('contact').get().catch(function(){ return null; })
+        ]).then(function(pre){
+          var tdoc = (pre[0] && pre[0].exists) ? (pre[0].data() || {}) : {};
+          var cdoc = (pre[1] && pre[1].exists) ? (pre[1].data() || {}) : {};
+          var pkey = tdoc.phoneKey || phoneKeyOf(cdoc.phone || tdoc.phone || '') || '';
+          var F = firebase.firestore.FieldValue;
+          var lockDays = DEL_DAYS.technician || 14;
+          var lockUntil = firebase.firestore.Timestamp.fromMillis(Date.now() + lockDays * 86400000);
+          var steps = [
+            ['الحساب', function(){ return fb.db.collection('users').doc(uid).delete(); }],
+            ['بيانات التواصل', function(){ return fb.db.collection('users').doc(uid).collection('private').doc('contact').delete(); }],
+            ['الصفحة العامة', function(){ return fb.db.collection('techs').doc(uid).delete(); }]
+          ];
+          if(pkey){
+            steps.push(['قفل الرقم', function(){
+              var ref = fb.db.collection('phones').doc(pkey);
+              return ref.get().then(function(sn){
+                if(sn.exists){
+                  return ref.update({ deletedUntil: lockUntil, deletedAt: F.serverTimestamp(), deletedRole: 'technician' });
+                }
+                return ref.set({ key: pkey, uid: uid, freeUsed: 0,
+                  deletedUntil: lockUntil, deletedAt: F.serverTimestamp(), deletedRole: 'technician' });
+              });
+            }]);
+          }
+          var done = [];
+          var chain = Promise.resolve();
+          steps.forEach(function(st){
+            chain = chain.then(function(){
+              return st[1]().then(function(){ done.push(st[0]); }).catch(function(e){
+                throw { step: st[0], code: (e && e.code) || '' };
+              });
             });
           });
-        });
-        chain.then(function(){
-          /* تأكيد أخير بالقراءة: الصفحة العامة لازم تكون مش موجودة فعلاً */
-          return fb.db.collection('techs').doc(uid).get().then(function(sn){
-            if(sn.exists){ throw { step: 'الصفحة العامة', code: 'لسه موجودة' }; }
+          chain.then(function(){
+            /* تأكيد أخير بالقراءة: الصفحة العامة لازم تكون مش موجودة فعلاً */
+            return fb.db.collection('techs').doc(uid).get().then(function(sn){
+              if(sn.exists){ throw { step: 'الصفحة العامة', code: 'لسه موجودة' }; }
+            });
+          }).then(function(){
+            toast('اتمسح خلاص: ' + done.join(' · '));
+            loadOwnerTechs();
+            loadOwnerBalances();
+          }).catch(function(e){
+            busy(b, false);
+            toast('المسح ما كملش — وقف عند ' + (e && e.step ? e.step : 'خطوة') +
+              (e && e.code ? ' (' + e.code + ')' : '') + '. اللي اتمسح: ' + (done.join(' · ') || 'مفيش'));
+            loadOwnerTechs();
           });
-        }).then(function(){
-          toast('اتمسح خلاص: ' + done.join(' · '));
-          loadOwnerTechs();
-          loadOwnerBalances();
         }).catch(function(e){
           busy(b, false);
-          toast('المسح ما كملش — وقف عند ' + (e && e.step ? e.step : 'خطوة') +
-            (e && e.code ? ' (' + e.code + ')' : '') + '. اللي اتمسح: ' + (done.join(' · ') || 'مفيش'));
-          loadOwnerTechs();
+          toast('المسح ما بدأش (' + ((e && e.code) || '') + ')');
         });
       });
     });
