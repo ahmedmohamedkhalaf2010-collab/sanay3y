@@ -3756,20 +3756,7 @@ function pushCardHere(){
     if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
     if(!fb.user) return;
     if(Notification.permission === 'granted'){ pushSubscribeUser(fb.user.uid); return; }
-    /* الإذن مرفوض من قبل: بنقول للزبون إزاي يفتحه بدل ما التنبيه يغيب من غير سبب */
-    if(Notification.permission === 'denied'){
-      var hostB = document.getElementById('bookOk');
-      if(!hostB || document.getElementById('pushBlockedCard')) return;
-      var blocked = document.createElement('div');
-      blocked.id = 'pushBlockedCard';
-      blocked.className = 'note warn';
-      blocked.style.margin = '10px 0';
-      blocked.innerHTML = '<b>التنبيهات مقفولة</b><br>عشان تعرف أول ما فني يقبل طلبك، افتحها للموقع من إعدادات المتصفح:' +
-        ' دوس على علامة القفل اللي جنب عنوان الموقع ← الإشعارات ← السماح، وبعدها ارجع هنا.' +
-        '<br><span style="opacity:.75;font-size:.8rem">على الآيفون: الإعدادات ← الإشعارات ← صنايعي.</span>';
-      hostB.insertBefore(blocked, hostB.firstChild);
-      return;
-    }
+    if(Notification.permission === 'denied') return;
     if(document.getElementById('pushCard')) return;
     var host = document.getElementById('bookOk');
     if(!host) return;

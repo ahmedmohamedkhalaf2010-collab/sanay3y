@@ -1285,6 +1285,10 @@ function profileMissing(p){
   if(!ph || normPhone(ph).length < 11){ miss.push('رقم موبايل'); }
   if(!(p.trades || []).length){ miss.push('نوع الشغل'); }
   if(!p.avail || !Object.keys(p.avail).length){ miss.push('مواعيدك'); }
+  /* الحفظ بيرفض من غير دبوس على الخريطة (saveTech بيقف عند tGeo)،
+     وكان الدبوس مش في اللستة دي — فالفني بيكمّل كل حاجة مكتوبة وبرضه مش عارف
+     هو مش قادر يحفظ ليه. */
+  if(!(p && (p.lat || p.lng))){ miss.push('مكانك على الخريطة'); }
   if(!p.photo){ miss.push('صورتك'); }
   if(!p.idPhoto){ miss.push('صورة البطاقة'); }
   return miss;
@@ -5693,20 +5697,7 @@ function pushUi(){
   try{
     if(!pushReady() || !S.user) return;
     if(Notification.permission === 'granted'){ pushSubscribeNow(); return; }
-    /* الإذن مرفوض من قبل: من غير السطر ده الفني مبيتعرفش ليه مفيش تنبيهات خالص */
-    if(Notification.permission === 'denied'){
-      if(document.getElementById('pushBlockedCard')) return;
-      var blocked = document.createElement('div');
-      blocked.id = 'pushBlockedCard';
-      blocked.className = 'note warn';
-      blocked.style.margin = '10px';
-      blocked.innerHTML = '<b>التنبيهات مقفولة</b><br>عشان يوصلك الطلب أول ما يجيلك، افتحها للموقع من إعدادات المتصفح:' +
-        ' دوس على علامة القفل اللي جنب عنوان الموقع ← الإشعارات ← السماح، وبعدها ارجع هنا.' +
-        '<br><span style="opacity:.75;font-size:.8rem">على الآيفون: الإعدادات ← الإشعارات ← صنايعي.</span>';
-      var hostB = document.querySelector('main') || document.body;
-      hostB.insertBefore(blocked, hostB.firstChild);
-      return;
-    }
+    if(Notification.permission === 'denied') return;
     if(document.getElementById('pushCard')) return;
     var box = document.createElement('div');
     box.id = 'pushCard';
