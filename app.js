@@ -2740,6 +2740,7 @@ function markDone(btn, id){
   }).then(function(){
     toast('تمام، الطلب اتقفل');
     pushJobCustomer(id, 'صنايعي — الشغل خلص', 'الفني قفل الطلب. افتح الموقع، راجع الشغل، وأكد المبلغ.');
+    maintScheduleById(id);
     loadMine();
   }).catch(function(){
     busy(btn, false);
@@ -4412,6 +4413,7 @@ function jobCardCust(job){
     payMissLine(d, false) +
     liveBox + hint +
     (st === 'done' ? warrantyCardHtml(job, 'cust') : '') +
+    (st === 'done' ? maintCardHtml(job) : '') +
     actions +
   '</article>';
 }
@@ -4752,6 +4754,7 @@ function finishJob(id, amount){
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }).then(function(r){
       pushJobCustomer(id, 'صنايعي — الفني سجّل المبلغ النهائي', 'افتح الموقع تشوف المبلغ النهائي وتأكده.');
+      maintScheduleById(id);
       return r;
     });
   });
@@ -4824,6 +4827,7 @@ function closeJob(id){
       settled: false, updatedAt: ts
     }).then(function(r){
       pushJobCustomer(id, 'صنايعي — الشغل خلص', 'الفني قفل الطلب. افتح الموقع، راجع الشغل، وأكد المبلغ.');
+      maintScheduleById(id);
       return r;
     });
   });
@@ -5425,6 +5429,68 @@ function hydrateWarranty(scope, rows, side){
     ref.get().then(function(sn){ paint(sn.exists ? sn.data() : null); })
       .catch(function(){ state.innerHTML = ''; });
   });
+}
+
+/* ======================= تذكير الصيانة بعد ٦ شهور =======================
+   التكييف والسخان والسيفون والأجهزة: بعد القفل بحوالي ٦ شهور الزبون بيوصله
+   تذكير بصيانة دورية. الموقع مش شغال في الوقت ده، فالتذكير بيتسجل في الـWorker
+   (KV) والـcron اليومي بتاعه هو اللي بيبعته. مفيش حقل جديد على الطلب ومفيش
+   قاعدة فايرستور جديدة: الميعاد محسوب من closedAt/doneAt. */
+var MAINT = { days: 182 };
+var MAINT_WORDS = [
+  { re: /تكييف|مكيف|\bac\b|air\s?condition/i, label: 'التكييف' },
+  { re: /سخان|هيتر|water\s?heater/i, label: 'السخان' },
+  { re: /سيفون|طبة|طبه|صرف|بالوعة|مواسير|حنفية|حنفيه|خلاط|تسريب|رشح/i, label: 'السباكة' },
+  { re: /غسالة|غساله|ثلاجة|تلاجة|بوتاجاز|ميكروويف|فريزر|مروحة|شفاط|مكواة/i, label: 'الأجهزة' }
+];
+function maintLabel(d){
+  var text = [(d && d.service) || '', (d && d.trade) || '', (d && d.appliance) || '', (d && d.problem) || ''].join(' ');
+  for(var i = 0; i < MAINT_WORDS.length; i++){ if(MAINT_WORDS[i].re.test(text)){ return MAINT_WORDS[i].label; } }
+  return '';
+}
+function maintClosedMs(d){ return tsMs(d && d.closedAt) || tsMs(d && d.doneAt) || tsMs(d && d.finalAt); }
+function maintDueMs(d){ var c = maintClosedMs(d); return c ? c + MAINT.days * 86400000 : 0; }
+/* عند القفل: التذكير بيتسجل في الـWorker مرة واحدة لكل طلب (المفتاح فيه رقم الطلب) */
+function maintSchedule(jobId, d){
+  try{
+    var uid = d && d.customerUid;
+    var label = maintLabel(d);
+    if(!uid || !label || !jobId){ return; }
+    var dueAt = Date.now() + MAINT.days * 86400000;
+    fetch(PUSH_WORKER + '/reminder', {
+      method:'POST', headers:{ 'content-type':'application/json' },
+      body: JSON.stringify({ uid: uid, jobId: jobId, service: label, trade: (d.trade || ''), dueAt: dueAt })
+    }).catch(function(){});
+  }catch(e){}
+}
+function maintScheduleById(jobId){
+  if(!fb.db || !jobId){ return; }
+  fb.db.collection('jobs').doc(jobId).get().then(function(sn){
+    if(sn && sn.exists){ maintSchedule(jobId, sn.data()); }
+  }).catch(function(){});
+}
+/* الكارت في «طلباتي»: بيظهر لما الميعاد يجي — حتى لو التنبيه ضاع أو اتقفل */
+function maintCardHtml(job){
+  var d = job.d || {};
+  if((d.status || '') !== 'done'){ return ''; }
+  var label = maintLabel(d);
+  var due = maintDueMs(d);
+  if(!label || !due || Date.now() < due){ return ''; }
+  var last = maintClosedMs(d);
+  return '<div class="maint" data-maint="' + esc(job.id) + '" style="margin-top:12px;border:1px solid rgba(201,168,106,.35);border-radius:14px;padding:12px;background:rgba(201,168,106,.05)">' +
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">' +
+      '<b>وقت صيانة ' + esc(label) + '</b>' +
+      '<span class="badge open">عدّى ٦ شهور</span>' +
+    '</div>' +
+    '<p style="margin:0;font-size:.9rem;line-height:1.7;color:var(--muted)">' +
+      (last ? ('آخر شغل كان ' + esc(dateAr(last)) + '. ') : '') +
+      'الصيانة الدورية بتوفّر عليك أعطال أكبر. ' +
+      (d.technicianUid ? 'تقدر تحجز نفس الفني تاني من هنا.' : 'احجز صيانة من الصفحة الرئيسية.') +
+    '</p>' +
+    (d.technicianUid
+      ? '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-rebook-same="' + esc(job.id) + '">احجز صيانة</button></div>'
+      : '') +
+  '</div>';
 }
 
 /* شغل اتقفل وضمانه لسه ساري — الفني بيشوفه في «أرباحي» مع طلبات الرجوع */
