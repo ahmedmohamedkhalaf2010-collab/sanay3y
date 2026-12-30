@@ -4403,7 +4403,8 @@ function jobCardCust(job){
     '</dl>' +
     (photos ? '<div class="photos">' + photos + '</div>' : '') +
     (d.technicianUid ? workPhotosBlock(job, false) : '') +
-    ((OPEN_STATUSES.indexOf(st) >= 0) ? '<div class="consent-row" data-consent-row="' + esc(job.id) + '"></div>' : '') +
+    (([ 'pending','accepted','inspected','final','agreed','parts','working','quoted','approved','in_progress' ].indexOf(st) >= 0)
+      ? '<div class="consent-row" data-consent-row="' + esc(job.id) + '"></div>' : '') +
     payMissLine(d, false) +
     liveBox + hint +
     (st === 'done' ? warrantyCardHtml(job, 'cust') : '') +
