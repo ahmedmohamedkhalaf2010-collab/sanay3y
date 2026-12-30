@@ -1239,7 +1239,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
                 <div class="fstep" data-step="3">
                   <p class="flabel">راجع الطلب قبل ما تبعته</p>
                   <dl class="review" id="review"></dl>
-                  <p class="review-cap">هتشوف الصنايعية الفاضيين في الميعاد اللي اخترته، شغلهم زي طلبك وفي مسافتك، وتختار واحد بنفسك. رقمه بيظهر لك عشان تكلمه لو حبيت. السعر النهائي بيتقال بعد الكشف، وانت اللي توافق عليه قبل الشغل.</p>
+                  <p class="review-cap">هتشوف الصنايعية الفاضيين في الميعاد اللي اخترته، شغلهم زي طلبك وفي مسافتك، وتختار واحد بنفسك. السعر النهائي بيتقال بعد الكشف، وانت اللي توافق عليه قبل الشغل.</p>
                   <div id="flowTech" style="margin-top:18px"></div>
                   <div class="paybox">
                     <div class="payline"><span>السعر</span><b id="reviewPriceLine">بعد الكشف — مش أقل من ١٥٠ جنيه</b></div>
@@ -1361,7 +1361,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
       <div class="section-head">
         <p class="kicker">الفني</p>
         <h2>اختار الفني <span class="accent">بنفسك</span> قبل الحجز</h2>
-        <p class="section-sub">في آخر خطوة في الحجز بتشوف الفنيين الفاضيين في ميعادك اللي شغلهم زي طلبك وفي مسافتك: الاسم، شغله، تقييمه، ورقمه. تختار واحد وتكمّل.</p>
+        <p class="section-sub">في آخر خطوة في الحجز بتشوف الفنيين الفاضيين في ميعادك اللي شغلهم زي طلبك وفي مسافتك: الاسم، شغله، وتقييمه. تختار واحد وتكمّل.</p>
       </div>
 
       <div class="tech-wrap">
@@ -1382,10 +1382,6 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
                 <span class="stars" data-stars="4.8" aria-hidden="true"></span>
                 <span>من ٥ · ٣٢ زيارة</span>
               </div>
-              <p class="tphone">
-                <svg width="14" height="14" aria-hidden="true"><use href="#i-phone"/></svg>
-                <span>0100 000 0000</span>
-              </p>
             </div>
           </div>
           <ul class="tskills">
@@ -1405,10 +1401,10 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
             </div>
           </li>
           <li>
-            <svg width="19" height="19" aria-hidden="true"><use href="#i-phone"/></svg>
+            <svg width="19" height="19" aria-hidden="true"><use href="#i-user"/></svg>
             <div>
-              <h3>رقمه قدامك</h3>
-              <p>رقم الفني بيظهر لك في اللستة، فتقدر تكلمه قبل ما تحجز لو عندك سؤال عن العطل.</p>
+              <h3>انت اللي تختار</h3>
+              <p>اللستة بتوريك مين فاضي في ميعادك وشغله زي طلبك، وانت اللي تختار الفني بنفسك — مفيش توزيع تلقائي.</p>
             </div>
           </li>
           <li>
@@ -1503,7 +1499,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
       <div class="faq-list">
         <details>
           <summary>المواعيد بتشتغل إزاي؟</summary>
-          <p class="answer">الحجز مفتوح على الصفحة ٢٤ ساعة. المواعيد المتاحة من ٨ الصبح لـ ١٢ بالليل، ومقسومة: الصبح ٨ لـ ١٢، وبعد الضهر ١٢ لـ ٥، وبالليل ٥ لـ ١٢. الميعاد اللي بدأ خلاص مابيظهرش في اللستة، والمواعيد اللي بتظهر هي اللي فيها صنايعي فاضي فعلاً، ولو مفيش صنايعي فاضي النهاردة، أول ميعاد متاح بيبقى بكرة الصبح.</p>
+          <p class="answer">الحجز مفتوح على الصفحة ٢٤ ساعة. المواعيد المتاحة من ٨ الصبح لـ ١٢ بالليل، ومقسومة: الصبح ٨ لـ ١٢، وبعد الضهر ١٢ لـ ٥، وبالليل ٥ لـ ١٢. الميعاد اللي بدأ خلاص مابيظهرش في اللستة. المواعيد اللي بتظهر أسبوع قدام، تلات فترات في اليوم، ولما تختار ميعاد بتشوف مين فاضي فيه فعلاً — ولو مفيش حد فاضي في الميعاد ده، الصفحة بتقولك على طول قبل ما تكمّل.</p>
         </details>
         <details>
           <summary>السعر بيتحدد إزاي؟</summary>
@@ -1697,7 +1693,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   </div>
 </noscript>
 
-<script src="shared.js?v=3"></script>
+<script src="shared.js?v=4"></script>
 <script>
 /* =======================================================================
    صنايعي — سكربت الصفحة
@@ -2139,7 +2135,7 @@ function compressImage(file, maxSide, quality){
 
 /* ======================= ٨) حالة الحجز ======================= */
 var state = {
-  requestId: (function(){ try{ return localStorage.getItem('sanay3yReq') || ''; }catch(e){ return ''; } })(),
+  requestId: '',
   svc:'', problem:'', area:'', addr:'', when:'', payment:'', name:'', phone:'',
   lat:null, lng:null, accuracy:null, zone:'', distanceKm:null, date:'', period:'', hour:'', whenBase:'',
   photos:[], videos:[], tech:null
@@ -2405,6 +2401,7 @@ $$('input[name="trade"]').forEach(function(input){
   input.addEventListener('change', function(){
     state.trade = input.value;
     state.svc = TRADE_LABEL[state.trade] || '';
+    paintReviewPrice();
     renderProblemChips(state.trade);
     if(!problemTyped){ state.problem = ''; var pe = document.getElementById('problem'); if(pe){ pe.value = ''; } }
     if(state.trade !== 'appliances'){ state.appliance = ''; }
@@ -3215,38 +3212,10 @@ function loadTechs(){
       '<div id="techList"><p class="fhint">بندوّر على اللي فاضي في الميعاد ده…</p></div>' +
     '</div>' +
     '<p class="fhint" id="techNote"></p>';
-  /* لو الزبون عمل ريفريش: الطلب اللي بعته لسه شغال، بنرجّع لوحة العروض */
-  if(!state.requestId){ try{ state.requestId = localStorage.getItem('sanay3yReq') || ''; }catch(e){} }
-  if(state.requestId && !window.__offerPoll){
-    /* الاستعادة بتشتغل بعد ما Firebase يجهز، مش بتتسكيبّر لو لسه ماجهزش */
-    ensureFirebase().then(function(){
-      var restore = function(){
-        window.__restoreLog = window.__restoreLog || [];
-        var rp = document.getElementById('reqPanel');
-        var rec = { t: Date.now(), hasReq: !!state.requestId, hasDb: !!fb.db, hasPanel: !!rp, polling: !!window.__offerPoll, res: 'pending' };
-        window.__restoreLog.push(rec);
-        if(window.__restoreLog.length > 40){ window.__restoreLog.shift(); }
-        if(!rp || !fb.db || !state.requestId || window.__offerPoll){ rec.res = 'skip'; return; }
-        var settled = false;
-        var done = function(v){ if(settled){ return; } settled = true; rec.res = v; };
-        var guard = setTimeout(function(){ done('timeout'); }, 4000);
-        fb.db.collection('requests').doc(state.requestId).get().then(function(sn){
-          clearTimeout(guard);
-          if(window.__offerPoll){ done('already-watching'); return; }
-          if(sn.exists && sn.data().status === 'open'){ done('opened'); rp.hidden = false; show(document.getElementById('selfBox'), false); watchOffers(state.requestId); }
-          else { done(sn.exists ? ('closed:' + (sn.data().status || '?')) : 'missing'); try{ localStorage.removeItem('sanay3yReq'); }catch(e){} state.requestId = ''; }
-        }).catch(function(e){ clearTimeout(guard); var t = 'err:' + String(e && (e.code || e.message) || 'unknown'); done(t); window.__bootErr = (window.__bootErr || '') + 'restore:' + t + ' req:' + state.requestId + ' | '; });
-      };
-      restore();
-      var started = Date.now();
-      var tick = function(){
-        if(window.__offerPoll){ return; }
-        if(Date.now() - started > 30000){ return; }
-        setTimeout(function(){ restore(); tick(); }, 1200);
-      };
-      tick();
-    }).catch(function(){});
-  }
+  /* «طلب عروض» اتشال من الإصدار، فمفيش لوحة عروض تتستعيد. أي رقم طلب قديم متحفظ في
+     المتصفح من قبل التغيير ده بنمسحه — من غير كده الزبون يفضل مستني عروض مش هتوصله. */
+  try{ localStorage.removeItem('sanay3yReq'); }catch(e){}
+  state.requestId = '';
   var bAsk = document.getElementById('btnAskOffers');
   var bSelf = document.getElementById('btnPickSelf');
   if(bSelf){ bSelf.addEventListener('click', function(){
@@ -3567,17 +3536,17 @@ function submitBooking(){
       err(flowErr, 'بنتأكد من طلبك…');
       fb.db.collection('requests').doc(state.requestId).get().then(function(sn){
         if(sn.exists && sn.data().status === 'open'){
-          err(flowErr, 'طلبك موجود ومستني العروض — استنى العروض فوق واختار واحد، وبعدها ابعت الطلب.');
+          err(flowErr, 'اختار الصنايعي اللي هيعمل الشغل من اللستة اللي تحت وكمّل.');
         } else {
           try{ localStorage.removeItem('sanay3yReq'); }catch(e){}
           state.requestId = '';
           err(flowErr, 'اختار صنايعي من اللستة اللي تحت وكمّل.');
         }
       }).catch(function(){
-        err(flowErr, 'مش قادرين نتأكد من طلبك دلوقتي. جرّب تاني، أو اختار صنايعي من «دور بنفسك».');
+        err(flowErr, 'مش قادرين نتأكد من طلبك دلوقتي. جرّب تاني، أو اختار صنايعي من اللستة اللي تحت.');
       });
     } else {
-      err(flowErr, 'اختار الصنايعي اللي هيعمل الشغل الأول — من «دور بنفسك» أو من عروض الصنايعية.');
+      err(flowErr, 'اختار الصنايعي اللي هيعمل الشغل الأول من اللستة اللي تحت.');
     }
     return;
   }
@@ -4045,16 +4014,24 @@ $('#rateAgain').addEventListener('click', function(){
   err(rateErr, '');
 });
 
-/* أقل سعر للشغل — الرقم الحقيقي من إعدادات المنصة، مش رقم مكتوب في الصفحة */
+/* أقل سعر للشغل — الرقم الحقيقي من إعدادات المنصة، مش رقم مكتوب في الصفحة.
+   وده حاجة تانية غير سعر بداية الحرفة اللي بيتكتب على الكارت («من ٢٠٠ جنيه»). */
 var MIN_JOB_PRICE = 150;
-function paintTradeFrom(p){
-  var n = (typeof p === 'number' && p > 0) ? p : MIN_JOB_PRICE;
-  /* السعر بيتكتب بأرقام لاتينية (150) مش هندية (١٥٠): في الخط الحالي الرقم ٥
-     بيطلع دايرة صغيرة وبيتقري ٠ على شاشة الموبايل، والسعر مش مكان للالتباس. */
-  var label = 'من ' + n + ' جنيه';
-  $$('[data-trade-from]').forEach(function(el){ el.textContent = label; });
+/* سعر بداية كل حرفة — من إعدادات المنصة (config/app.startPrices)، والافتراضي في shared.js */
+var TRADE_STARTS = null;
+function paintReviewPrice(){
   var line = document.getElementById('reviewPriceLine');
-  if(line){ line.textContent = 'بعد الكشف — مش أقل من ' + n + ' جنيه'; }
+  if(!line){ return; }
+  var t = (typeof state !== 'undefined' && state && state.trade) ? state.trade : '';
+  var n = (TRADE_STARTS && TRADE_STARTS[t]) ? TRADE_STARTS[t] : MIN_JOB_PRICE;
+  /* السعر بيتكتب بأرقام لاتينية (200) مش هندية (٢٠٠): في الخط الحالي الرقم ٥
+     بيطلع دايرة صغيرة وبيتقري ٠ على شاشة الموبايل، والسعر مش مكان للالتباس. */
+  line.textContent = 'بعد الكشف — مش أقل من ' + n + ' جنيه';
+}
+function paintTradeFrom(map){
+  TRADE_STARTS = paintTradePrices(map);
+  paintReviewPrice();
+  return TRADE_STARTS;
 }
 function loadBookingConfig(){
   return ensureFirebase().then(function(){
@@ -4063,12 +4040,15 @@ function loadBookingConfig(){
     var c = (snap && snap.exists) ? snap.data() : {};
     MIN_JOB_PRICE = (typeof c.minJobPrice === 'number' && c.minJobPrice > 0) ? c.minJobPrice : 150;
     try{ localStorage.setItem('sny_minprice', String(MIN_JOB_PRICE)); }catch(e){}
-    paintTradeFrom(MIN_JOB_PRICE);
-  }).catch(function(){ paintTradeFrom(MIN_JOB_PRICE); });
+    try{ localStorage.setItem('sny_startprices', JSON.stringify(tradeStartPrices(c.startPrices))); }catch(e){}
+    paintTradeFrom(c.startPrices);
+  }).catch(function(){ paintTradeFrom(TRADE_STARTS); });
 }
-/* آخر سعر إعدادات اتحفظ على الجهاز — بنرسم بيه فورًا بدل ما نستنى فايربيز */
+/* آخر إعدادات اتحفظت على الجهاز — بنرسم بيها فورًا بدل ما نستنى فايربيز */
 try{ var __mp = +localStorage.getItem('sny_minprice'); if(__mp > 0){ MIN_JOB_PRICE = __mp; } }catch(e){}
-paintTradeFrom(MIN_JOB_PRICE);
+var __sp = null;
+try{ __sp = JSON.parse(localStorage.getItem('sny_startprices') || 'null'); }catch(e){ __sp = null; }
+paintTradeFrom(__sp);
 
 /* توفر الأنواع وسعر الإعدادات بيتحدّثوا أول ما الزبون يلمس الصفحة (شوف kickAuth في boot) */
 

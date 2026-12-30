@@ -1119,6 +1119,16 @@ function showOnly(id){
   });
 }
 
+/* إيميل الزائر من صنع الموقع (guest.<رقم>@guest.sanay3y.app) — ده مش هوية حد،
+   فمش بنكتبه في وش الصفحة زي ما هو. بنقوله «زائر» لحد ما يكتب اسمه. */
+function isGuestEmail(e){ return /@guest\.sanay3y\.app$/i.test(String(e || '')); }
+function whoLabel(){
+  var n = hiName(S.profile);
+  if(n){ return n; }
+  var e = (S.user && S.user.email) || '';
+  if(!e){ return ''; }
+  return isGuestEmail(e) ? 'زائر' : e;
+}
 function route(){
   if(!S.user){ showOnly('vAuth'); $('#who').textContent = ''; show($('#btnSignOut'), false); applyJoinTechFraming(); applyJoinCustFraming(); renderAppDoors(); return; }
   if(S.profile && S.profile.status === 'blocked'){
@@ -1131,7 +1141,7 @@ function route(){
   show($('#btnSignOut'), true);
   if(!S.profile){
     showOnly('vRole');
-    $('#who').textContent = S.user.email || '';
+    $('#who').textContent = whoLabel();
     preselectJoinRole();
     /* رسالة رفض التسجيل (كولداون الحذف) لازم تفضل قدامه هنا كمان،
        لأن الشاشة بترجع لاختيار الصفة بعد أي إعادة توجيه. */
@@ -1140,13 +1150,13 @@ function route(){
   }
   if(S.profile.role === 'technician'){
     showOnly('vTech');
-    $('#who').textContent = hiName(S.profile) || S.user.email || '';
+    $('#who').textContent = whoLabel();
     renderTechShell();
     startLiveResume();
     loadRequests();
   } else {
     showOnly('vCust');
-    $('#who').textContent = hiName(S.profile) || S.user.email || '';
+    $('#who').textContent = whoLabel();
     renderCustShell();
   }
 }
@@ -3084,6 +3094,14 @@ var CFG_DEFAULT = {
   finePct: 20, fineMin: 20, graceHours: 24, lockDays: 7, unlockLimit: 3,
   cancelFee: 50, cancelFeeCust: 20, cancelFeeTech: 50, custBlockDays: 1
 };
+/* سعر بداية كل حرفة: من الإعدادات لو متسجل، وإلا الافتراضي اللي في shared.js */
+function startPricesOf(c){
+  if(typeof tradeStartPrices === 'function'){ return tradeStartPrices(c && c.startPrices); }
+  var d = (window.TRADE_START || {});
+  var out = {};
+  TRADES.forEach(function(t){ var v = Number(c && c.startPrices && c.startPrices[t.id]); out[t.id] = (isFinite(v) && v > 0) ? Math.round(v) : (d[t.id] || 150); });
+  return out;
+}
 function loadOwnerSettings(){
   var host = $('#ownerSettings');
   if(!host) return;
@@ -3101,6 +3119,15 @@ function loadOwnerSettings(){
         '<input type="number" inputmode="numeric" min="0" step="1" data-cfg="' + f[0] + '" value="' + v + '">' +
         '<small style="color:var(--muted);font-size:.78rem">' + esc(f[3]) + '</small></label>';
     }).join('') +
+      /* سعر بداية كل حرفة — بيتكتب على كارت الحرفة في الموقع، ومكانه هنا واحد لكل الحرف.
+         ده غير «أقل سعر للشغل» فوق: ده الرقم اللي الزبون بيشوفه قبل ما يحجز. */
+      '<fieldset class="fset" style="margin:4px 0 16px"><legend class="flabel">سعر بداية كل حرفة <small style="color:var(--muted)">(جنيه)</small></legend>' +
+      TRADES.map(function(t){
+        var sv = startPricesOf(c)[t.id];
+        return '<label class="field" style="margin-bottom:8px"><span>' + esc(t.label) + '</span>' +
+          '<input type="number" inputmode="numeric" min="0" step="1" data-start="' + esc(t.id) + '" value="' + sv + '"></label>';
+      }).join('') +
+      '<small style="color:var(--muted);font-size:.78rem">الرقم اللي بيتكتب على كارت الحرفة في الموقع («من … جنيه»). ده مش أقل سعر للشغل — أقل سعر للشغل هو الخانة اللي فوق.</small></fieldset>' +
       '<label class="field" style="margin-bottom:10px"><span>الكلمات الممنوعة في «الرسايل» <small style="color:var(--muted)">(كلمة في كل سطر)</small></span>' +
         '<textarea id="cfgBanned" rows="8" style="width:100%">' + esc((Array.isArray(c.bannedWords) && c.bannedWords.length ? c.bannedWords : DEFAULT_BANNED).join('\n')) + '</textarea>' +
         '<small style="color:var(--muted);font-size:.78rem">أي رسالة فيها كلمة من دي بتترفض قبل ما تتبعت. الفلتر بيمسك الحروف المبدّلة (أ/ا، ى/ي، ة/ه) والحروف المكررة والمسافات بين الحروف. غيّرها زي ما تحب — دي بتتحفظ في نفس الإعدادات.</small></label>' +
@@ -3119,6 +3146,15 @@ function saveOwnerSettings(){
     out[k] = Number(v);
   });
   if(missing){ toast('اكتب رقم في كل خانة قبل الحفظ.'); return; }
+  var sp = {}, spMissing = '';
+  $$('#ownerSettings [data-start]').forEach(function(inp){
+    var k = inp.getAttribute('data-start');
+    var v = String(inp.value || '').replace(/[^0-9]/g, '');
+    if(v === ''){ spMissing = k; return; }
+    sp[k] = Number(v);
+  });
+  if(spMissing){ toast('اكتب سعر بداية لكل حرفة قبل الحفظ.'); return; }
+  if(Object.keys(sp).length){ out.startPrices = sp; }
   var ta = $('#cfgBanned');
   if(ta){
     out.bannedWords = String(ta.value || '').split(/[\n,،]+/).map(function(w){ return w.trim(); }).filter(Boolean).slice(0, 300);

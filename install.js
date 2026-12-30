@@ -69,7 +69,7 @@
       if(line){ line.textContent = 'آخر إصدار: ' + (v.apk || v.version || '—'); }
     });
     var apkA = document.getElementById('dlApk');
-    if(apkA){ apkA.addEventListener('click', function(){ checkVersion().then(function(v){ if(v) localStorage.setItem('sanay3y_apk_v', v); }); }); }
+    if(apkA){ apkA.addEventListener('click', function(){ checkVersion().then(function(v){ if(v) localStorage.setItem('sanay3y_apk_v', v.apk || v.version || ''); }); }); }
     var upd = document.getElementById('dlUpdate');
     if(upd){ upd.addEventListener('click', function(){ runUpdate(upd); }); }
 

@@ -140,8 +140,36 @@ function findPlace(q){
   return findPlaces(query, 1).then(function(list){ return (list && list[0]) || null; });
 }
 
+/* ---------- سعر بداية كل حرفة ----------
+   الرقم اللي بيتكتب على كارت الحرفة («من ٢٠٠ جنيه»). المالك بيغيّره من لوحة التحكم
+   في مكان واحد (config/app.startPrices)، والقيم اللي تحت هي الافتراضي لو لسه متسجلش
+   حاجة. أقل سعر للشغل نفسه (minJobPrice) حاجة تانية ومش بيتغيّر من هنا. */
+var TRADE_START = { electrician: 200, plumber: 200, carpenter: 250, painter: 300, appliances: 200, metal: 350 };
+
+function tradeStartPrices(map){
+  var src = (map && typeof map === 'object') ? map : {};
+  var out = {};
+  for(var k in TRADE_START){
+    if(!Object.prototype.hasOwnProperty.call(TRADE_START, k)){ continue; }
+    var v = Number(src[k]);
+    out[k] = (isFinite(v) && v > 0) ? Math.round(v) : TRADE_START[k];
+  }
+  return out;
+}
+
+/* بيكتب سعر كل حرفة على كل عنصر عليه data-trade-from، وبيرجّع الخريطة اللي استخدمها */
+function paintTradePrices(map){
+  var p = tradeStartPrices(map);
+  $$('[data-trade-from]').forEach(function(el){
+    var k = el.getAttribute('data-trade-from');
+    if(p[k]){ el.textContent = 'من ' + p[k] + ' جنيه'; }
+  });
+  return p;
+}
+
 /* بنصدّرهم كمتغيرات عامة عشان كل كود الصفحات القديم يلاقيهم زي ما هو */
 window.$ = $; window.$$ = $$; window.ar = ar; window.esc = esc; window.clean = clean;
 window.show = show; window.money = money; window.normPhone = normPhone; window.distanceKm = distanceKm;
+window.TRADE_START = TRADE_START; window.tradeStartPrices = tradeStartPrices; window.paintTradePrices = paintTradePrices;
 window.SY = { emailOk: emailOk, authErrText: authErrText, signInEmail: signInEmail, sendResetEmail: sendResetEmail, writeRating: writeRating, findPlace: findPlace, findPlaces: findPlaces, ar: ar, esc: esc, clean: clean };
 })();
