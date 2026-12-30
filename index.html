@@ -977,7 +977,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   #panelBook{padding-bottom:104px}
 }
 </style>
-<meta name="build" content="2026-12-30.24">
+<meta name="build" content="2026-12-30.26">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها: الـservice worker بيجيب الصفحة من الشبكة الأول،
@@ -2721,6 +2721,48 @@ function initUrgent(){
     applyUrgentUI();
   });
   paintUrgentPrice();
+}
+
+/* ================= الحجز لحد تاني =================
+   اللي بيحجز مش اللي هيستلم الشغل. الطلب بيتسجل باسم اللي هيستلم ورقمه،
+   والفني بيكلمه هو بعد الاتفاق على السعر. */
+function applyOnBehalfUI(){
+  var on = !!state.onBehalf;
+  var cb = document.getElementById('onBehalfOn');
+  if(cb){ cb.checked = on; }
+  var box = document.getElementById('onBehalfBox');
+  if(box){ box.hidden = !on; }
+  var fn = document.getElementById('forName');
+  if(fn && fn.value !== (state.forName || '')){ fn.value = state.forName || ''; }
+  var fp = document.getElementById('forPhone');
+  if(fp && fp.value !== (state.forPhone || '')){ fp.value = state.forPhone || ''; }
+  var fr = document.getElementById('forRelation');
+  if(fr && state.forRelation){ fr.value = state.forRelation; }
+  saveDraft();
+}
+function initOnBehalf(){
+  var cb = document.getElementById('onBehalfOn');
+  if(!cb || cb.__bound){ return; }
+  cb.__bound = true;
+  cb.addEventListener('change', function(){
+    state.onBehalf = !!cb.checked;
+    err(flowErr, '');
+    applyOnBehalfUI();
+  });
+  var fn = document.getElementById('forName');
+  if(fn){ fn.addEventListener('input', function(e){ state.forName = e.target.value; saveDraft(); }); }
+  var fp = document.getElementById('forPhone');
+  if(fp){
+    fp.addEventListener('input', function(e){
+      var v = normDigits(e.target.value);
+      if(v !== e.target.value){ e.target.value = v; }
+      state.forPhone = v;
+      saveDraft();
+    });
+  }
+  var fr = document.getElementById('forRelation');
+  if(fr){ fr.addEventListener('change', function(e){ state.forRelation = e.target.value; saveDraft(); }); }
+  applyOnBehalfUI();
 }
 
 /* الاسم والموبايل */
@@ -5333,6 +5375,7 @@ function applyDraft(d){
     else if(window.__renderHours){ window.__renderHours(); if(window.__syncWhen){ window.__syncWhen(); } }
   }
   try{ applyUrgentUI(); }catch(e){}
+  try{ applyOnBehalfUI(); }catch(e){}
   if(state.payment){
     $$('input[name="pay"]').forEach(function(i){ if(i.value === state.payment){ i.checked = true; } });
   }
@@ -5376,6 +5419,7 @@ $$('input, textarea, select').forEach(function(el){
   /* علامة «عاجل» بتتربط مع أول رسمة، مش مع أول لمسة: هي زرار مستقل
      ومحتاج يشتغل حتى لو الزبون دوس عليها قبل أي حاجة تانية */
   try{ initUrgent(); }catch(e){}
+  try{ initOnBehalf(); }catch(e){}
   var d = readDraft();
   var restored = false;
   if(d){
