@@ -1,7 +1,7 @@
 /* صنايعي — service worker بسيط: بيخلي التطبيق يفتح من غير نت،
    وبيحدّث نفسه في الخلفية لما النت يرجع. مش بيلمس أي طلب لـ Firebase
    ولا Cloudinary ولا أي API — دول لازم يروحوا للشبكة على طول. */
-var CACHE = 'sanay3y-v184'; /* زوّد الرقم ده مع كل نشر — ده اللي بيمسح الكاش القديم */
+var CACHE = 'sanay3y-v185'; /* زوّد الرقم ده مع كل نشر — ده اللي بيمسح الكاش القديم */
 var SHELL = [
   './',
   './index.html',
@@ -44,10 +44,14 @@ self.addEventListener('fetch', function(e){
   try { url = new URL(req.url); } catch(err){ return; }
   /* أي حاجة مش من موقعنا (Firebase, Cloudinary, Google) بتعدي زي ما هي */
   if(!isOurs(url)){ return; }
-  /* صفحة: بنجيب الجديد الأول، ولو النت فصل بنرجّع المحفوظ */
+  /* صفحة: بنجيب الجديد الأول، ولو النت فصل بنرجّع المحفوظ.
+     الطلب بيتعدّى كاش المتصفح (no-store): جيت هاب بيخلي صفحة الموقع في كاش
+     المتصفح دقايق، فاللي فتح الموقع بعد نشر كان بيشوف النسخة القديمة مرة
+     قبل ما الجديدة تظهر. الصفحة هي اللي بتقول رقم نسخة الملفات (app.js?v=)،
+     فلازم هي نفسها تبقى طازة. */
   if(req.mode === 'navigate'){
     e.respondWith(
-      fetch(req).then(function(res){
+      fetch(req, { cache: 'no-store' }).then(function(res){
         var copy = res.clone();
         caches.open(CACHE).then(function(c){ c.put(req, copy); });
         return res;

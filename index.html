@@ -1014,7 +1014,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
     <a class="brand" id="brand" href="./" aria-label="صنايعي"><img class="brand-mark" src="./logo-header.svg" alt="صنايعي" width="116" height="48"></a>
     <nav class="site-nav" aria-label="أقسام الصفحة">
       <a href="#book">احجز</a>
-      <a href="app.html">حسابي</a>
+      <a href="#account">حسابي</a>
       <a href="#tech">اختار فني</a>
       <a href="app.html?join=tech" class="nav-join">سجّل كفني</a>
       <a href="#services">الخدمات</a>
@@ -1488,6 +1488,16 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
           <p>اللي بتدفعه هو السعر اللي وافقت عليه بالظبط. ومفيش أي عمولة عليك. صنايعي بتاخد ١٠٪ من الفني على المصنعية بس، ومش على قطع الغيار.</p>
         </li>
       </ul>
+    </div>
+  </section>
+
+  <section id="account">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>حسابك في صنايعي</h2>
+        <p class="section-sub">الحجز مش محتاج حساب. الحساب بيفيدك لو عايز تتابع طلباتك، أو تقفل حسابك بنفسك.</p>
+      </div>
+      <div id="accBox"></div>
     </div>
   </section>
 
@@ -4185,7 +4195,8 @@ var authReason = 'booking';
 var AUTH_COPY = {
   booking: ['ادخل الأول عشان تبعت الطلب','الحساب بيربط الطلب بيك، وبيخلي الفني يعرف يوصل لك. دقيقة واحدة.'],
   complaint: ['ادخل الأول عشان تبعت الشكوى','الشكوى بتتربط بحسابك، عشان نقدر نرجع لك ونقولك إيه اللي حصل. دقيقة واحدة.'],
-  rate: ['ادخل الأول عشان تقيّم الزيارة','التقييم بيتربط بحسابك، عشان يبان للفني وللناس بجد. دقيقة واحدة.']
+  rate: ['ادخل الأول عشان تقيّم الزيارة','التقييم بيتربط بحسابك، عشان يبان للفني وللناس بجد. دقيقة واحدة.'],
+  account: ['ادخل على حسابك','الحساب اللي عملته وانت بتحجز. ادخل تشوف طلباتك، أو تقفل حسابك لو حبيت.']
 };
 function authSetCopy(){
   var c = AUTH_COPY[authReason] || AUTH_COPY.booking;
@@ -4293,8 +4304,12 @@ function onAuthChanged(user){
   if(!user){ fb.profile = null; fb.contact = null; fb.role = ''; return Promise.resolve(); }
   return loadAuthProfile().then(function(){
     var d = $('#authModal');
-    if(d && d.hasAttribute('open')){ afterGateSignIn(); }
-    else { try{ prefillFromProfile(); }catch(e){} }
+    /* البوابة بتتفتح لسببين: نكمّل حجز، أو ندخل على الحساب. التاني مش بيكمّل أي حجز. */
+    if(d && d.hasAttribute('open')){
+      if(authReason === 'account'){ closeAuthGate(); }
+      else { afterGateSignIn(); }
+    } else { try{ prefillFromProfile(); }catch(e){} }
+    renderAccount();
     /* الحساب بيوصل بعد أول رسم للصفحة، فلازم نعيد تحميل لستة الصنايعية
        لو كانت ظهرت بوابة «سجّل دخولك الأول» قبل ما الجلسة تتقري. */
     try{
@@ -4828,6 +4843,108 @@ $('#adminLink').addEventListener('click', function(e){
   });
 });
 $('#adminClose').addEventListener('click', function(){ showAdmin(false); });
+
+/* ======================= حساب الزبون على الموقع =======================
+   الزبون اللي بيستخدم الموقع بس (مش التطبيق) لازم يقدر يشوف حسابه ويقفله بنفسه.
+   الحذف بنفس ترتيب التطبيق بالظبط: الملف الشخصي الأول، وبعده قفل الرقم بمهلة،
+   وبعدها خروج — ولو أي خطوة اترفضت مفيش رسالة نجاح. */
+var ACC_DEL_DAYS = { customer: 7, technician: 14 };
+function accWhen(days){
+  var d = new Date(Date.now() + days * 86400000);
+  var AR_D = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  var AR_M = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  return AR_D[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + AR_M[d.getMonth()] + ' ' + ar(d.getFullYear());
+}
+function renderAccount(){
+  var box = document.getElementById('accBox');
+  if(!box) return;
+  var u = fb.user;
+  if(!u){
+    box.innerHTML = '<div class="card" style="max-width:560px"><p style="margin:0 0 12px">انت مش داخل دلوقتي. الحجز مش محتاج حساب، بس لو عندك حساب تقدر تدخل وتشوف طلباتك.</p>' +
+      '<button class="btn btn-gold" type="button" id="accSignIn">ادخل أو اعمل حساب</button></div>';
+    var b = document.getElementById('accSignIn');
+    if(b){ b.addEventListener('click', function(){ openAuthGate('account'); }); }
+    return;
+  }
+  var p = fb.profile || {};
+  var role = p.role || 'customer';
+  var who = clean(p.name || '') || (isGuestUser(u) ? 'زائر' : (u.email || ''));
+  var mail = isGuestUser(u) ? '' : (u.email || '');
+  var phone = normPhone((fb.contact && fb.contact.phone) || p.phone || '');
+  var rows = [];
+  rows.push('<div class="payline"><span>الاسم</span><b>' + esc(who) + '</b></div>');
+  if(mail){ rows.push('<div class="payline"><span>الإيميل</span><b style="direction:ltr;unicode-bidi:plaintext">' + esc(mail) + '</b></div>'); }
+  if(phone){ rows.push('<div class="payline"><span>الموبايل</span><b>' + esc(phone) + '</b></div>'); }
+  rows.push('<div class="payline"><span>الصفة</span><b>' + (role === 'technician' ? 'صنايعي' : 'زبون') + '</b></div>');
+  var days = ACC_DEL_DAYS[role] || 7;
+  box.innerHTML = '<div class="card" style="max-width:560px">' +
+      '<div class="paybox" style="margin:0 0 14px">' + rows.join('') + '</div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
+        '<button class="btn btn-ghost btn-sm" type="button" id="accOut">خروج</button>' +
+        '<a class="btn btn-ghost btn-sm" href="app.html">طلباتي في التطبيق</a>' +
+      '</div>' +
+      '<div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line)">' +
+        '<p class="fhint" style="margin:0 0 10px;line-height:1.9">' +
+          (role === 'technician'
+            ? 'لو قفلت حسابك: بياناتك وشغلك الجاي بيتشالوا من صنايعي، ومش هتقدر تسجل بنفس الرقم قبل ١٤ يوم. اللي عليك من عمولات أو غرامات بيفضل زي ما هو — الحذف مش بيمسحه.'
+            : 'لو قفلت حسابك: بياناتك بتتشال من صنايعي، ومش هتقدر تعمل حساب بنفس الرقم قبل ٧ أيام. طلباتك القديمة وتقييماتك بتفضل في سجل الفني.') +
+        '</p>' +
+        '<button class="btn btn-ghost btn-sm" type="button" id="accDel">احذف حسابي</button>' +
+        '<p class="flow-err" id="accDelErr" role="alert" hidden></p>' +
+      '</div>' +
+    '</div>';
+  var out = document.getElementById('accOut');
+  if(out){ out.addEventListener('click', function(){
+    ensureFirebase().then(function(){ return fb.auth.signOut(); }).then(function(){ renderAccount(); }).catch(function(){});
+  }); }
+  var del = document.getElementById('accDel');
+  if(del){ del.addEventListener('click', accDelete); }
+}
+function accDelete(){
+  if(!fb.user){ return; }
+  var p = fb.profile || {};
+  var role = p.role || 'customer';
+  var days = ACC_DEL_DAYS[role] || 7;
+  var when = accWhen(days);
+  var msg = 'هيتشال حسابك وبياناتك من صنايعي حالاً، وهتخرج من الموقع.\n\nمش هتقدر تعمل حساب بنفس الرقم قبل ' + when + ' (' + ar(days) + ' يوم).';
+  if(role === 'technician'){ msg += '\n\nاللي عليك من عمولات أو غرامات بيفضل مستحق ومش بيتشال بحذف الحساب.'; }
+  if(!window.confirm(msg)){ return; }
+  var phone = normPhone((fb.contact && fb.contact.phone) || p.phone || '');
+  var key = p.phoneKey || (phone ? phoneKeyOf(phone) : '');
+  var btn = document.getElementById('accDel');
+  var errEl = document.getElementById('accDelErr');
+  function fail(text){
+    if(btn){ btn.disabled = false; btn.textContent = 'احذف حسابي'; }
+    if(errEl){ errEl.textContent = text; show(errEl, true); }
+  }
+  if(!key){ fail('محتاج رقم موبايل على حسابك الأول — سجّله في بياناتك.'); return; }
+  if(btn){ btn.disabled = true; btn.textContent = 'بنقفل الحساب…'; }
+  var F = firebase.firestore.FieldValue;
+  var stamp = firebase.firestore.Timestamp.fromMillis(Date.now() + days * 86400000);
+  var uid = fb.user.uid;
+  var phoneRef = fb.db.collection('phones').doc(key);
+  fb.db.collection('users').doc(uid).delete().then(function(){
+    if(role !== 'technician'){ return; }
+    return fb.db.collection('techs').doc(uid).delete();
+  }).then(function(){
+    return phoneRef.get();
+  }).then(function(sn){
+    if(sn.exists){ return phoneRef.update({ deletedUntil: stamp, deletedAt: F.serverTimestamp(), deletedRole: role }); }
+    return phoneRef.set({ key: key, uid: uid, freeUsed: 0, deletedUntil: stamp, deletedAt: F.serverTimestamp(), deletedRole: role });
+  }).then(function(){
+    return fb.auth.signOut();
+  }).then(function(){
+    try{ localStorage.removeItem('sanay3yDraft'); }catch(e){}
+    renderAccount();
+    alert('اتقفل حسابك. تقدر ترجع تعمل حساب تاني بعد ' + when + '.');
+  }).catch(function(e){
+    fail('الحذف ما كملش' + (e && e.code === 'permission-denied'
+      ? ' — السيرفر رفض المسح، وحسابك لسه زي ما هو.'
+      : (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني أو كلّمنا.'));
+  });
+}
+
+try{ renderAccount(); }catch(e){}
 
 /* المالك بيدخل اللوحة من /#admin. اللينك نفسه مخفي عن الزوار. */
 if(location.hash === '#admin'){
