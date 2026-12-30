@@ -977,7 +977,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   #panelBook{padding-bottom:104px}
 }
 </style>
-<meta name="build" content="2026-12-30.5">
+<meta name="build" content="2026-12-30.10">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها: الـservice worker بيجيب الصفحة من الشبكة الأول،
@@ -4980,7 +4980,13 @@ try{ renderAccount(); }catch(e){}
    وبيقفل نفسه بعد كده — من غير المستمع ده اللوحة كانت بتفضل على حالة قديمة. */
 try{
   ensureFirebase().then(function(){
-    if(fb.auth){ fb.auth.onAuthStateChanged(function(){ setTimeout(renderAccount, 0); }); }
+    if(!fb.auth){ return; }
+    /* الجلسة بتتقرا هنا الأول قبل أي حاجة تانية، فبنكتب المستخدم في fb.user
+       بنفسنا قبل ما نرسم — من غير كده اللوحة كانت بتقول «مش داخل» لحد داخل فعلاً. */
+    fb.auth.onAuthStateChanged(function(u){
+      fb.user = u || null;
+      setTimeout(renderAccount, 0);
+    });
   }).catch(function(){});
 }catch(e){}
 
