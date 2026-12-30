@@ -171,7 +171,9 @@ function paintTradePrices(map){
    الزبون اللي عنده ماسورة مقطوعة أو الكهربا قاطعة بيدفع زيادة مقابل إن حد يجيله حالاً.
    الزيادة رقم المالك في إعدادات المنصة (config/app.urgentPremium) — مش رقم مكتوب هنا،
    والرقم اللي تحت افتراضي بس لو المالك لسه ما سجّلش رقم.
-   الزيادة دي مش سعر شغل: بتروح للصنايعي كتحفيز، ومش بتدخل في حساب العمولة. */
+   الزيادة دي مش سعر شغل ومش عمولة: هي فلوس المنصة. الزبون بيدفعها كاش للفني مع أجره،
+   والفني بيعتبر مستحق عليه للمنصة زي العمولة بالظبط، وبتتسدد في نفس تحويل فودافون كاش.
+   مش بتدخل في حساب العمولة (مفيش ١٠٪ على الزيادة)، وبتتحسب في سقف المديونية. */
 var URGENT_PREMIUM = 50;
 
 function urgentPremiumOf(map){
@@ -186,6 +188,13 @@ function urgentServiceText(base, premium){
   var p = Number(premium);
   if(!isFinite(p) || p < 0){ p = 0; }
   return String(base || '') + ' — عاجل دلوقتي' + (p ? (' (زيادة ' + p + ' جنيه)') : '');
+}
+
+/* الزيادة المكتوبة في الطلب — بتتقرا من نص الخدمة نفسه، لأن مستند الطلب
+   ممنوع عليه حقول جديدة في القواعد المنشورة. */
+function urgentAmountOfJob(d){
+  var m = /زيادة\s*([0-9]+)/.exec(String((d && d.service) || ''));
+  return m ? (Number(m[1]) || 0) : 0;
 }
 
 /* الطلب عاجل ولا لأ — علامة واحدة بتتقرا منها الصفحتين */
@@ -252,5 +261,6 @@ window.ownerGate = { unlocked: ownerGateUnlocked, mark: ownerGateMark, clear: ow
 window.TRADE_START = TRADE_START; window.tradeStartPrices = tradeStartPrices; window.paintTradePrices = paintTradePrices;
 window.URGENT_PREMIUM = URGENT_PREMIUM; window.urgentPremiumOf = urgentPremiumOf;
 window.urgentServiceText = urgentServiceText; window.isUrgentJob = isUrgentJob;
+window.urgentAmountOfJob = urgentAmountOfJob;
 window.SY = { emailOk: emailOk, authErrText: authErrText, signInEmail: signInEmail, sendResetEmail: sendResetEmail, writeRating: writeRating, findPlace: findPlace, findPlaces: findPlaces, ar: ar, esc: esc, clean: clean };
 })();

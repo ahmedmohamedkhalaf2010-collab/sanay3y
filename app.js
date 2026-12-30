@@ -1985,7 +1985,10 @@ function jobCardTech(job, opts){
       '<div><dt>المشكلة</dt><dd>' + esc(d.problem || '—') + '</dd></div>' +
       '<div><dt>المنطقة</dt><dd>' + zoneLine(d) + '</dd></div>' +
       '<div><dt>الوقت</dt><dd>' + esc(d.when || '—') + '</dd></div>' +
-      (isUrgentJob(d) ? '<div><dt>عاجل</dt><dd>الزبون مستني حد حالاً. الزيادة اللي في الطلب بتروحلك انت، ومش عليها عمولة.</dd></div>' : '') +
+      (isUrgentJob(d) ? '<div><dt>عاجل</dt><dd>الزبون مستني حد حالاً.' +
+        (urgentAmountOfJob(d) > 0
+          ? (' الزيادة ' + money(urgentAmountOfJob(d)) + ' بتحصّلها منه كاش مع أجره، وبتتحسب عليك للمنصة مع العمولة في نفس التحويل — مش لك.')
+          : '') + '</dd></div>' : '') +
       (Number(d.price) > 0 ? '<div><dt>السعر النهائي</dt><dd>' + money(d.price) + '</dd></div>' : '') +
       contact +
     '</dl>' +
@@ -3482,7 +3485,7 @@ var CFG_FIELDS = [
   ['cancelFeeCust','غرامة إلغاء الزبون','جنيه','بتتحسب على الزبون لو ألغى بعد ما الفني قبل الطلب'],
   ['cancelFeeTech','غرامة إلغاء الفني','جنيه','بتتحسب على الفني لو ألغى طلب قبله'],
   ['custBlockDays','وقف حجز الزبون','يوم','كام يوم الحجز بيتوقف على الزبون بعد إلغاء بعد القبول'],
-  ['urgentPremium','زيادة الطلب العاجل «دلوقتي»','جنيه','الزيادة اللي الزبون بيدفعها لما يحتاج صنايعي حالاً. بتروح للصنايعي كتحفيز إنه يجي بسرعة، ومش بتدخل في حساب العمولة. حط 0 لو مش عايزها']
+  ['urgentPremium','زيادة الطلب العاجل «دلوقتي»','جنيه','الزيادة اللي الزبون بيدفعها لما يحتاج صنايعي حالاً. دي فلوس المنصة: الزبون بيدفعها كاش للفني مع أجره، والفني بيحصّلها وبتتحسب عليه مع العمولة في نفس تحويل فودافون كاش. مفيش عمولة على الزيادة نفسها، وبتتحسب في سقف المديونية. حط 0 لو مش عايزها']
 ];
 /* القيم الافتراضية اللي الكود بيمشي بيها لو الرقم مش مكتوب في الإعدادات */
 var CFG_DEFAULT = {
@@ -3758,7 +3761,7 @@ function loadOwnerBalances(){
        يطابق مستند الرقم بالظبط. أي فرق بينهم بيبان هنا ويتصلّح بزرار واحد. */
     var uidToKey = {};
     if(tchs){ tchs.forEach(function(d){ var v = d.data() || {}; if(v.phoneKey){ uidToKey[d.id] = v.phoneKey; } }); }
-    var ledgerByKey = {};
+    var ledgerByKey = {}, urgentByKey = {};
     if(led){
       led.forEach(function(d){
         var v = d.data() || {};
@@ -3766,8 +3769,10 @@ function loadOwnerBalances(){
         if(!k){ return; }
         var a = Number(v.amount) || 0;
         if(!ledgerByKey[k]){ ledgerByKey[k] = 0; }
-        if(v.type === 'commission' || v.type === 'fine' || v.type === 'carry'){ ledgerByKey[k] += a; }
+        if(!urgentByKey[k]){ urgentByKey[k] = 0; }
+        if(v.type === 'commission' || v.type === 'urgent' || v.type === 'fine' || v.type === 'carry'){ ledgerByKey[k] += a; }
         else if(v.type === 'payment' || v.type === 'waive'){ ledgerByKey[k] -= a; }
+        if(v.type === 'urgent'){ urgentByKey[k] += a; }
       });
     }
     var rows = [];
@@ -3780,7 +3785,7 @@ function loadOwnerBalances(){
       var ledgerDebt = Math.max(0, Math.round(ledgerByKey[d.id] || 0));
       /* صف مستخبي مش معناه إن مفيش فرق — بنعرض أي رقم فيه دفتر */
       if(debt <= 0 && warns <= 0 && lockUntil <= Date.now() && ledgerDebt <= 0) return;
-      rows.push({ key: d.id, uid: x.uid || '', debt: debt, ledger: ledgerDebt, warns: warns, lockUntil: lockUntil, fine: fineNow, cancelFee: 0, freeUsed: typeof x.freeUsed === 'number' ? x.freeUsed : 0, last: typeof x.lastCommission === 'number' ? x.lastCommission : null });
+      rows.push({ key: d.id, uid: x.uid || '', debt: debt, ledger: ledgerDebt, warns: warns, lockUntil: lockUntil, fine: fineNow, cancelFee: 0, freeUsed: typeof x.freeUsed === 'number' ? x.freeUsed : 0, last: typeof x.lastCommission === 'number' ? x.lastCommission : null, urgent: Math.max(0, Math.round(urgentByKey[d.id] || 0)) });
     });
     if(!rows.length){ host.innerHTML = '<p class="empty">مفيش أرصدة ولا تحذيرات.</p>'; return; }
     /* غرامة الإلغاء قاعدة على مستند المستخدم مش على مستند الرقم — بنجيبها مع كل صف
@@ -3808,9 +3813,10 @@ function loadOwnerBalances(){
       return '<article class="job"><header><bdi dir="ltr">' + esc(phone) + '</bdi>' + state + '</header>' +
         '<dl>' +
           '<div><dt>عليه</dt><dd>' + ar(r.debt) + ' جنيه</dd></div>' +
+          (r.urgent > 0 ? '<div><dt>منها زيادة طلبات عاجلة</dt><dd>' + ar(r.urgent) + ' جنيه للمنصة</dd></div>' : '') +
           '<div><dt>في الدفتر</dt><dd>' + ar(r.ledger) + ' جنيه' + (mismatch ? ' — محتاج مزامنة' : ' — مطابق') + '</dd></div>' +
           '<div><dt>تحذيرات</dt><dd>' + ar(r.warns) + ' من ' + ar(limit) + '</dd></div>' +
-          '<div><dt>آخر عمولة</dt><dd>' + (r.last == null ? '—' : ar(r.last) + ' جنيه') + '</dd></div>' +
+          '<div><dt>آخر مبلغ اتسجل</dt><dd>' + (r.last == null ? '—' : ar(r.last) + ' جنيه') + '</dd></div>' +
           '<div><dt>شغل مجاني مستعمل</dt><dd>' + ar(r.freeUsed) + '</dd></div>' +
           (r.cancelFee > 0 ? '<div><dt>غرامة إلغاء</dt><dd>' + ar(r.cancelFee) + ' جنيه</dd></div>' : '') +
         '</dl>' +
@@ -4739,7 +4745,7 @@ function ledgerDebtOf(list, key, uid){
     var a = Number(v.amount) || 0;
     var mine = (key && v.phoneKey === key) || (uid && v.technicianUid === uid);
     if(!mine){ return; }
-    if(v.type === 'commission' || v.type === 'fine' || v.type === 'carry'){ owed += a; }
+    if(v.type === 'commission' || v.type === 'urgent' || v.type === 'fine' || v.type === 'carry'){ owed += a; }
     else if(v.type === 'payment' || v.type === 'waive'){ owed -= a; }
   });
   return Math.max(0, Math.round(owed));
@@ -4897,11 +4903,26 @@ function paintGifts(){
   }
 }
 
+/* زيادة الطلب العاجل: محفوظة في مستند التواصل بتاع الطلب (مفيش حقل عليها في الطلب
+   نفسه لأن القواعد المنشورة بتقبل قائمة حقول محددة). بترجع 0 لو الطلب مش عاجل. */
+function jobUrgentFee(id){
+  return fb.db.collection('jobs').doc(id).collection('private').doc('contact').get()
+    .then(function(s){
+      var c = (s && s.exists) ? (s.data() || {}) : {};
+      var v = Number(c.urgentPremium) || 0;
+      return (c.urgent === true && v > 0) ? Math.round(v) : 0;
+    }).catch(function(){ return 0; });
+}
+
 function applyCommission(id, d, byUid){
   if(!d || !d.technicianUid || d.commission != null){ return Promise.resolve(null); }
   /* العمولة على سعر الشغل بس — الإضافات بتتاخد بسعرها من غير عمولة */
   var amount = (typeof d.price === 'number' && d.price > 0) ? d.price : (d.finalAmount || 0);
   var freeJobs = cfgNum('freeJobs', 3);
+  /* زيادة الطلب العاجل بتتقرا الأول: هي جزء من اللي بيتحسب على الفني مع العمولة.
+     القواعد المنشورة بتربط رصيد الرقم بالعمولة المكتوبة على الطلب نفسه،
+     فالمبلغ بيتكتب في خانة العمولة كإجمالي اللي على الفني، والدفتر بيفصل الجزئين. */
+  return jobUrgentFee(id).then(function(premium){
   return fb.db.collection('techs').doc(d.technicianUid).get().then(function(t){
     var key = t.exists ? (t.data().phoneKey || '') : '';
     var giftFree = t.exists ? (Number(t.data().giftFree) || 0) : 0;
@@ -4926,15 +4947,25 @@ function applyCommission(id, d, byUid){
       if(byUid){ entry.by = byUid; }
       if(useGift){ entry.gift = 'tech'; }
       if(d.giftCreditUsed){ entry.gift = 'customer'; entry.giftDiscount = Number(d.giftDiscount) || 0; }
+      /* اللي على الفني في الطلب ده = عمولة + زيادة عاجل. الرقم المكتوب على الطلب
+         هو الإجمالي (القواعد بتربط رصيد الرقم بيه)، والدفتر بيفصل العمولة عن الزيادة
+         في قيدين — فمفيش حساب مرتين: مجموع القيدين = المبلغ المكتوب على الطلب. */
+      var total = comm + premium;
       /* الطلب والدفتر والرصيد في دفعة واحدة — لو واحدة فشلت مفيش حاجة بتتكتب،
          فمستحيل يبقى الطلب مسجّل والدفتر أو الرصيد ناقص. */
-      batch.update(jobRef(id), { commission: comm, commissionAt: ts });
+      batch.update(jobRef(id), { commission: total, commissionAt: ts });
       batch.set(fb.db.collection('ledger').doc(), entry);
+      if(premium > 0){
+        batch.set(fb.db.collection('ledger').doc(), {
+          type: 'urgent', technicianUid: d.technicianUid, jobId: id,
+          amount: premium, phoneKey: key, at: ts, by: byUid || ''
+        });
+      }
       /* مش قفل فوري: أول مرة يعدّي الحد بنديله تحذير بمهلة، والشغل بيكمل عادي */
-      var crossed = comm > 0 && debtNow + comm >= cap && !pd.warnedAt;
+      var crossed = total > 0 && debtNow + total >= cap && !pd.warnedAt;
       var phoneUpd = {
-        freeUsed: freeUsed + 1, debt: debtNow + comm,
-        lastJobId: id, lastCommission: comm, updatedAt: ts
+        freeUsed: freeUsed + 1, debt: debtNow + total,
+        lastJobId: id, lastCommission: total, updatedAt: ts
       };
       if(crossed){
         phoneUpd.warnedAt = ts;
@@ -4946,9 +4977,10 @@ function applyCommission(id, d, byUid){
           { giftFree: giftFree - 1, giftUsedAt: ts, updatedAt: ts }, { merge: true });
       }
       return batch.commit().then(function(){
-        return { comm: comm, debt: debtNow + comm, key: key };
+        return { comm: comm, premium: premium, debt: debtNow + total, key: key };
       });
     });
+  }).catch(function(){ return null; });
   }).catch(function(){ return null; });
 }
 
@@ -5247,6 +5279,22 @@ function loadMoney(){
       }).catch(function(){ S.earnDebtPhone = 0; S.earnPaidAt = 0; })
     : Promise.resolve(0);
   phoneReady.then(function(){
+  /* زيادة الطلب العاجل بتتسجل في الدفتر بقيد لوحده، والفني لازم يشوفها في سطره
+     عشان يعرف إنها عليه للمنصة مش له. بنقرا قيود الزيادة من الدفتر مرة واحدة. */
+  var urgentByJob = {}, urgentTotal = 0;
+  var ledgerReady = fb.db.collection('ledger').where('technicianUid', '==', S.user.uid).limit(300).get()
+    .then(function(ls){
+      ls.forEach(function(d){
+        var v = d.data() || {};
+        if(v.type !== 'urgent'){ return; }
+        var at = v.at && v.at.seconds ? v.at.seconds * 1000 : 0;
+        if(S.earnPaidAt && at && at <= S.earnPaidAt){ return; }
+        var amt = Number(v.amount) || 0;
+        urgentTotal += amt;
+        if(v.jobId){ urgentByJob[v.jobId] = (urgentByJob[v.jobId] || 0) + amt; }
+      });
+    }).catch(function(){});
+  return ledgerReady.then(function(){
   fb.db.collection('jobs').where('technicianUid', '==', S.user.uid).limit(200).get()
     .then(function(snap){
       var rows = [];
@@ -5272,29 +5320,35 @@ function loadMoney(){
       closed.forEach(function(r, i){
         var at = r.d.paidAt && r.d.paidAt.seconds ? new Date(r.d.paidAt.seconds * 1000) : new Date();
         var key = at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0');
-        byMonth[key] = byMonth[key] || { earned: 0, commission: 0, count: 0, free: 0 };
+        byMonth[key] = byMonth[key] || { earned: 0, commission: 0, urgent: 0, count: 0, free: 0 };
         var amount = r.d.finalAmount || 0;
         /* العمولة اللي اتسجلت وقت التسوية هي الحقيقة. الحساب من عدد الشغل المجاني
            كان بيطلع صفر على كل شغلانة لو الفني في أول شغلانه، فيبقى الشهر «مفيش»
            والمستحق عليه ٣٠ في نفس الشاشة. */
-        var comm = (typeof r.d.commission === 'number') ? r.d.commission : commissionFor(amount, Math.max(0, freeJobs - i));
+        /* المبلغ المسجل على الطلب = عمولة + زيادة عاجل. بنفصلهم هنا عشان
+           الزيادة ما تتقريش كأنها عمولة على شغل الفني. */
+        var charged = (typeof r.d.commission === 'number') ? r.d.commission : commissionFor(amount, Math.max(0, freeJobs - i));
+        var up = urgentByJob[r.id] || 0;
+        var comm = Math.max(0, charged - up);
         byMonth[key].earned += amount;
         byMonth[key].commission += comm;
+        byMonth[key].urgent += up;
         byMonth[key].count++;
-        if(comm === 0) byMonth[key].free++;
+        if(charged === 0) byMonth[key].free++;
       });
       var keys = Object.keys(byMonth).sort().reverse();
       var totalOwed = 0;
       var html = keys.map(function(k){
         var m = byMonth[k];
-        totalOwed += m.commission;
+        totalOwed += m.commission + m.urgent;
         var parts = k.split('-');
         return '<article class="job"><header><b>' + AR_MONTH[+parts[1] - 1] + ' ' + ar(parts[0]) + '</b>' +
           '<span class="meta">' + ar(m.count) + ' شغلانة</span></header>' +
           '<dl>' +
             '<div><dt>إجمالي الشغل</dt><dd>' + money(m.earned) + '</dd></div>' +
             '<div><dt>عمولة المنصة</dt><dd>' + (m.commission ? money(m.commission) : 'مفيش — شغل مجاني') + '</dd></div>' +
-            '<div><dt>الصافي ليك</dt><dd>' + money(m.earned - m.commission) + '</dd></div>' +
+            (m.urgent ? '<div><dt>زيادة طلبات عاجلة</dt><dd>' + money(m.urgent) + ' — للمنصة، بتحصّلها من الزبون مع أجره</dd></div>' : '') +
+            '<div><dt>الصافي ليك</dt><dd>' + money(m.earned - m.commission - m.urgent) + '</dd></div>' +
           '</dl></article>';
       }).join('');
       /* الغرامة جزء من اللي عليه — من غيرها الشاشة بتقول صفر وهو عليه فلوس */
@@ -5313,6 +5367,7 @@ function loadMoney(){
             ? 'المستحق عدّى الحد (' + money(cap) + '). لازم تسدد قبل ما تقدر تقبل شغل جديد.'
             : 'الحد المسموح ' + money(cap) + '. كل شغلانة مقفولة بتتضاف عليها العمولة على طول.') +
           (cancelFee > 0 ? '<br><b>غرامة إلغاء: ' + money(cancelFee) + '</b> — بتتحسب لما تلغي طلب قبلته.' : '') +
+          (urgentTotal > 0 ? '<br><b>منها زيادة طلبات عاجلة: ' + money(urgentTotal) + '</b> — دي مش لك: بتحصّلها من الزبون كاش مع أجره وبتتحسب عليك للمنصة زي العمولة، وبتتسدد في نفس التحويل.' : '') +
         '</div>' +
         (html || '<p class="empty"><span class="big">💵</span>لسه مفيش شغل مقفول.<br><small>أول ما تقفل شغلانة وتتأكد، هتظهر هنا.</small></p>') +
         '<div class="note ok" style="margin-top:14px">' +
@@ -5327,6 +5382,7 @@ function loadMoney(){
       bindCashClaim();
     })
     .catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب أرباحك دلوقتي.</p>'; });
+  });
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب أرباحك دلوقتي.</p>'; });
   });
 }
@@ -6223,8 +6279,8 @@ function loadOwnerStats(){
       if(x.status === 'open'){ open++; }
       if(x.status === 'done'){ done++; gross += Number(x.finalAmount || 0); }
     });
-    var comm = 0, paid = 0;
-    if(led){ led.forEach(function(d){ var v = d.data() || {}; var a = Number(v.amount || 0); if(v.type === 'commission'){ comm += a; } else if(v.type === 'payment'){ paid += a; } }); }
+    var comm = 0, paid = 0, urg = 0;
+    if(led){ led.forEach(function(d){ var v = d.data() || {}; var a = Number(v.amount || 0); if(v.type === 'commission'){ comm += a; } else if(v.type === 'urgent'){ urg += a; } else if(v.type === 'payment'){ paid += a; } }); }
     var claimN = 0, claimSum = 0;
     if(claims){ claims.forEach(function(d){ claimN++; claimSum += Number((d.data() || {}).amount || 0); }); }
     var compN = 0;
@@ -6241,6 +6297,7 @@ function loadOwnerStats(){
       tile('مفتوحة دلوقتي', ar(open), 'مستنية فني') +
       tile('فلوس الشغل المكتمل', money(gross), 'إجمالي أسعار الطلبات اللي خلصت') +
       tile('عمولة المنصة', money(comm), 'من سجل العمولات') +
+      tile('زيادة الطلبات العاجلة', money(urg), 'من سجل العمولات — فلوس المنصة، بتتحصل من الفني') +
       tile('دفعات اتقبلت', money(paid), 'اتأكدت من لوحة المالك') +
       tile('دفعات مستنية', ar(claimN) + ' · ' + money(claimSum), claimN ? 'محتاجة تأكيدك' : 'مفيش حاجة مستنية') +
       tile('شكاوى', ar(compN), 'من صفحة «اشتكي»') +

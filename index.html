@@ -977,7 +977,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   #panelBook{padding-bottom:104px}
 }
 </style>
-<meta name="build" content="2026-12-30.22">
+<meta name="build" content="2026-12-30.23">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها: الـservice worker بيجيب الصفحة من الشبكة الأول،
@@ -1220,7 +1220,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
                         <b style="color:#e0c48d">محتاج حد دلوقتي — طلب عاجل</b>
                         <span style="display:block;color:#a9a49a;font-size:.85rem;margin-top:3px;line-height:1.7">
                           بنبعت الطلب لصنايعي فاضي حالاً، وبيتعلم عنده «عاجل» عشان يجي قبل غيره.
-                          الزيادة <b id="urgentPrice" style="color:#e0c48d">+ 50 جنيه</b> بتروح للصنايعي كتحفيز، مش للمنصة.
+                          الزيادة <b id="urgentPrice" style="color:#e0c48d">+ 50 جنيه</b> بتدفعها كاش للفني مع أجره بعد الشغل.
                         </span>
                       </span>
                     </label>
@@ -2655,7 +2655,7 @@ function applyUrgentUI(){
     if(note){
       note.hidden = false;
       note.textContent = 'هنبعت الطلب لصنايعي فاضي حالاً في منطقتك، والزيادة ' + urgentMoney() +
-        ' جنيه بتروحله. لو مفيش حد فاضي في الفترة دي هتقولك الصفحة على طول — تقدر تشيل العلامة وتحجز عادي.';
+        ' جنيه بتدفعها كاش للفني مع أجره. لو مفيش حد فاضي في الفترة دي هتقولك الصفحة على طول — تقدر تشيل العلامة وتحجز عادي.';
     }
     err(flowErr, '');
   } else {
@@ -3054,7 +3054,7 @@ function renderReview(){
     ['العنوان', clean(state.addr) || 'مش مكتوب'],
     ['الموقع', where],
     ['الوقت', state.when || '—'],
-    state.urgent ? ['عاجل', 'طلب عاجل — زيادة ' + urgentMoney() + ' جنيه بتروح للصنايعي'] : null,
+    state.urgent ? ['عاجل', 'طلب عاجل — زيادة ' + urgentMoney() + ' جنيه تتدفع كاش للفني مع أجره'] : null,
     ['الدفع', state.payment || '—'],
     ['الاسم', clean(state.name) || '—'],
     ['الموبايل', normPhone(state.phone) || '—'],
@@ -4011,7 +4011,7 @@ function showSuccess(id){
   if(ou){
     if(state.urgent){
       ou.hidden = false;
-      ou.textContent = 'الطلب متعلم «عاجل». الزيادة ' + urgentMoney() + ' جنيه بتروح للصنايعي مع أجره كاش بعد الشغل.';
+      ou.textContent = 'الطلب متعلم «عاجل». الزيادة ' + urgentMoney() + ' جنيه بتتدفع كاش للفني مع أجره بعد الشغل.';
     } else { ou.hidden = true; ou.textContent = ''; }
   }
   show(flowWrap, false);
