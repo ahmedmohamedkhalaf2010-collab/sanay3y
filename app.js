@@ -2803,7 +2803,104 @@ function custTabs(){
      وده كان بيعمل استدعاء متكرر بلا نهاية ويخلي الحفظ يقول «ما كملش» بعد ما ينجح. */
   if(t === 'profile'){ fillCustForm(); paintCustFeeNote(); }
   /* اللوحة بتفتح على التاب اللي كان مفتوح — مش على أول تاب كل مرة */
-  if(t === 'owner'){ ownerTabShow(OWNER_TAB || 'ov'); bindOwnerGateReset(); }
+  if(t === 'owner'){ openOwnerPanel(); }
+}
+
+
+/* ======================= لوحة المالك: البوابة =======================
+   اللوحة واحدة في التطبيق، والموقع بيفتحها من هنا كمان (app.html#owner).
+   البوابة (حساب المالك + رقم سري من ٦ أرقام) بتحميها من الاتجاهين: الرقم
+   بيتحقق من config/owner بنفس التشفير اللي الموقع بيستخدمه، والقفل بعد ٥
+   محاولات غلط زي ما هو. الفتح بيفضل للتاب الحالي ١٢ ساعة بس. */
+function ownerGateMsgShow(m){
+  var e = document.getElementById('ownerGateMsg');
+  if(!e) return;
+  e.textContent = m || '';
+  e.hidden = !m;
+}
+function openOwnerPanel(){
+  var gate = document.getElementById('ownerGateWrap');
+  var body = document.getElementById('ownerBody');
+  if(ownerGate && ownerGate.unlocked()){
+    show(gate, false);
+    show(body, true);
+    ownerTabShow(OWNER_TAB || 'ov');
+    bindOwnerGateReset();
+    return;
+  }
+  show(gate, true);
+  show(body, false);
+  bindOwnerGate();
+  var intro = document.getElementById('ownerGateIntro');
+  var btn = document.getElementById('ownerGateBtn');
+  if(btn){ btn.disabled = false; }
+  ownerGateMsgShow('');
+  fb.db.collection('config').doc('owner').get().then(function(snap){
+    if(!snap.exists){
+      if(intro){ intro.textContent = 'مفيش بوابة متسجلة لسه. افتح اللوحة من الموقع مرة واحدة واختار رقمك السري.'; }
+      if(btn){ btn.disabled = true; }
+      return;
+    }
+    var d = snap.data() || {};
+    if(intro){ intro.textContent = 'اكتب الرقم السري بتاع لوحة المالك.'; }
+    if(d.lockedUntil && d.lockedUntil.toMillis && d.lockedUntil.toMillis() > Date.now()){
+      var mins = Math.ceil((d.lockedUntil.toMillis() - Date.now()) / 60000);
+      if(intro){ intro.textContent = 'الرقم اتكتب غلط كذا مرة. جرّب تاني بعد ' + ar(mins) + ' دقيقة.'; }
+      if(btn){ btn.disabled = true; }
+    }
+  }).catch(function(){});
+}
+function bindOwnerGate(){
+  var btn = document.getElementById('ownerGateBtn');
+  var inp = document.getElementById('ownerCode');
+  if(!btn || btn.getAttribute('data-bound')) return;
+  btn.setAttribute('data-bound', '1');
+  function submit(){
+    var code = ownerGate.digits(inp ? inp.value : '');
+    if(code.length !== 6){ ownerGateMsgShow('اكتب ٦ أرقام.'); return; }
+    busy(btn, true, 'ثانية…');
+    fb.db.collection('config').doc('owner').get().then(function(snap){
+      if(!snap.exists){ busy(btn, false); ownerGateMsgShow('مفيش بوابة متسجلة.'); return; }
+      var d = snap.data() || {};
+      if(d.lockedUntil && d.lockedUntil.toMillis && d.lockedUntil.toMillis() > Date.now()){
+        busy(btn, false);
+        ownerGateMsgShow('مقفولة مؤقتاً. جرّب بعد شوية.');
+        return;
+      }
+      return ownerGate.hash(d.salt || '', code).then(function(h){
+        if(h === d.codeHash){
+          return fb.db.collection('config').doc('owner')
+            .update({ fails: 0, updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
+            .catch(function(){})
+            .then(function(){
+              ownerGate.mark();
+              busy(btn, false);
+              ownerGateMsgShow('');
+              if(inp){ inp.value = ''; }
+              openOwnerPanel();
+            });
+        }
+        var fails = (typeof d.fails === 'number' ? d.fails : 0) + 1;
+        var patch = { fails: fails, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+        var text = 'الرقم غلط.';
+        if(fails >= 5){
+          patch.fails = 0;
+          patch.lockedUntil = new Date(Date.now() + 15 * 60000);
+          text = 'الرقم اتكتب غلط ٥ مرات. البوابة مقفولة ربع ساعة.';
+        }
+        return fb.db.collection('config').doc('owner').update(patch).catch(function(){}).then(function(){
+          busy(btn, false);
+          ownerGateMsgShow(text);
+          if(inp){ inp.value = ''; }
+        });
+      });
+    }).catch(function(e){
+      busy(btn, false);
+      ownerGateMsgShow('حصلت مشكلة' + (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني.');
+    });
+  }
+  btn.addEventListener('click', submit);
+  if(inp){ inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ submit(); } }); }
 }
 
 /* لوحة المالك: طلبات الإلغاء اللي محتاجة قرار */
@@ -3667,10 +3764,15 @@ function renderCustShell(){
   if(jc){ jc.hidden = !JOIN_TECH; }
   /* الزبون لازم يشوف اللي عليه — الفني شايفه في أرباحي والزبون لأ */
   paintCustFeeNote();
-  /* لو الحساب ده هو المالك، بنوريه لوحة المالك */
-  fb.db.collection('config').doc('owner').get().then(function(snap){
-    if(snap.exists){ var tb = $('#tabOwner'); if(tb){ tb.hidden = false; } }
-  }).catch(function(){});
+  /* تاب المالك للحساب المالك بس. قبل كده كان بيظهر لأي حساب داخل لمجرد إن
+     بوابة المالك متسجلة، واللي يدوس عليه كان بيلاقي شاشة فاضية. */
+  var ownerEmail = String((CONFIG && CONFIG.ADMIN_EMAIL) || '').toLowerCase();
+  var myEmail = String((S.user && S.user.email) || '').toLowerCase();
+  var isOwnerAccount = !!(ownerEmail && myEmail === ownerEmail);
+  var tb = $('#tabOwner');
+  if(tb){ tb.hidden = !isOwnerAccount; }
+  /* اللوحة بتفتح من الموقع كمان — نفس اللوحة، مش لوحة تانية: app.html#owner */
+  if(isOwnerAccount && String(location.hash || '').toLowerCase() === '#owner'){ S.tab.customer = 'owner'; }
   custTabs();
   paintDeleteAccount('customer');
 }

@@ -977,7 +977,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   #panelBook{padding-bottom:104px}
 }
 </style>
-<meta name="build" content="2026-12-30.15">
+<meta name="build" content="2026-12-30.16">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها: الـservice worker بيجيب الصفحة من الشبكة الأول،
@@ -1680,21 +1680,6 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
         <p class="admin-or">أو</p>
         <button class="btn btn-ghost btn-sm" id="adminSignIn" type="button">دخول بحساب جوجل</button>
       </div>
-      <div id="adminList" hidden>
-        <p class="admin-msg" id="adminMsg2"></p>
-        <h4 class="admin-sub">إعدادات الموقع</h4>
-        <div id="adminConfig" class="arows"></div>
-        <h4 class="admin-sub">الصنايعية</h4>
-        <div id="adminTechs" class="arows"></div>
-        <h4 class="admin-sub">الطلبات (حسابات — النظام الجديد)</h4>
-        <div id="adminJobs" class="arows"></div>
-        <h4 class="admin-sub">الطلبات (الفورم القديم)</h4>
-        <div id="adminRows" class="arows"></div>
-        <h4 class="admin-sub">التقييمات</h4>
-        <div id="adminRatings" class="arows"></div>
-        <h4 class="admin-sub">الشكاوى</h4>
-        <div id="adminComplaints" class="arows"></div>
-      </div>
     </div>
   </div>
 
@@ -1704,7 +1689,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   </div>
 </noscript>
 
-<script src="shared.js?v=5"></script>
+<script src="shared.js?v=6"></script>
 <script>
 /* =======================================================================
    صنايعي — سكربت الصفحة
@@ -4840,21 +4825,14 @@ function submitGate(){
   });
 }
 
+/* البوابة بتعدّي، وبعدها مفيش لوحة هنا خالص: اللوحة واحدة في التطبيق
+   (app.html#owner) بنفس التابات الثمانية. الموقع بيفتحها، مش بيبني نسخة تانية
+   منها — كان فيه نسختين، واحدة ناقصة، وده اللي خلّى الشغل يتفرّق. */
 function loadAdmin(){
   show($('#adminGate'), false);
   show($('#adminLogin'), false);
-  show($('#adminList'), true);
-  $('#adminMsg2').textContent = '';
-  loadAdminConfig();
-  loadAdminTechs();
-  loadAdminJobs();
-  fillSection({ host:'#adminRows', col:'bookings', title:'الطلبات', limit:100, render:bookingCard,
-    empty:'مفيش طلبات لسه. أول طلب هيظهر هنا على طول.',
-    count:function(n){ $('#adminMsg2').textContent = n ? ('آخر ' + ar(n) + ' طلب') : ''; } });
-  fillSection({ host:'#adminRatings', col:'ratings', title:'التقييمات', limit:50, render:ratingCard,
-    empty:'مفيش تقييمات لسه.' });
-  fillSection({ host:'#adminComplaints', col:'complaints', title:'الشكاوى', limit:50, render:complaintCard,
-    empty:'مفيش شكاوى.' });
+  try{ window.ownerGate && window.ownerGate.mark(); }catch(e){}
+  location.href = 'app.html#owner';
 }
 
 $('#adminLink').addEventListener('click', function(e){

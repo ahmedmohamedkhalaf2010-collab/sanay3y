@@ -193,10 +193,33 @@ function checkBuild(){
 }
 try{ checkBuild(); }catch(e){}
 
+
+/* بوابة المالك — رقم سري من ٦ أرقام، محفوظ مشفّر في config/owner.
+   النسخة دي هي الوحيدة اللي بتستخدمها الصفحتين: اللوحة واحدة، والبوابة واحدة،
+   سواء دخلت من الموقع أو من التطبيق. الفتح بيفضل للتاب الحالي ١٢ ساعة بس. */
+var OWNER_SESSION_KEY = 'sny_owner_ok';
+var OWNER_SESSION_MS = 12 * 60 * 60 * 1000;
+function ownerGateUnlocked(){
+  try{
+    var at = Number(sessionStorage.getItem(OWNER_SESSION_KEY) || 0);
+    return !!at && (Date.now() - at) < OWNER_SESSION_MS;
+  }catch(e){ return false; }
+}
+function ownerGateMark(){ try{ sessionStorage.setItem(OWNER_SESSION_KEY, String(Date.now())); }catch(e){} }
+function ownerGateClear(){ try{ sessionStorage.removeItem(OWNER_SESSION_KEY); }catch(e){} }
+function ownerHex(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); }
+function ownerSalt(){ var a = new Uint8Array(16); crypto.getRandomValues(a); return ownerHex(a.buffer); }
+function ownerHash(salt, code){
+  var data = new TextEncoder().encode(String(salt || '') + ':' + String(code || ''));
+  return crypto.subtle.digest('SHA-256', data).then(ownerHex);
+}
+function ownerDigits(v){ return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
+
 /* بنصدّرهم كمتغيرات عامة عشان كل كود الصفحات القديم يلاقيهم زي ما هو */
 window.$ = $; window.$$ = $$; window.ar = ar; window.esc = esc; window.clean = clean;
 window.show = show; window.money = money; window.normPhone = normPhone; window.distanceKm = distanceKm;
 window.checkBuild = checkBuild;
+window.ownerGate = { unlocked: ownerGateUnlocked, mark: ownerGateMark, clear: ownerGateClear, hash: ownerHash, salt: ownerSalt, digits: ownerDigits };
 window.TRADE_START = TRADE_START; window.tradeStartPrices = tradeStartPrices; window.paintTradePrices = paintTradePrices;
 window.SY = { emailOk: emailOk, authErrText: authErrText, signInEmail: signInEmail, sendResetEmail: sendResetEmail, writeRating: writeRating, findPlace: findPlace, findPlaces: findPlaces, ar: ar, esc: esc, clean: clean };
 })();
