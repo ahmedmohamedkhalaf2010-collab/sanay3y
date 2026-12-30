@@ -977,7 +977,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   #panelBook{padding-bottom:104px}
 }
 </style>
-<meta name="build" content="2026-12-30.20">
+<meta name="build" content="2026-12-30.21">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها: الـservice worker بيجيب الصفحة من الشبكة الأول،
@@ -1227,7 +1227,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
                     <p class="fhint" id="urgentNote" hidden></p>
                     <div class="opts" id="timeOpts"></div>
                     <div class="opts" id="hourOpts" hidden></div>
-                    <p class="fhint" style="margin-top:8px">المواعيد دي أسبوع قدام، تلات فترات في اليوم. بعد ما تختار الميعاد هتشوف الصنايعية الفاضيين فيه — لو مفيش حد فاضي في الميعاد ده، الصفحة هتقولك على طول.</p>
+                    <p class="fhint" id="timeHint" style="margin-top:8px">المواعيد دي أسبوع قدام، تلات فترات في اليوم. بعد ما تختار الميعاد هتشوف الصنايعية الفاضيين فيه — لو مفيش حد فاضي في الميعاد ده، الصفحة هتقولك على طول.</p>
                   </fieldset>
 
                   <fieldset class="fset">
@@ -2644,7 +2644,9 @@ function applyUrgentUI(){
   var to = document.getElementById('timeOpts');
   var ho = document.getElementById('hourOpts');
   var note = document.getElementById('urgentNote');
+  var hint = document.getElementById('timeHint');
   if(to){ to.hidden = on; }
+  if(hint){ hint.hidden = on; }
   if(on){
     var cur = currentPeriod();
     state.date = cur.date; state.period = cur.period; state.hour = '';
@@ -4196,7 +4198,13 @@ function loadBookingConfig(){
 }
 /* آخر إعدادات اتحفظت على الجهاز — بنرسم بيها فورًا بدل ما نستنى فايربيز */
 try{ var __mp = +localStorage.getItem('sny_minprice'); if(__mp > 0){ MIN_JOB_PRICE = __mp; } }catch(e){}
-try{ var __up = +localStorage.getItem('sny_urgent'); if(isFinite(__up) && __up >= 0){ URGENT_PREMIUM = __up; } }catch(e){}
+try{
+  var __upRaw = localStorage.getItem('sny_urgent');
+  if(__upRaw !== null && __upRaw !== ''){
+    var __up = Number(__upRaw);
+    if(isFinite(__up) && __up >= 0){ URGENT_PREMIUM = __up; }
+  }
+}catch(e){}
 var __sp = null;
 try{ __sp = JSON.parse(localStorage.getItem('sny_startprices') || 'null'); }catch(e){ __sp = null; }
 paintTradeFrom(__sp);
