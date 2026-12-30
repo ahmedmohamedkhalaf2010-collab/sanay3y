@@ -3569,6 +3569,22 @@ function paintDeleteAccount(role){
   if(b){ b.addEventListener('click', function(){ askDeleteAccount(role); }); }
 }
 
+/* قفل الحساب نفسه في فايربيز. لو طلب تسجيل دخول حديث بنسأل عن كلمة السر مرة
+   واحدة ونعيد التحقق؛ ولو ما قدرناش بنقولها صريحة بدل نص حذف ساكت. */
+function deleteAuthUser(user){
+  if(!user){ return Promise.resolve(); }
+  var del = function(){ return user.delete(); };
+  return del().catch(function(e){
+    var code = (e && e.code) || '';
+    if(code !== 'auth/requires-recent-login' || !user.email || !firebase.auth.EmailAuthProvider){
+      throw { code: 'acc/auth-left' };
+    }
+    var pass = window.prompt('عشان نقفل الحساب نفسه، اكتب كلمة السر بتاعتك مرة أخيرة:');
+    if(!pass){ throw { code: 'acc/auth-left' }; }
+    var cred = firebase.auth.EmailAuthProvider.credential(user.email, pass);
+    return user.reauthenticateWithCredential(cred).then(del).catch(function(){ throw { code: 'acc/auth-left' }; });
+  });
+}
 function askDeleteAccount(role){
   var days = DEL_DAYS[role] || 7;
   var until = Date.now() + days * 86400000;
@@ -3615,12 +3631,21 @@ function askDeleteAccount(role){
     return phoneRef.set({ key: key, uid: S.user.uid, freeUsed: 0,
       deletedUntil: stamp, deletedAt: F.serverTimestamp(), deletedRole: role });
   }).then(function(){
+    /* الحساب نفسه بيتشال كمان — مش البيانات بس. */
+    return deleteAuthUser(fb.auth.currentUser);
+  }).then(function(){
     return fb.auth.signOut();
   }).then(function(){
     try{ localStorage.removeItem('sanay3yDraft'); }catch(e){}
     alert('اتقفل حسابك. تقدر ترجع تعمل حساب تاني بعد ' + when + '.');
     location.reload();
   }).catch(function(e){
+    if(e && e.code === 'acc/auth-left'){
+      try{ fb.auth.signOut(); }catch(x){}
+      alert('بياناتك اتشالت من صنايعي، لكن الحساب نفسه ما اتقفلش — يعني تقدر تدخل بيه تاني.\n\nعلشان نقفله: ادخل تاني بنفس الإيميل وكلمة السر، وبعدها اضغط «احذف حسابي» مرة كمان.');
+      location.reload();
+      return;
+    }
     /* مفيش أي رسالة نجاح هنا: لو أي خطوة اترفضت، بنقولها صريحة */
     delFail('الحذف ما كملش' + (e && e.code === 'permission-denied'
       ? ' — السيرفر رفض المسح، وحسابك لسه زي ما هو.'

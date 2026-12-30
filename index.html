@@ -4905,6 +4905,22 @@ function renderAccount(){
   var del = document.getElementById('accDel');
   if(del){ del.addEventListener('click', accDelete); }
 }
+/* قفل الحساب نفسه. فايربيز بيطلب تسجيل دخول حديث؛ لو طلبه بنسأل عن كلمة السر
+   مرة واحدة ونعيد التحقق، ولو ما قدرناش بنقولها صريحة بدل ما نسيب نص حذف. */
+function accDeleteAuth(user){
+  if(!user){ return Promise.resolve(); }
+  var del = function(){ return user.delete(); };
+  return del().catch(function(e){
+    var code = (e && e.code) || '';
+    if(code !== 'auth/requires-recent-login' || !user.email || !firebase.auth.EmailAuthProvider){
+      throw { code: 'acc/auth-left' };
+    }
+    var pass = window.prompt('عشان نقفل الحساب نفسه، اكتب كلمة السر بتاعتك مرة أخيرة:');
+    if(!pass){ throw { code: 'acc/auth-left' }; }
+    var cred = firebase.auth.EmailAuthProvider.credential(user.email, pass);
+    return user.reauthenticateWithCredential(cred).then(del).catch(function(){ throw { code: 'acc/auth-left' }; });
+  });
+}
 function accDelete(){
   if(!fb.user){ return; }
   var p = fb.profile || {};
@@ -4937,12 +4953,22 @@ function accDelete(){
     if(sn.exists){ return phoneRef.update({ deletedUntil: stamp, deletedAt: F.serverTimestamp(), deletedRole: role }); }
     return phoneRef.set({ key: key, uid: uid, freeUsed: 0, deletedUntil: stamp, deletedAt: F.serverTimestamp(), deletedRole: role });
   }).then(function(){
+    /* الحساب نفسه في فايربيز بيتشال كمان: من غير كده الشخص يقدر يدخل تاني
+       بنفس الإيميل وكلمة السر، والحذف يبقى وعد مش حقيقي. */
+    return accDeleteAuth(fb.auth.currentUser);
+  }).then(function(){
     return fb.auth.signOut();
   }).then(function(){
     try{ localStorage.removeItem('sanay3yDraft'); }catch(e){}
     renderAccount();
     alert('اتقفل حسابك. تقدر ترجع تعمل حساب تاني بعد ' + when + '.');
   }).catch(function(e){
+    if(e && e.code === 'acc/auth-left'){
+      try{ fb.auth.signOut(); }catch(x){}
+      renderAccount();
+      alert('بياناتك اتشالت من صنايعي، لكن الحساب نفسه ما اتقفلش — يعني تقدر تدخل بيه تاني.\n\nعلشان نقفله: ادخل تاني بنفس الإيميل وكلمة السر، وبعدها اضغط «احذف حسابي» مرة كمان. ولو ما نفعش، كلّمنا على ' + (CONFIG.PHONE_LOCAL || '') + '.');
+      return;
+    }
     fail('الحذف ما كملش' + (e && e.code === 'permission-denied'
       ? ' — السيرفر رفض المسح، وحسابك لسه زي ما هو.'
       : (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني أو كلّمنا.'));
