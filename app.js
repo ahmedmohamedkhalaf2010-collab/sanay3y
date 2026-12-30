@@ -4101,6 +4101,8 @@ function repaintJob(id, patch, side){
     if(!fresh){ rec.res = 'no-fresh'; return; }
     card.parentNode.replaceChild(fresh, card);
     bindJobActions(fresh);
+    /* الكارت الجديد بيتولد من غير صور الشغل، فبنجيبها تاني */
+    hydrateWorkPhotos(fresh.parentNode, [row]);
     rec.res = 'ok';
   }catch(e){
     rec.res = 'threw:' + String(e && e.message || e).slice(0, 60);
