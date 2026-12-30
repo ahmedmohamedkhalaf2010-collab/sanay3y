@@ -1698,7 +1698,14 @@ document.addEventListener('change', function(e){
       ? 'الصورة ما اترفعتش — مش مسموح ترفع صور على الطلب ده.'
       : ((err && err.message) || 'الصورة ما اترفعتش — جرّب تاني.'));
   }).then(function(){
-    if(btn){ busy(btn, false); }
+    if(btn){
+      busy(btn, false);
+      /* busy بيرجّع النص القديم، فبنحط النص الصح بعد ما يعرف الصورة موجودة ولا لأ */
+      btn.removeAttribute('data-l');
+      var host = inp.closest('[data-workphotos]');
+      var has = host && host.querySelector('[data-wimg="' + parts[1] + '"] img');
+      btn.textContent = has ? 'استبدل الصورة' : 'ارفع صورة';
+    }
     try{ inp.value = ''; }catch(e2){}
   });
 });
