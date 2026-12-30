@@ -2354,6 +2354,7 @@ function markDone(btn, id){
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   }).then(function(){
     toast('تمام، الطلب اتقفل');
+    pushJobCustomer(id, 'صنايعي — الشغل خلص', 'الفني قفل الطلب. افتح الموقع، راجع الشغل، وأكد المبلغ.');
     loadMine();
   }).catch(function(){
     busy(btn, false);
@@ -4158,6 +4159,9 @@ function startJob(id){
     status: 'in_progress',
     startedAt: firebase.firestore.FieldValue.serverTimestamp(),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(r){
+    pushJobCustomer(id, 'صنايعي — الفني بدأ الشغل', 'الفني بدأ ينفّذ الشغل في طلبك. تقدر تتابع من الموقع.');
+    return r;
   });
 }
 function finishJob(id, amount){
@@ -4177,6 +4181,9 @@ function finishJob(id, amount){
       settled: false,
       finalAt: firebase.firestore.FieldValue.serverTimestamp(),
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(function(r){
+      pushJobCustomer(id, 'صنايعي — الفني سجّل المبلغ النهائي', 'افتح الموقع تشوف المبلغ النهائي وتأكده.');
+      return r;
     });
   });
 }
@@ -4230,7 +4237,10 @@ function goForParts(id){
 }
 function startWork(id){
   var ts = firebase.firestore.FieldValue.serverTimestamp();
-  return jobRef(id).update({ status:'working', workStartedAt: ts, updatedAt: ts });
+  return jobRef(id).update({ status:'working', workStartedAt: ts, updatedAt: ts }).then(function(r){
+    pushJobCustomer(id, 'صنايعي — الفني بدأ الشغل', 'الفني بدأ ينفّذ الشغل في طلبك. تقدر تتابع من الموقع.');
+    return r;
+  });
 }
 /* القفل: المبلغ النهائي هو السعر اللي الزبون وافق عليه — مش رقم جديد */
 function closeJob(id){
@@ -4243,6 +4253,9 @@ function closeJob(id){
     return jobRef(id).update({
       status:'done', finalAmount: agreed, doneAt: ts, closedAt: ts,
       settled: false, updatedAt: ts
+    }).then(function(r){
+      pushJobCustomer(id, 'صنايعي — الشغل خلص', 'الفني قفل الطلب. افتح الموقع، راجع الشغل، وأكد المبلغ.');
+      return r;
     });
   });
 }
@@ -5666,6 +5679,14 @@ function pushNotify(uid, title, body, url){
   }).then(function(r){ return r.json(); })
     .then(function(j){ return !!(j && j.ok); })
     .catch(function(){ return false; });
+}
+/* تنبيه الزبون: بنقرا الطلب عشان نعرف uid بتاعه، وبعدها بنبعتله هو بس */
+function pushJobCustomer(id, title, body){
+  if(!fb.db || !id) return;
+  fb.db.collection('jobs').doc(id).get().then(function(sn){
+    var d = (sn && sn.exists) ? sn.data() : null;
+    if(d && d.customerUid){ pushNotify(d.customerUid, title, body, './index.html'); }
+  }).catch(function(){});
 }
 /* كارت «شغّل التنبيهات» — بيظهر مرة واحدة، ولو الإذن متدي خلاص بيجدد الاشتراك في السكوت */
 function pushUi(){
