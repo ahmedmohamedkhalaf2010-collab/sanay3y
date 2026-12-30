@@ -5463,6 +5463,18 @@ function maintSchedule(jobId, d){
     }).catch(function(){});
   }catch(e){}
 }
+/* شبكة أمان: لو الـcron ما اشتغلش لأي سبب، أول ما حد يفتح التطبيق بنشغّل نفس
+   الفحص مرة واحدة كل ١٢ ساعة. الـWorker بيبعت اللي ميعاده جه بس، والتذكير
+   بيتشال أول ما يتبعت، فالتكرار مش بيبعت مرتين. */
+function maintCatchUp(){
+  try{
+    var k = 'sanay3yMaintCheck';
+    var last = Number(localStorage.getItem(k) || 0);
+    if(Date.now() - last < 12 * 3600 * 1000){ return; }
+    localStorage.setItem(k, String(Date.now()));
+    fetch(PUSH_WORKER + '/cron-run', { method:'POST', headers:{ 'content-type':'application/json' }, body:'{}' }).catch(function(){});
+  }catch(e){}
+}
 function maintScheduleById(jobId){
   if(!fb.db || !jobId){ return; }
   fb.db.collection('jobs').doc(jobId).get().then(function(sn){
@@ -5909,11 +5921,11 @@ function onAuthState(user){
       };
       return fb.db.collection('users').doc(user.uid).set(roleDoc, { merge:true })
         .then(function(){ return loadProfile(user.uid); })
-        .then(function(){ route(); setTimeout(pushUi, 900); })
+        .then(function(){ route(); setTimeout(pushUi, 900); setTimeout(maintCatchUp, 1800); })
         .catch(function(){ route(); });
     }
     route();
-    setTimeout(pushUi, 900);
+    setTimeout(pushUi, 900); setTimeout(maintCatchUp, 1800);
   }).catch(function(){
     showOnly('vAuth');
     errBox($('#authErr'), 'مش قادرين نقرا بيانات حسابك. اتأكد من النت وجرّب تاني.');

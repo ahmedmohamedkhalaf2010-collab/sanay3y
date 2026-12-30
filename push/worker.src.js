@@ -145,7 +145,8 @@ export default {
         var rems = await listKeys(env, 'rem:');
         var subs = await listKeys(env, 'sub:');
         var last = await env.SUBS.get('lastrun','json');
-        return json({ service:'sanay3y-push', now: Date.now(), reminders: rems.length, subs: subs.length, lastRun: last || null });
+        var ping = await env.SUBS.get('cronping','json');
+        return json({ service:'sanay3y-push', now: Date.now(), reminders: rems.length, subs: subs.length, cronPing: ping || null, lastRun: last || null });
       }
       return json({ ok:true, service:'sanay3y-push' });
     }catch(e){ return json({ error: String(e && e.message || e) }, 500); }
@@ -153,6 +154,7 @@ export default {
 
   /* الـcron اليومي: بيشتغل من غير ما حد يفتح الموقع */
   async scheduled(event, env, ctx){
+    try{ await env.SUBS.put('cronping', JSON.stringify({ at: Date.now(), cron: (event && event.cron) || '' })); }catch(e){}
     var run = await runDue(env);
     await env.SUBS.put('lastrun', JSON.stringify(run));
   }
