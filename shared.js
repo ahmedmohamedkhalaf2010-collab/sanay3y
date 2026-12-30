@@ -167,9 +167,36 @@ function paintTradePrices(map){
   return p;
 }
 
+/* ---------- النسخة: الصفحة بتقارن نسختها بنسخة version.json ----------
+   جيت هاب بيحط صفحة الموقع في كاش (المتصفح والـCDN) دقايق، فاللي فتح الموقع بعد
+   نشر كان بيشوف النسخة القديمة. الصفحة بتحمل رقم نسختها في <meta name="build">،
+   ولو الرقم اللي على السيرفر أحدث بتستبدل نفسها بعنوان جديد (?v=) مرة واحدة بس —
+   العنوان الجديد بيعدّي الكاش، والمرة الواحدة دي هي اللي بتمنع أي لوب. */
+function checkBuild(){
+  var meta = document.querySelector('meta[name="build"]');
+  var mine = meta ? String(meta.getAttribute('content') || '') : '';
+  if(!mine || typeof fetch !== 'function'){ return; }
+  var K = 'sny_build_try';
+  fetch('./version.json?cb=' + Date.now(), { cache: 'no-store' })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(v){
+      var live = v ? String(v.web || v.version || '') : '';
+      if(!live){ return; }
+      if(live === mine){ try{ sessionStorage.removeItem(K); }catch(e){} return; }
+      try{
+        if(sessionStorage.getItem(K) === live){ return; }
+        sessionStorage.setItem(K, live);
+      }catch(e){ return; }
+      location.replace(location.pathname + '?v=' + encodeURIComponent(live) + (location.hash || ''));
+    })
+    .catch(function(){});
+}
+try{ checkBuild(); }catch(e){}
+
 /* بنصدّرهم كمتغيرات عامة عشان كل كود الصفحات القديم يلاقيهم زي ما هو */
 window.$ = $; window.$$ = $$; window.ar = ar; window.esc = esc; window.clean = clean;
 window.show = show; window.money = money; window.normPhone = normPhone; window.distanceKm = distanceKm;
+window.checkBuild = checkBuild;
 window.TRADE_START = TRADE_START; window.tradeStartPrices = tradeStartPrices; window.paintTradePrices = paintTradePrices;
 window.SY = { emailOk: emailOk, authErrText: authErrText, signInEmail: signInEmail, sendResetEmail: sendResetEmail, writeRating: writeRating, findPlace: findPlace, findPlaces: findPlaces, ar: ar, esc: esc, clean: clean };
 })();
