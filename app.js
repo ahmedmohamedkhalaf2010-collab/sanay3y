@@ -1987,7 +1987,7 @@ function jobCardTech(job, opts){
       '<div><dt>الوقت</dt><dd>' + esc(d.when || '—') + '</dd></div>' +
       (isUrgentJob(d) ? '<div><dt>عاجل</dt><dd>الزبون مستني حد حالاً.' +
         (urgentAmountOfJob(d) > 0
-          ? (' الزيادة ' + money(urgentAmountOfJob(d)) + ' بتحصّلها منه كاش مع أجره، وبتتحسب عليك للمنصة مع العمولة في نفس التحويل — مش لك.')
+          ? (' الزيادة ' + money(urgentAmountOfJob(d)) + ' ليك — بتاخدها كاش من الزبون مع أجره، والعمولة بتتحسب على الإجمالي (سعر الشغل + الزيادة).')
           : '') + '</dd></div>' : '') +
       (Number(d.price) > 0 ? '<div><dt>السعر النهائي</dt><dd>' + money(d.price) + '</dd></div>' : '') +
       contact +
@@ -3761,7 +3761,7 @@ function loadOwnerBalances(){
        يطابق مستند الرقم بالظبط. أي فرق بينهم بيبان هنا ويتصلّح بزرار واحد. */
     var uidToKey = {};
     if(tchs){ tchs.forEach(function(d){ var v = d.data() || {}; if(v.phoneKey){ uidToKey[d.id] = v.phoneKey; } }); }
-    var ledgerByKey = {}, urgentByKey = {};
+    var ledgerByKey = {};
     if(led){
       led.forEach(function(d){
         var v = d.data() || {};
@@ -3769,10 +3769,8 @@ function loadOwnerBalances(){
         if(!k){ return; }
         var a = Number(v.amount) || 0;
         if(!ledgerByKey[k]){ ledgerByKey[k] = 0; }
-        if(!urgentByKey[k]){ urgentByKey[k] = 0; }
-        if(v.type === 'commission' || v.type === 'urgent' || v.type === 'fine' || v.type === 'carry'){ ledgerByKey[k] += a; }
+        if(v.type === 'commission' || v.type === 'fine' || v.type === 'carry'){ ledgerByKey[k] += a; }
         else if(v.type === 'payment' || v.type === 'waive'){ ledgerByKey[k] -= a; }
-        if(v.type === 'urgent'){ urgentByKey[k] += a; }
       });
     }
     var rows = [];
@@ -3785,7 +3783,7 @@ function loadOwnerBalances(){
       var ledgerDebt = Math.max(0, Math.round(ledgerByKey[d.id] || 0));
       /* صف مستخبي مش معناه إن مفيش فرق — بنعرض أي رقم فيه دفتر */
       if(debt <= 0 && warns <= 0 && lockUntil <= Date.now() && ledgerDebt <= 0) return;
-      rows.push({ key: d.id, uid: x.uid || '', debt: debt, ledger: ledgerDebt, warns: warns, lockUntil: lockUntil, fine: fineNow, cancelFee: 0, freeUsed: typeof x.freeUsed === 'number' ? x.freeUsed : 0, last: typeof x.lastCommission === 'number' ? x.lastCommission : null, urgent: Math.max(0, Math.round(urgentByKey[d.id] || 0)) });
+      rows.push({ key: d.id, uid: x.uid || '', debt: debt, ledger: ledgerDebt, warns: warns, lockUntil: lockUntil, fine: fineNow, cancelFee: 0, freeUsed: typeof x.freeUsed === 'number' ? x.freeUsed : 0, last: typeof x.lastCommission === 'number' ? x.lastCommission : null });
     });
     if(!rows.length){ host.innerHTML = '<p class="empty">مفيش أرصدة ولا تحذيرات.</p>'; return; }
     /* غرامة الإلغاء قاعدة على مستند المستخدم مش على مستند الرقم — بنجيبها مع كل صف
@@ -3813,7 +3811,7 @@ function loadOwnerBalances(){
       return '<article class="job"><header><bdi dir="ltr">' + esc(phone) + '</bdi>' + state + '</header>' +
         '<dl>' +
           '<div><dt>عليه</dt><dd>' + ar(r.debt) + ' جنيه</dd></div>' +
-          (r.urgent > 0 ? '<div><dt>منها زيادة طلبات عاجلة</dt><dd>' + ar(r.urgent) + ' جنيه للمنصة</dd></div>' : '') +
+
           '<div><dt>في الدفتر</dt><dd>' + ar(r.ledger) + ' جنيه' + (mismatch ? ' — محتاج مزامنة' : ' — مطابق') + '</dd></div>' +
           '<div><dt>تحذيرات</dt><dd>' + ar(r.warns) + ' من ' + ar(limit) + '</dd></div>' +
           '<div><dt>آخر مبلغ اتسجل</dt><dd>' + (r.last == null ? '—' : ar(r.last) + ' جنيه') + '</dd></div>' +
@@ -4745,7 +4743,8 @@ function ledgerDebtOf(list, key, uid){
     var a = Number(v.amount) || 0;
     var mine = (key && v.phoneKey === key) || (uid && v.technicianUid === uid);
     if(!mine){ return; }
-    if(v.type === 'commission' || v.type === 'urgent' || v.type === 'fine' || v.type === 'carry'){ owed += a; }
+    /* «urgent» مش هنا عن قصد: الزيادة فلوس الفني، مش مستحق عليه */
+    if(v.type === 'commission' || v.type === 'fine' || v.type === 'carry'){ owed += a; }
     else if(v.type === 'payment' || v.type === 'waive'){ owed -= a; }
   });
   return Math.max(0, Math.round(owed));
@@ -4933,9 +4932,12 @@ function applyCommission(id, d, byUid){
       /* هدية الشغل للفني: عمولة صفر والرصيد بيقل. هدية الزبون: الخصم حل مكان
          العمولة، فبرضه صفر — الفني بياخد نفس الصافي في الحالتين. */
       var useGift = giftFree > 0 && !d.giftCreditUsed;
+      /* العمولة على الإجمالي: سعر الشغل + زيادة الطلب العاجل. الزيادة نفسها للفني،
+         فالفرق الوحيد إن العمولة بقت أكبر شوية — وده اللي بيبان في خانة العمولة. */
+      var base = amount + premium;
       var comm = (useGift || d.giftCreditUsed || freeUsed < freeJobs)
         ? 0
-        : Math.max(cfgNum('minCommission', 10), Math.round(amount * cfgNum('commissionRate', 10) / 100));
+        : Math.max(cfgNum('minCommission', 10), Math.round(base * cfgNum('commissionRate', 10) / 100));
       var ts = firebase.firestore.FieldValue.serverTimestamp();
       var debtNow = typeof pd.debt === 'number' ? pd.debt : 0;
       var cap = cfgNum('debtCap', 400);
@@ -4947,25 +4949,25 @@ function applyCommission(id, d, byUid){
       if(byUid){ entry.by = byUid; }
       if(useGift){ entry.gift = 'tech'; }
       if(d.giftCreditUsed){ entry.gift = 'customer'; entry.giftDiscount = Number(d.giftDiscount) || 0; }
-      /* اللي على الفني في الطلب ده = عمولة + زيادة عاجل. الرقم المكتوب على الطلب
-         هو الإجمالي (القواعد بتربط رصيد الرقم بيه)، والدفتر بيفصل العمولة عن الزيادة
-         في قيدين — فمفيش حساب مرتين: مجموع القيدين = المبلغ المكتوب على الطلب. */
-      var total = comm + premium;
+      /* الزيادة للفني مش للمنصة: هو بياخدها كاش من الزبون. اللي بيتحسب عليه
+         هو العمولة بس، والعمولة نفسها محسوبة على الإجمالي (سعر الشغل + الزيادة).
+         قيد «urgent» في الدفتر تسجيل للفلوس اللي خدها الفني — مش مستحق عليه،
+         فمش داخل في رصيده ولا في سقف المديونية. */
       /* الطلب والدفتر والرصيد في دفعة واحدة — لو واحدة فشلت مفيش حاجة بتتكتب،
          فمستحيل يبقى الطلب مسجّل والدفتر أو الرصيد ناقص. */
-      batch.update(jobRef(id), { commission: total, commissionAt: ts });
+      batch.update(jobRef(id), { commission: comm, commissionAt: ts });
       batch.set(fb.db.collection('ledger').doc(), entry);
       if(premium > 0){
         batch.set(fb.db.collection('ledger').doc(), {
           type: 'urgent', technicianUid: d.technicianUid, jobId: id,
-          amount: premium, phoneKey: key, at: ts, by: byUid || ''
+          amount: premium, phoneKey: key, at: ts, by: byUid || '', keptBy: 'technician'
         });
       }
       /* مش قفل فوري: أول مرة يعدّي الحد بنديله تحذير بمهلة، والشغل بيكمل عادي */
-      var crossed = total > 0 && debtNow + total >= cap && !pd.warnedAt;
+      var crossed = comm > 0 && debtNow + comm >= cap && !pd.warnedAt;
       var phoneUpd = {
-        freeUsed: freeUsed + 1, debt: debtNow + total,
-        lastJobId: id, lastCommission: total, updatedAt: ts
+        freeUsed: freeUsed + 1, debt: debtNow + comm,
+        lastJobId: id, lastCommission: comm, updatedAt: ts
       };
       if(crossed){
         phoneUpd.warnedAt = ts;
@@ -4977,7 +4979,7 @@ function applyCommission(id, d, byUid){
           { giftFree: giftFree - 1, giftUsedAt: ts, updatedAt: ts }, { merge: true });
       }
       return batch.commit().then(function(){
-        return { comm: comm, premium: premium, debt: debtNow + total, key: key };
+        return { comm: comm, premium: premium, debt: debtNow + comm, key: key };
       });
     });
   }).catch(function(){ return null; });
@@ -5325,29 +5327,28 @@ function loadMoney(){
         /* العمولة اللي اتسجلت وقت التسوية هي الحقيقة. الحساب من عدد الشغل المجاني
            كان بيطلع صفر على كل شغلانة لو الفني في أول شغلانه، فيبقى الشهر «مفيش»
            والمستحق عليه ٣٠ في نفس الشاشة. */
-        /* المبلغ المسجل على الطلب = عمولة + زيادة عاجل. بنفصلهم هنا عشان
-           الزيادة ما تتقريش كأنها عمولة على شغل الفني. */
-        var charged = (typeof r.d.commission === 'number') ? r.d.commission : commissionFor(amount, Math.max(0, freeJobs - i));
+        /* الزيادة العاجلة فلوس الفني: بتتضاف للكاش اللي خده، والعمولة محسوبة
+           على الإجمالي فبتيجي من الطلب نفسه (r.d.commission). */
+        var comm = (typeof r.d.commission === 'number') ? r.d.commission : commissionFor(amount, Math.max(0, freeJobs - i));
         var up = urgentByJob[r.id] || 0;
-        var comm = Math.max(0, charged - up);
-        byMonth[key].earned += amount;
+        byMonth[key].earned += amount + up;
         byMonth[key].commission += comm;
         byMonth[key].urgent += up;
         byMonth[key].count++;
-        if(charged === 0) byMonth[key].free++;
+        if(comm === 0) byMonth[key].free++;
       });
       var keys = Object.keys(byMonth).sort().reverse();
       var totalOwed = 0;
       var html = keys.map(function(k){
         var m = byMonth[k];
-        totalOwed += m.commission + m.urgent;
+        totalOwed += m.commission;
         var parts = k.split('-');
         return '<article class="job"><header><b>' + AR_MONTH[+parts[1] - 1] + ' ' + ar(parts[0]) + '</b>' +
           '<span class="meta">' + ar(m.count) + ' شغلانة</span></header>' +
           '<dl>' +
             '<div><dt>إجمالي الشغل</dt><dd>' + money(m.earned) + '</dd></div>' +
             '<div><dt>عمولة المنصة</dt><dd>' + (m.commission ? money(m.commission) : 'مفيش — شغل مجاني') + '</dd></div>' +
-            (m.urgent ? '<div><dt>زيادة طلبات عاجلة</dt><dd>' + money(m.urgent) + ' — للمنصة، بتحصّلها من الزبون مع أجره</dd></div>' : '') +
+            (m.urgent ? '<div><dt>منها زيادة طلبات عاجلة</dt><dd>' + money(m.urgent) + ' — ليك، خدتها كاش من الزبون، والعمولة محسوبة عليها</dd></div>' : '') +
             '<div><dt>الصافي ليك</dt><dd>' + money(m.earned - m.commission - m.urgent) + '</dd></div>' +
           '</dl></article>';
       }).join('');
@@ -5367,7 +5368,7 @@ function loadMoney(){
             ? 'المستحق عدّى الحد (' + money(cap) + '). لازم تسدد قبل ما تقدر تقبل شغل جديد.'
             : 'الحد المسموح ' + money(cap) + '. كل شغلانة مقفولة بتتضاف عليها العمولة على طول.') +
           (cancelFee > 0 ? '<br><b>غرامة إلغاء: ' + money(cancelFee) + '</b> — بتتحسب لما تلغي طلب قبلته.' : '') +
-          (urgentTotal > 0 ? '<br><b>منها زيادة طلبات عاجلة: ' + money(urgentTotal) + '</b> — دي مش لك: بتحصّلها من الزبون كاش مع أجره وبتتحسب عليك للمنصة زي العمولة، وبتتسدد في نفس التحويل.' : '') +
+          (urgentTotal > 0 ? '<br><b>زيادة طلبات عاجلة خدتها: ' + money(urgentTotal) + '</b> — دي ليك، ومش داخلة في المستحق عليك. العمولة عليها بتتخصم مع عمولة الشغل.' : '') +
         '</div>' +
         (html || '<p class="empty"><span class="big">💵</span>لسه مفيش شغل مقفول.<br><small>أول ما تقفل شغلانة وتتأكد، هتظهر هنا.</small></p>') +
         '<div class="note ok" style="margin-top:14px">' +
@@ -6279,8 +6280,8 @@ function loadOwnerStats(){
       if(x.status === 'open'){ open++; }
       if(x.status === 'done'){ done++; gross += Number(x.finalAmount || 0); }
     });
-    var comm = 0, paid = 0, urg = 0;
-    if(led){ led.forEach(function(d){ var v = d.data() || {}; var a = Number(v.amount || 0); if(v.type === 'commission'){ comm += a; } else if(v.type === 'urgent'){ urg += a; } else if(v.type === 'payment'){ paid += a; } }); }
+    var comm = 0, paid = 0, urg = 0, urgN = 0;
+    if(led){ led.forEach(function(d){ var v = d.data() || {}; var a = Number(v.amount || 0); if(v.type === 'commission'){ comm += a; } else if(v.type === 'urgent'){ urg += a; urgN++; } else if(v.type === 'payment'){ paid += a; } }); }
     var claimN = 0, claimSum = 0;
     if(claims){ claims.forEach(function(d){ claimN++; claimSum += Number((d.data() || {}).amount || 0); }); }
     var compN = 0;
@@ -6297,7 +6298,7 @@ function loadOwnerStats(){
       tile('مفتوحة دلوقتي', ar(open), 'مستنية فني') +
       tile('فلوس الشغل المكتمل', money(gross), 'إجمالي أسعار الطلبات اللي خلصت') +
       tile('عمولة المنصة', money(comm), 'من سجل العمولات') +
-      tile('زيادة الطلبات العاجلة', money(urg), 'من سجل العمولات — فلوس المنصة، بتتحصل من الفني') +
+      tile('طلبات عاجلة', ar(urgN), 'زيادة ' + money(urg) + ' راحت للصنايعية — العمولة عليها محسوبة في عمولة المنصة') +
       tile('دفعات اتقبلت', money(paid), 'اتأكدت من لوحة المالك') +
       tile('دفعات مستنية', ar(claimN) + ' · ' + money(claimSum), claimN ? 'محتاجة تأكيدك' : 'مفيش حاجة مستنية') +
       tile('شكاوى', ar(compN), 'من صفحة «اشتكي»') +
