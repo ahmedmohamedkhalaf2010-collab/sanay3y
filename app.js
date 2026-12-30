@@ -6589,15 +6589,17 @@ function loadOwnerTechs(){
             ['بيانات التواصل', function(){ return fb.db.collection('users').doc(uid).collection('private').doc('contact').delete(); }],
             ['الصفحة العامة', function(){ return fb.db.collection('techs').doc(uid).delete(); }]
           ];
+          /* قواعد النشر بتسمح للمالك يحدّث مستند الرقم الموجود، ومبتسمحلوش يعمله من
+             الأول (create بيرجع permission-denied). ومستند الرقم بيتعمل لما الفني
+             يسجّل رقمه بنفسه، فأي فني عنده رقم مسجل عنده مستند رقم. فبنقفل الرقم
+             لو المستند موجود، ولو مش موجود مفيش رقم متسجل يتقفل — ومش بنقول
+             «ما كملش» على خطوة ملهاش لازمة. */
           if(pkey){
             steps.push(['قفل الرقم', function(){
               var ref = fb.db.collection('phones').doc(pkey);
               return ref.get().then(function(sn){
-                if(sn.exists){
-                  return ref.update({ deletedUntil: lockUntil, deletedAt: F.serverTimestamp(), deletedRole: 'technician' });
-                }
-                return ref.set({ key: pkey, uid: uid, freeUsed: 0,
-                  deletedUntil: lockUntil, deletedAt: F.serverTimestamp(), deletedRole: 'technician' });
+                if(!sn.exists){ return 'skip'; }
+                return ref.update({ deletedUntil: lockUntil, deletedAt: F.serverTimestamp(), deletedRole: 'technician' });
               });
             }]);
           }
@@ -6605,7 +6607,7 @@ function loadOwnerTechs(){
           var chain = Promise.resolve();
           steps.forEach(function(st){
             chain = chain.then(function(){
-              return st[1]().then(function(){ done.push(st[0]); }).catch(function(e){
+              return st[1]().then(function(res){ if(res !== 'skip'){ done.push(st[0]); } }).catch(function(e){
                 throw { step: st[0], code: (e && e.code) || '' };
               });
             });
