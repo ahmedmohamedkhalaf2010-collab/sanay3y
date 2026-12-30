@@ -589,6 +589,18 @@ service cloud.firestore {
         allow create, update: if isAdmin()
           || (signedIn() && jobDoc(jobId).customerUid == me());
 
+        /* الفني بيقفل طلب رجوع الضمان بعد ما يرجع يصلح نفس العيب.
+           بيكتب الحالة والوقت واسمه هو بس — كلام الزبون وملاحظته مبيتلمسوش،
+           وميقدرش يفتح طلب جديد ولا يرجّع طلب مقفول. */
+        allow update: if signedIn()
+          && jobDoc(jobId).get('technicianUid', '') == me()
+          && resource.data.get('status', '') == 'open'
+          && request.resource.data.status == 'done'
+          && request.resource.data.doneBy == me()
+          && request.resource.data.doneAt is timestamp
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status','doneAt','doneBy']);
+
         allow delete: if isAdmin();
       }
 

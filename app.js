@@ -2610,6 +2610,8 @@ function loadMine(){
         host.innerHTML = full.map(function(r){ return jobCardTech(r, { accepted:true }); }).join('');
         bindJobActions(host);
         hydrateWorkPhotos(host, full);
+        /* حالة الضمان وطلبات الرجوع تظهر في «شغلي» نفسها، مش في «أرباحي» بس */
+        hydrateWarranty(host, full, 'tech');
         syncTechLive(full);
       });
     }, function(e){
@@ -5346,6 +5348,22 @@ function claimWarranty(id, after){
     }).catch(function(){ toast('ما اتبعتش — جرّب تاني.'); });
   });
 }
+/* الفني بيرجع يصلح نفس العيب وبعدين يقفل طلب الرجوع بنفسه.
+   بيكتب الحالة والوقت بس، والقواعد بتمنع أي حاجة تانية. */
+function closeWarrantyClaim(id, after){
+  return fb.db.collection('jobs').doc(id).collection('private').doc('warranty').update({
+    status: 'done',
+    doneAt: firebase.firestore.FieldValue.serverTimestamp(),
+    doneBy: S.user.uid
+  }).then(function(){
+    toast('الرجوع اتقفل — الزبون هيشوف إنك رجعت');
+    if(after){ after(); }
+  }).catch(function(e){
+    toast((e && e.code === 'permission-denied')
+      ? 'مش مسموح تقفل الرجوع دلوقتي — حدّث الصفحة وجرّب تاني.'
+      : 'ما اتقفلش — جرّب تاني.');
+  });
+}
 function cancelWarrantyClaim(id, after){
   return fb.db.collection('jobs').doc(id).collection('private').doc('warranty').set({
     status: 'cancelled',
@@ -5379,6 +5397,15 @@ function hydrateWarranty(scope, rows, side){
         '</p>';
         if(mine){
           out += '<div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-warranty-cancel="' + esc(r.id) + '">إلغاء طلب الرجوع</button></div>';
+        } else {
+          out += '<div class="actions"><button class="btn btn-green btn-sm" type="button" data-warranty-done="' + esc(r.id) + '">رجعت وصلّحت — اقفل الرجوع</button></div>';
+        }
+      } else if(c && c.status === 'done' && w.live){
+        out = '<p class="note ok" style="margin:8px 0 0">' + (mine
+          ? ('الفني رجع وصلّح نفس العيب' + (tsMs(c.doneAt) ? ' في ' + esc(dateAr(tsMs(c.doneAt))) : '') + '. لو رجع تاني في نفس الـ' + ar(WARRANTY.days) + ' أيام، تقدر تطلب رجوع تاني.')
+          : ('قفلت الرجوع' + (tsMs(c.doneAt) ? ' في ' + esc(dateAr(tsMs(c.doneAt))) : '') + ' — الزبون شاف إنك رجعت.')) + '</p>';
+        if(mine){
+          out += '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-warranty-claim="' + esc(r.id) + '">العيب رجع تاني</button></div>';
         }
       } else if(w.live && mine){
         out = '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-warranty-claim="' + esc(r.id) + '">العيب رجع — اطلب رجوع الفني</button></div>';
@@ -5390,6 +5417,8 @@ function hydrateWarranty(scope, rows, side){
       if(cb){ cb.addEventListener('click', function(){ claimWarranty(r.id, function(){ paint(c); }); }); }
       var xb = state.querySelector('[data-warranty-cancel]');
       if(xb){ xb.addEventListener('click', function(){ cancelWarrantyClaim(r.id, function(){ paint(null); }); }); }
+      var db2 = state.querySelector('[data-warranty-done]');
+      if(db2){ db2.addEventListener('click', function(){ closeWarrantyClaim(r.id, function(){ paint({ status:'done', doneAt:{ seconds: Date.now()/1000 } }); }); }); }
     };
     ref.get().then(function(sn){ paint(sn.exists ? sn.data() : null); })
       .catch(function(){ state.innerHTML = ''; });
