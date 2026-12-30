@@ -1617,7 +1617,8 @@ function workPhotosBlock(job, canUpload){
   var note = canUpload
     ? (afterOk ? '' : '<p class="fhint wnote">صورة «قبل» قبل ما تبدأ، وصورة «بعد» أول ما تخلص — قبل ما تقفل الطلب.</p>')
     : '<p class="fhint wnote">الصور دي بتشوفها انت والفني والإدارة بس.</p>';
-  return '<div class="workph" data-workphotos="' + esc(job.id) + '" data-upload="' + (canUpload ? '1' : '') + '">' +
+  /* مخفي لحد ما نتأكد من موافقة الزبون — الصور مش بتظهر لمجرد إن الكارت اترسم */
+  return '<div class="workph" hidden data-workphotos="' + esc(job.id) + '" data-upload="' + (canUpload ? '1' : '') + '">' +
     '<b class="workph-t">صور قبل وبعد الشغل</b>' + note +
     '<div class="wgrid">' +
       workSlotHtml(job.id, 'before', 'قبل الشغل', canUpload) +
@@ -1681,6 +1682,7 @@ function hydrateWorkPhotos(host, rows){
         return;
       }
       box.setAttribute('data-consent', 'yes');
+      box.hidden = false;
       return WORK.jobPhotos(fb.db, r.id).then(function(ph){
         paintWorkSlot(box, r.id, 'before', ph.before);
         paintWorkSlot(box, r.id, 'after', ph.after);
