@@ -4193,6 +4193,7 @@ function setAuthMode(signup){
 }
 
 var authReason = 'booking';
+var accGateUid = '';
 var AUTH_COPY = {
   booking: ['ادخل الأول عشان تبعت الطلب','الحساب بيربط الطلب بيك، وبيخلي الفني يعرف يوصل لك. دقيقة واحدة.'],
   complaint: ['ادخل الأول عشان تبعت الشكوى','الشكوى بتتربط بحسابك، عشان نقدر نرجع لك ونقولك إيه اللي حصل. دقيقة واحدة.'],
@@ -4211,6 +4212,9 @@ function openAuthGate(reason){
   if(!d) return;
   /* كل فورم بيقول السبب بتاعه: الطلب غير الشكوى غير التقييم. */
   authReason = AUTH_COPY[reason] ? reason : 'booking';
+  /* البوابة بتتقفل أول ما الجلسة تتغيّر، ومش أول ما الجلسة تتقري: الزائر اللي
+     فاتح الصفحة عنده جلسة أصلاً، وكانت بتقفل النافذة في نفس اللحظة اللي فتحتها. */
+  accGateUid = (reason === 'account' && fb.user) ? fb.user.uid : '';
   setAuthMode(false);
   authSetCopy();
   if(typeof d.showModal === 'function'){ d.showModal(); } else { d.setAttribute('open', ''); }
@@ -4307,7 +4311,7 @@ function onAuthChanged(user){
     var d = $('#authModal');
     /* البوابة بتتفتح لسببين: نكمّل حجز، أو ندخل على الحساب. التاني مش بيكمّل أي حجز. */
     if(d && d.hasAttribute('open')){
-      if(authReason === 'account'){ closeAuthGate(); }
+      if(authReason === 'account'){ if(fb.user && fb.user.uid !== accGateUid){ closeAuthGate(); } }
       else { afterGateSignIn(); }
     } else { try{ prefillFromProfile(); }catch(e){} }
     renderAccount();
