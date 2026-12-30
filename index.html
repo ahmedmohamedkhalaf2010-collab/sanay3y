@@ -977,7 +977,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   #panelBook{padding-bottom:104px}
 }
 </style>
-<meta name="build" content="2026-12-30.10">
+<meta name="build" content="2026-12-30.11">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها: الـservice worker بيجيب الصفحة من الشبكة الأول،
@@ -2013,10 +2013,25 @@ function phoneKeyOf(phone){
   var d = normPhone(phone);
   return d ? d.replace(/^0+/, '') : '';
 }
+/* بنستنى فايربيز يقرا الجلسة الأول قبل أي قرار. قبل كده الدالة كانت بتشوف
+   fb.user فاضي (لسه ما اتقراش) وتفتح حساب زائر جديد، والحساب الجديد بيلغي
+   جلسة الزبون اللي داخل فعلاً — يعني الزبون بيتطرد من حسابه وهو بيفتح الموقع. */
+function authReady(){
+  return ensureFirebase().then(function(){
+    if(!fb.auth) return null;
+    if(typeof fb.auth.authStateReady === 'function'){ return fb.auth.authStateReady(); }
+    return new Promise(function(res){
+      var stop = fb.auth.onAuthStateChanged(function(u){ try{ stop && stop(); }catch(e){} res(u); });
+    });
+  });
+}
 function ensureGuestSession(){
   if(fb.user) return Promise.resolve(fb.user);
-  return ensureFirebase().then(function(){
+  return authReady().then(function(){
     if(fb.user) return fb.user;
+    var cu = null;
+    try{ cu = fb.auth && fb.auth.currentUser; }catch(e){}
+    if(cu){ fb.user = cu; return cu; }
     if(!fb.auth) throw new Error('no-auth');
     var email = 'guest.' + Date.now() + '.' + Math.random().toString(36).slice(2, 8) + '@guest.sanay3y.app';
     var pass = 'g' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + 'A1';
