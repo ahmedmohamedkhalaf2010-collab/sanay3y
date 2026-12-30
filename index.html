@@ -4945,6 +4945,13 @@ function accDelete(){
 }
 
 try{ renderAccount(); }catch(e){}
+/* اللوحة لازم تتبع الجلسة لحظة بلحظة: الزائر بيتفتح له حساب في الخلفية وقت الحجز،
+   وبيقفل نفسه بعد كده — من غير المستمع ده اللوحة كانت بتفضل على حالة قديمة. */
+try{
+  ensureFirebase().then(function(){
+    if(fb.auth){ fb.auth.onAuthStateChanged(function(){ setTimeout(renderAccount, 0); }); }
+  }).catch(function(){});
+}catch(e){}
 
 /* المالك بيدخل اللوحة من /#admin. اللينك نفسه مخفي عن الزوار. */
 if(location.hash === '#admin'){
