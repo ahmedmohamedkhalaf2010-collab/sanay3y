@@ -269,6 +269,22 @@
           <button class="btn btn-ghost btn-sm" type="button" id="tIdClear" hidden style="margin-top:8px">امسح بطاقتي</button>
         </div>
 
+        <div class="field" id="workGalBox">
+          <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">معرض شغلك (الزبون بيشوفه وهو بيختار)</span>
+          <p class="hint" style="margin-top:0">صور شغل حقيقي انت اللي بتختارها — قبل وبعد، أو شغل خلص. بتظهر في كارتك وفي صفحتك اللي بتبعتها للزبون. متحطش صور فيها وشوش زباين أو أرقام.</p>
+          <div id="workGalList" class="wgal-list"></div>
+          <p class="hint" id="workGalCount" style="margin:6px 0 0"></p>
+          <label class="filepick" for="workGalFile" style="display:flex;align-items:center;gap:10px;border:1px dashed rgba(201,168,106,.5);border-radius:12px;padding:12px;cursor:pointer;background:rgba(255,255,255,.02);margin-top:8px">
+            <span style="font-size:1.1rem">🖼️</span>
+            <span style="display:flex;flex-direction:column;gap:2px">
+              <b style="font-size:.92rem">أضف صورة من شغلك</b>
+              <small id="workGalName" style="color:var(--muted);font-size:.8rem">مفيش صورة مختارة</small>
+            </span>
+          </label>
+          <input type="file" id="workGalFile" accept="image/*" class="sr-only">
+          <div id="workShareBox" style="margin-top:14px"></div>
+        </div>
+
         <label class="field"><span>الاسم اللي الزبون يشوفه</span>
           <input type="text" id="tName" maxlength="60" autocomplete="name" placeholder="مثال: محمود التكييفات">
         </label>
@@ -554,7 +570,9 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="shared.js?v=6"></script>
-<script src="app.js?v=184"></script>
+<script src="work.js?v=1"></script>
+<script src="app.js?v=185"></script>
 <script src="install.js?v=6" defer></script>
+<div id="photoView" class="pv" hidden><img alt=""><button type="button" class="pv-x" aria-label="اقفل">×</button></div>
 </body>
 </html>

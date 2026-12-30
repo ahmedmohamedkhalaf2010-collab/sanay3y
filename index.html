@@ -1640,7 +1640,14 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   .auth-switch button{background:none;border:0;color:#e0c48d;font:inherit;font-weight:800;cursor:pointer;padding:0}
   #authForm input{width:100%;margin-bottom:10px}
   #adminJobs .acard.is-open{border-color:rgba(201,168,106,.45)}
-  </style>
+  
+/* صور شغل الفني في كارت الاختيار */
+.techpick-wrap{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.techpick-wrap .techpick{margin-bottom:0}
+.workstrip{display:flex;gap:6px;align-items:center;padding:0 4px}
+.workstrip img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid rgba(201,168,106,.25)}
+.ws-link{font-size:.78rem;color:#c9a86a;text-decoration:none;border-bottom:1px dotted rgba(201,168,106,.5);white-space:nowrap}
+</style>
 
   <dialog class="modal" id="authModal" aria-labelledby="authTitle2">
     <div class="modal-in">
@@ -1694,6 +1701,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
 </noscript>
 
 <script src="shared.js?v=6"></script>
+<script src="work.js?v=1"></script>
 <script>
 /* =======================================================================
    صنايعي — سكربت الصفحة
@@ -3325,7 +3333,11 @@ function loadTechs(){
         list.innerHTML = '<p class="empty">' + line + '</p>';
         return;
       }
-      list.innerHTML = rows.map(techRow).join('');
+      list.innerHTML = rows.map(function(r){
+        return '<div class="techpick-wrap">' + techRow(r) +
+          '<div class="workstrip" data-workstrip="' + esc(r.id) + '"></div></div>';
+      }).join('');
+      paintWorkStrips(rows);
       $$('#techList .techpick').forEach(function(b){ b.addEventListener('click', function(){ pickTech(b); }); });
       paintRebook(rows);
       if(state.rebookUid){
@@ -3342,6 +3354,21 @@ function loadTechs(){
   }).catch(function(){
     var list = $('#techList');
     if(list) list.innerHTML = '<p class="empty">مش قادرين نجيب الصنايعية دلوقتي. جرّب تاني.</p>';
+  });
+}
+
+/* صور شغل الفني في كارت الاختيار: بنجيبها لأول ٦ صنايعية في اللستة بس.
+   كل صورة بتتحسب قراءة من قاعدة البيانات، واللستة ممكن تبقى طويلة. */
+function paintWorkStrips(rows){
+  if(!window.WORK || !fb.db) return;
+  (rows || []).slice(0, 6).forEach(function(r){
+    var host = document.querySelector('[data-workstrip="' + r.id + '"]');
+    if(!host) return;
+    WORK.listGallery(fb.db, r.id, 3).then(function(ph){
+      if(!ph || !ph.length){ if(host.parentNode){ host.parentNode.removeChild(host); } return; }
+      host.innerHTML = ph.map(function(p){ return '<img src="' + p.data + '" alt="" loading="lazy">'; }).join('') +
+        '<a class="ws-link" href="' + esc(WORK.techUrl(r.id)) + '" target="_blank" rel="noopener">شوف شغله كله</a>';
+    }).catch(function(){ if(host.parentNode){ host.parentNode.removeChild(host); } });
   });
 }
 

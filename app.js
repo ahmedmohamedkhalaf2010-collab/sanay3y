@@ -1437,6 +1437,7 @@ function renderTechShell(){
     });
   }
   techTabs();
+  renderWorkGallery();
 }
 
 /* مسح الصور: الفني لازم يقدر يشيل صورته وبطاقته، مش يستبدلهم بس */
@@ -1471,6 +1472,28 @@ function clearIdPhoto(){
 function bindPhotoInputs(){
   var selfie = $('#tSelfie');
   var idp = $('#tIdPhoto');
+  var gal = $('#workGalFile');
+  if(gal && !gal.__bound){
+    gal.__bound = true;
+    gal.addEventListener('change', function(){
+      var f = gal.files && gal.files[0];
+      if(!f) return;
+      var nm = $('#workGalName'); if(nm){ nm.textContent = f.name; }
+      toast('بنضغط الصورة…');
+      if(!window.WORK){ toast('حدّث الصفحة وجرّب تاني.'); return; }
+      WORK.addGalleryPhoto(fb.db, S.user.uid, f).then(function(){
+        toast('الصورة اتضافت لمعرضك');
+        try{ gal.value = ''; }catch(e){}
+        if(nm){ nm.textContent = 'مفيش صورة مختارة'; }
+        renderWorkGallery();
+      }).catch(function(err){
+        toast((err && err.code === 'permission-denied')
+          ? 'الصورة ما اترفعتش — كمّل بياناتك واحفظ الأول وجرّب تاني.'
+          : ((err && err.message) || 'الصورة ما اترفعتش.'));
+        if(nm){ nm.textContent = 'مفيش صورة مختارة'; }
+      });
+    });
+  }
   if(selfie && !selfie.__bound){
     selfie.__bound = true;
     selfie.addEventListener('change', function(){
@@ -1545,6 +1568,184 @@ function hydrateTechFace(host, rows){
         sp.textContent = rt;
       });
     }).catch(function(){});
+  });
+}
+
+/* ============ صور الشغل: قبل / بعد، ومعرض شغل الفني ============
+   الصور بتتخزن مضغوطة جوه قاعدة البيانات (مش استضافة صور) عشان الخطة المجانية،
+   والقواعد في firestore.rules هي اللي بتمنع أي حد غير المالك والفني والزبون
+   من إنه يشوف صور الطلب — الشاشة لوحدها مش كفاية. */
+function workSlotHtml(jobId, kind, label, enabled){
+  var key = jobId + '|' + kind;
+  return '<div class="wslot">' +
+    '<span class="wslot-lbl">' + esc(label) + '</span>' +
+    '<div class="wslot-img" data-wimg="' + esc(kind) + '"><span class="wempty">لسه مفيش صورة</span></div>' +
+    (enabled
+      ? '<div class="wslot-act">' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-photo-pick="' + esc(key) + '">ارفع صورة</button>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-photo-del="' + esc(key) + '" hidden>امسح</button>' +
+        '</div>' +
+        '<input type="file" accept="image/*" class="sr-only" data-photo-input="' + esc(key) + '">'
+      : '') +
+  '</div>';
+}
+
+function workPhotosBlock(job, canUpload){
+  var st = (job && job.d && job.d.status) || '';
+  var afterOk = (st === 'working' || st === 'done');
+  var note = canUpload
+    ? (afterOk ? '' : '<p class="fhint wnote">صورة «قبل» قبل ما تبدأ، وصورة «بعد» أول ما تخلص — قبل ما تقفل الطلب.</p>')
+    : '<p class="fhint wnote">الصور دي بتشوفها انت والفني والإدارة بس.</p>';
+  return '<div class="workph" data-workphotos="' + esc(job.id) + '" data-upload="' + (canUpload ? '1' : '') + '">' +
+    '<b class="workph-t">صور قبل وبعد الشغل</b>' + note +
+    '<div class="wgrid">' +
+      workSlotHtml(job.id, 'before', 'قبل الشغل', canUpload) +
+      workSlotHtml(job.id, 'after', 'بعد الشغل', canUpload && afterOk) +
+    '</div>' +
+  '</div>';
+}
+
+function paintWorkSlot(box, jobId, kind, photo){
+  if(!box) return;
+  var imgBox = box.querySelector('[data-wimg="' + kind + '"]');
+  var del = box.querySelector('[data-photo-del="' + jobId + '|' + kind + '"]');
+  var pick = box.querySelector('[data-photo-pick="' + jobId + '|' + kind + '"]');
+  if(imgBox){
+    imgBox.innerHTML = (photo && photo.data)
+      ? '<img src="' + photo.data + '" alt="' + (kind === 'before' ? 'صورة قبل الشغل' : 'صورة بعد الشغل') + '">'
+      : '<span class="wempty">لسه مفيش صورة</span>';
+    var img = imgBox.querySelector('img');
+    if(img && photo && photo.data){ img.addEventListener('click', function(){ openPhotoView(photo.data); }); }
+  }
+  if(del){ del.hidden = !(photo && photo.data); }
+  if(pick){ pick.textContent = (photo && photo.data) ? 'استبدل الصورة' : 'ارفع صورة'; }
+}
+
+/* بنجيب صور كل كارت بعد ما الكروت تترسم — الكارت نفسه بيترسم فورًا من غير انتظار */
+function hydrateWorkPhotos(host, rows){
+  if(!window.WORK || !host) return;
+  (rows || []).forEach(function(r){
+    var box = host.querySelector('[data-workphotos="' + r.id + '"]');
+    if(!box || box.getAttribute('data-loaded') === '1') return;
+    box.setAttribute('data-loaded', '1');
+    WORK.jobPhotos(fb.db, r.id).then(function(ph){
+      paintWorkSlot(box, r.id, 'before', ph.before);
+      paintWorkSlot(box, r.id, 'after', ph.after);
+    }).catch(function(){});
+  });
+}
+
+function openPhotoView(data){
+  if(!data) return;
+  var ov = document.getElementById('photoView');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.id = 'photoView';
+    ov.className = 'pv';
+    ov.innerHTML = '<img alt=""><button type="button" class="pv-x" aria-label="اقفل">×</button>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', function(){ ov.hidden = true; });
+  }
+  ov.querySelector('img').src = data;
+  ov.hidden = false;
+}
+
+/* الأزرار دي بتتولد مع كل رسم للكروت، فالمستمع واحد على الصفحة كلها */
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(!t || !t.closest) return;
+  var pick = t.closest('[data-photo-pick]');
+  if(pick){
+    var inp = document.querySelector('[data-photo-input="' + pick.getAttribute('data-photo-pick') + '"]');
+    if(inp){ inp.click(); }
+    return;
+  }
+  var del = t.closest('[data-photo-del]');
+  if(del){
+    if(!window.WORK) return;
+    var parts = String(del.getAttribute('data-photo-del')).split('|');
+    if(!window.confirm('تمسح الصورة دي؟ الزبون مش هيشوفها تاني.')) return;
+    busy(del, true, 'بنمسح…');
+    WORK.deleteJobPhoto(fb.db, parts[0], parts[1]).then(function(){
+      paintWorkSlot(del.closest('[data-workphotos]'), parts[0], parts[1], null);
+      toast('الصورة اتمسحت.');
+    }).catch(function(){
+      toast('الصورة ما اتمسحتش — جرّب تاني.');
+    }).then(function(){ busy(del, false); });
+  }
+});
+
+document.addEventListener('change', function(e){
+  var inp = e.target;
+  if(!inp || !inp.getAttribute) return;
+  var key = inp.getAttribute('data-photo-input');
+  if(!key) return;
+  var f = inp.files && inp.files[0];
+  if(!f) return;
+  if(!window.WORK) return;
+  var parts = key.split('|');
+  var box = inp.closest('[data-workphotos]');
+  var btn = box ? box.querySelector('[data-photo-pick="' + key + '"]') : null;
+  toast('بنضغط الصورة…');
+  if(btn){ busy(btn, true, 'بنرفع…'); }
+  WORK.saveJobPhoto(fb.db, parts[0], parts[1], f, S.user.uid).then(function(){
+    return WORK.jobPhotos(fb.db, parts[0]);
+  }).then(function(ph){
+    paintWorkSlot(box, parts[0], parts[1], ph[parts[1]]);
+    toast('الصورة اتحفظت — الزبون بيشوفها في طلبه.');
+  }).catch(function(err){
+    toast((err && err.code === 'permission-denied')
+      ? 'الصورة ما اترفعتش — مش مسموح ترفع صور على الطلب ده.'
+      : ((err && err.message) || 'الصورة ما اترفعتش — جرّب تاني.'));
+  }).then(function(){
+    if(btn){ busy(btn, false); }
+    try{ inp.value = ''; }catch(e2){}
+  });
+});
+
+/* ---------- معرض شغل الفني في «بياناتي» ---------- */
+function renderWorkGallery(){
+  var box = document.getElementById('workGalList');
+  if(!box || !window.WORK || !S.user) return;
+  if(!S.profile || S.profile.role !== 'technician') return;
+  WORK.listGallery(fb.db, S.user.uid, WORK.GALLERY_MAX).then(function(rows){
+    if(!rows.length){
+      box.innerHTML = '<p class="fhint" style="margin:0">لسه مفيش صور. ارفع أول صورة من شغلك — الزبون بيشوفها وهو بيختار.</p>';
+    } else {
+      box.innerHTML = rows.map(function(r){
+        return '<div class="wgal">' +
+          '<img src="' + r.data + '" alt="">' +
+          '<button type="button" class="wgal-x" data-gal-del="' + esc(r.id) + '" aria-label="امسح الصورة">×</button>' +
+        '</div>';
+      }).join('');
+    }
+    var cnt = document.getElementById('workGalCount');
+    if(cnt){ cnt.textContent = ar(rows.length) + ' من ' + ar(WORK.GALLERY_MAX) + ' صور'; }
+    var share = document.getElementById('workShareBox');
+    if(share){
+      var url = WORK.techUrl(S.user.uid);
+      share.innerHTML = '<p class="fhint" style="margin:0 0 6px">لينك صفحتك اللي تبعته للزبون على واتساب أو فيسبوك:</p>' +
+        '<input type="text" id="workShareUrl" readonly value="' + esc(url) + '" style="direction:ltr;font-size:.82rem">' +
+        '<div class="actions" style="margin-top:8px">' +
+          '<button class="btn btn-ghost btn-sm" type="button" id="workShareCopy">انسخ اللينك</button>' +
+          '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(WORK.waShare(S.user.uid, (S.profile && S.profile.name) || '')) + '">ابعته على واتساب</a>' +
+          '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(url) + '">شوف صفحتك</a>' +
+        '</div>';
+      var cp = document.getElementById('workShareCopy');
+      if(cp){ cp.addEventListener('click', function(){
+        WORK.copyText(url).then(function(){ toast('اللينك اتنسخ'); }).catch(function(){ toast('انسخه من الخانة اللي فوق.'); });
+      }); }
+    }
+    $$('[data-gal-del]', box).forEach(function(b){
+      b.addEventListener('click', function(){
+        if(!window.confirm('تمسح الصورة دي من معرضك؟')) return;
+        WORK.deleteGalleryPhoto(fb.db, S.user.uid, b.getAttribute('data-gal-del'))
+          .then(function(){ toast('الصورة اتشالت'); renderWorkGallery(); })
+          .catch(function(){ toast('ما اتشالتش — جرّب تاني.'); });
+      });
+    });
+  }).catch(function(){
+    box.innerHTML = '<p class="fhint" style="margin:0">مش قادرين نجيب صورك دلوقتي. حدّث الصفحة وجرّب.</p>';
   });
 }
 
@@ -1787,6 +1988,7 @@ function jobCardTech(job, opts){
       contact +
     '</dl>' +
     (photos ? '<div class="photos">' + photos + '</div>' : '') +
+    (opts.accepted ? workPhotosBlock(job, true) : '') +
     payMissLine(d, true) +
     (d.status === 'done' ? warrantyCardHtml(job, 'tech') : '') +
     actions +
@@ -2297,6 +2499,7 @@ function loadMine(){
         S.mineRows = full;
         host.innerHTML = full.map(function(r){ return jobCardTech(r, { accepted:true }); }).join('');
         bindJobActions(host);
+        hydrateWorkPhotos(host, full);
         syncTechLive(full);
       });
     }, function(e){
@@ -2662,9 +2865,23 @@ function bindJobActions(scope){
   });
   $$('[data-close-job]', scope).forEach(function(b){
     b.addEventListener('click', function(){
+      var cid = b.getAttribute('data-close-job');
       busy(b, true, '…');
-      closeJob(b.getAttribute('data-close-job')).then(function(){ toast('الطلب اتقفل على السعر المتفق عليه'); loadMine(); })
-        .catch(function(){ busy(b, false); toast('ما كملش.'); });
+      /* صورة «بعد» قبل القفل: مش بنمنع القفل، بس بنسأله مرة — الصورة بتحمي
+         الفني نفسه لو الزبون قال إن الشغل ناقص. */
+      var ask = window.WORK ? WORK.jobPhotos(fb.db, cid).catch(function(){ return {}; }) : Promise.resolve({});
+      ask.then(function(ph){
+        if(window.WORK && !(ph && ph.after && ph.after.data)){
+          if(!window.confirm('مفيش صورة بعد الشغل. الصورة بتحمي انت والزبون لو حصل خلاف. تقفل من غير صورة؟')){
+            busy(b, false);
+            var box = document.querySelector('[data-workphotos="' + cid + '"]');
+            if(box && box.scrollIntoView){ box.scrollIntoView({ block:'center', behavior:'smooth' }); }
+            return;
+          }
+        }
+        closeJob(cid).then(function(){ toast('الطلب اتقفل على السعر المتفق عليه'); loadMine(); })
+          .catch(function(){ busy(b, false); toast('ما كملش.'); });
+      });
     });
   });
   $$('[data-start]', scope).forEach(function(b){
@@ -4014,6 +4231,7 @@ function jobCardCust(job){
       tech +
     '</dl>' +
     (photos ? '<div class="photos">' + photos + '</div>' : '') +
+    (d.technicianUid ? workPhotosBlock(job, false) : '') +
     payMissLine(d, false) +
     liveBox + hint +
     (st === 'done' ? warrantyCardHtml(job, 'cust') : '') +
@@ -4119,6 +4337,7 @@ function loadCustJobs(){
       host.innerHTML = (blk ? '<p class="note warn" style="margin:0 0 10px">' + blk + '</p>' : '') + pastTechsHtml(rows) + rows.map(jobCardCust).join('');
       rows.forEach(function(r){ if(r.d.status !== 'cancelled' && r.d.status !== 'open'){ hydrateExtras(host, r.id, r.d.price); } });
       hydrateTechFace(host, rows);
+      hydrateWorkPhotos(host, rows);
       hydrateLive(host, rows);
       hydrateWarranty(host, rows, 'cust');
       bindJobActions(host);

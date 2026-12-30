@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>صنايعي — صنايعي موثق</title>
+<meta name="description" content="صفحة صنايعي على صنايعي: شغله وتقييمه، وتقدر تحجز له من هنا.">
+<meta property="og:title" content="صنايعي — صنايعي موثق">
+<meta property="og:description" content="شوف شغل الصنايعي وتقييمه، واحجز له في دقيقة.">
+<meta property="og:image" content="./og.jpg">
+<meta property="og:type" content="profile">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="icon" href="./favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="preload" href="fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face{
+    font-family:'Cairo';font-style:normal;font-weight:400 900;font-display:swap;
+    src:url(fonts/cairo-arabic.woff2) format('woff2');
+  }
+  :root{
+    --bg:#0b0b0c; --surface:#151517; --surface-2:#1b1b1e; --line:#27272b;
+    --ink:#f4f1ea; --muted:#a9a39b; --gold:#c9a86a; --gold-bright:#e0c48d;
+    --gold-line:rgba(201,168,106,.28); --green:#2f9e5f; --red:#c9564a;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:'Cairo','Segoe UI','Noto Sans Arabic',Tahoma,Arial,sans-serif;
+    line-height:1.6;-webkit-text-size-adjust:100%;
+  }
+  a{color:var(--gold-bright);text-decoration:none}
+  .wrap{max-width:560px;margin:0 auto;padding:14px 16px 40px}
+  header.top{display:flex;align-items:center;gap:10px;padding:10px 0 14px;border-bottom:1px solid var(--line);margin-bottom:16px}
+  header.top img{height:38px;width:auto}
+  header.top .brand{font-weight:800;font-size:1.05rem;color:var(--gold-bright)}
+  .hero{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+  .face{width:92px;height:92px;border-radius:16px;object-fit:cover;border:1px solid var(--gold-line);background:var(--surface-2);flex:0 0 auto}
+  .face.ph{display:flex;align-items:center;justify-content:center;font-size:2rem;color:var(--gold)}
+  h1{font-size:1.35rem;margin:0 0 4px;line-height:1.3}
+  .sub{color:var(--muted);font-size:.9rem;margin:0}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.82rem}
+  .badge b{color:var(--gold-bright);font-size:.95rem}
+  .badge.ok{border-color:rgba(47,158,95,.5);color:#9fe0b8}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin:16px 0}
+  .card h2{font-size:1rem;margin:0 0 10px;color:var(--gold)}
+  .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in;display:block}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:14px 18px;font-family:inherit;font-weight:800;font-size:1rem;cursor:pointer;text-decoration:none}
+  .btn-gold{background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:#20180a}
+  .btn-ghost{background:transparent;border:1px solid var(--gold-line);color:var(--gold-bright)}
+  .btn-green{background:var(--green);color:#06210f}
+  .cta{display:flex;flex-direction:column;gap:10px;margin:18px 0}
+  .cta .btn{width:100%}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hint{color:var(--muted);font-size:.82rem;margin:8px 0 0}
+  .empty{text-align:center;color:var(--muted);padding:40px 10px}
+  .empty b{display:block;color:var(--ink);font-size:1.1rem;margin-bottom:6px}
+  .pv{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.93);display:flex;align-items:center;justify-content:center;padding:16px}
+  .pv img{max-width:100%;max-height:100%;border-radius:8px}
+  .pv-x{position:absolute;top:14px;inset-inline-end:14px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:1.4rem;line-height:1;cursor:pointer}
+  .stars{color:var(--gold-bright);letter-spacing:1px}
+  footer.f{color:var(--muted);font-size:.78rem;text-align:center;margin-top:26px;line-height:1.9}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="logo-header.svg" alt="صنايعي">
+    <span class="brand">صنايعي</span>
+  </header>
+
+  <div id="loading" class="empty"><b>بنجهّز الصفحة…</b>ثانية واحدة.</div>
+  <div id="notFound" class="empty" hidden><b>الصفحة دي مش موجودة</b>اللينك ممكن يكون قديم أو الصنايعي مش متاح دلوقتي. <a href="./">ارجع للصفحة الرئيسية</a></div>
+
+  <main id="page" hidden>
+    <div class="hero">
+      <div id="faceBox"></div>
+      <div>
+        <h1 id="tName">—</h1>
+        <p class="sub" id="tTrades">—</p>
+        <p class="sub" id="tZone"></p>
+      </div>
+    </div>
+
+    <div class="badges" id="badges"></div>
+
+    <div class="cta">
+      <a class="btn btn-gold" id="bookBtn" href="./">احجز مع الصنايعي ده</a>
+      <div class="row2">
+        <a class="btn btn-ghost" id="waBtn" target="_blank" rel="noopener" href="#">ابعتها على واتساب</a>
+        <button class="btn btn-ghost" type="button" id="copyBtn">انسخ اللينك</button>
+      </div>
+      <p class="hint">الحجز بيدخل من الموقع الرسمي، والسعر بيتحدد بعد الكشف — مفيش أي دفع قبل ما الشغل يخلص.</p>
+    </div>
+
+    <section class="card" id="workCard" hidden>
+      <h2>شغل من إيده</h2>
+      <div class="gal" id="gal"></div>
+      <p class="hint" id="galHint"></p>
+    </section>
+
+    <section class="card" id="aboutCard">
+      <h2>عن الصنايعي</h2>
+      <p class="sub" id="aboutLine">—</p>
+      <p class="hint">كل صنايعي على صنايعي بيتفعّل بعد ما الإدارة تراجع صورته وبطاقته، والتقييم بيتكتب من الزبون بعد ما الشغل يقفل بس.</p>
+    </section>
+
+    <footer class="f">
+      <a href="./">صنايعي</a> — صيانة منزلية في القاهرة الكبرى<br>
+      الصفحة دي بتعرض بيانات الفني اللي هو اختار يعرضها، ومفيش فيها رقم موبايل.
+    </footer>
+  </main>
+</div>
+
+<div id="photoView" class="pv" hidden><img alt=""><button type="button" class="pv-x" aria-label="اقفل">×</button></div>
+
+<script>
+(function(){
+'use strict';
+var FB_BASE = 'https://www.gstatic.com/firebasejs/10.12.2/';
+var CFG = {
+  apiKey: 'AIzaSyCOAd-kR9gMA1owoHQJIJUiHnyLV8VLmew',
+  authDomain: 'sanay3y-fe4de.firebaseapp.com',
+  projectId: 'sanay3y-fe4de',
+  storageBucket: 'sanay3y-fe4de.firebasestorage.app',
+  messagingSenderId: '521868637431',
+  appId: '1:521868637431:web:30606aa643631b14a9cff2'
+};
+var TRADE_LABEL = {
+  electrician:'كهربائي', carpenter:'نجار', plumber:'سباك',
+  painter:'نقاش', appliances:'فني أجهزة', metal:'ألوميتال'
+};
+var AR = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+function ar(v){ return String(v).replace(/[0-9]/g, function(d){ return AR[+d]; }); }
+function esc(v){
+  return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+  });
+}
+function clean(v){ return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+
+function loadScript(src){
+  return new Promise(function(res, rej){
+    var s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = function(){ rej(new Error('load')); };
+    document.head.appendChild(s);
+  });
+}
+function $(s){ return document.querySelector(s); }
+
+var fb = { auth:null, db:null, user:null };
+
+function boot(){
+  return loadScript(FB_BASE + 'firebase-app-compat.js')
+    .then(function(){ return Promise.all([
+      loadScript(FB_BASE + 'firebase-auth-compat.js'),
+      loadScript(FB_BASE + 'firebase-firestore-compat.js')
+    ]); })
+    .then(function(){
+      if(!firebase.apps.length){ firebase.initializeApp(CFG); }
+      fb.auth = firebase.auth();
+      fb.db = firebase.firestore();
+      /* القواعد بتسمح بقراءة بيانات الفني لأي حساب داخل. الزائر بياخد حساب
+         ضيف في الخلفية زي ما بيحصل في الموقع بالظبط — من غير ما يسجّل حاجة. */
+      return new Promise(function(res){ fb.auth.onAuthStateChanged(function(u){ fb.user = u; res(u); }); });
+    })
+    .then(function(u){
+      if(u){ return u; }
+      var email = 'guest.' + Date.now() + '.' + Math.random().toString(36).slice(2, 8) + '@guest.sanay3y.app';
+      var pass = 'g' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + 'A1';
+      return fb.auth.createUserWithEmailAndPassword(email, pass).then(function(c){ fb.user = c.user; return c.user; });
+    });
+}
+
+function uidFromUrl(){
+  try{
+    var q = new URLSearchParams(location.search);
+    return clean(q.get('u') || q.get('uid') || q.get('tech') || '');
+  }catch(e){ return ''; }
+}
+
+function render(t){
+  $('#loading').hidden = true;
+  if(!t || !clean(t.name)){
+    $('#notFound').hidden = false;
+    return;
+  }
+  $('#page').hidden = false;
+
+  var name = clean(t.name);
+  document.title = name + ' — صنايعي';
+  try{
+    var og = document.querySelector('meta[property="og:title"]');
+    if(og){ og.setAttribute('content', name + ' — صنايعي'); }
+    var ogd = document.querySelector('meta[property="og:description"]');
+    if(ogd){ ogd.setAttribute('content', 'شوف شغل ' + name + ' وتقييمه، واحجز له من صنايعي.'); }
+  }catch(e){}
+
+  $('#tName').textContent = name;
+
+  var trades = (t.trades && t.trades.length) ? t.trades : ((t.appliances && t.appliances.length) ? ['appliances'] : []);
+  var labels = trades.map(function(x){ return TRADE_LABEL[x] || ''; }).filter(Boolean);
+  $('#tTrades').textContent = labels.length ? labels.join(' · ') : 'صنايعي';
+  $('#tZone').textContent = clean(t.zone || t.area || '') ? ('بيشتغل في ' + clean(t.zone || t.area)) : '';
+
+  $('#faceBox').innerHTML = t.photo
+    ? '<img class="face" src="' + esc(t.photo) + '" alt="' + esc(name) + '">'
+    : '<div class="face ph">👷</div>';
+
+  var cnt = (typeof t.ratingCount === 'number') ? t.ratingCount : 0;
+  var sum = (typeof t.ratingSum === 'number') ? t.ratingSum : 0;
+  var badges = '';
+  if(cnt){
+    var avg = Math.round((sum / cnt) * 10) / 10;
+    badges += '<span class="badge"><b>' + avg.toFixed(1) + '</b><span class="stars">★</span> ' + ar(cnt) + ' تقييم</span>';
+  } else {
+    badges += '<span class="badge">لسه مفيش تقييمات</span>';
+  }
+  badges += '<span class="badge ok">موثق — الإدارة راجعت صورته وبطاقته</span>';
+  $('#badges').innerHTML = badges;
+
+  $('#aboutLine').textContent = labels.length
+    ? ('بيشتغل في ' + labels.join('، ') + (clean(t.zone || t.area || '') ? '، وبيغطي ' + clean(t.zone || t.area) + '.' : '.'))
+    : '—';
+
+  var here = location.href.split('?')[0].split('#')[0];
+  var myUrl = here + '?u=' + encodeURIComponent(uidFromUrl());
+  $('#bookBtn').setAttribute('href', './?tech=' + encodeURIComponent(uidFromUrl()));
+  $('#waBtn').setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent(name + ' — صنايعي على صنايعي\n' + myUrl));
+  $('#copyBtn').addEventListener('click', function(){
+    var done = function(){ $('#copyBtn').textContent = 'اتنسخ ✓'; };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(myUrl).then(done).catch(function(){ window.prompt('انسخ اللينك:', myUrl); });
+    } else {
+      window.prompt('انسخ اللينك:', myUrl);
+    }
+  });
+}
+
+function renderGallery(rows){
+  var card = $('#workCard'), gal = $('#gal');
+  if(!rows || !rows.length){ card.hidden = true; return; }
+  card.hidden = false;
+  gal.innerHTML = rows.map(function(r, i){
+    return '<img src="' + r.data + '" alt="صورة من شغل ' + esc('') + '" data-i="' + i + '">';
+  }).join('');
+  Array.prototype.forEach.call(gal.querySelectorAll('img'), function(img){
+    img.addEventListener('click', function(){
+      var ov = $('#photoView');
+      ov.querySelector('img').src = img.getAttribute('src');
+      ov.hidden = false;
+    });
+  });
+  $('#galHint').textContent = ar(rows.length) + ' صورة اختارها الصنايعي بنفسه من شغله.';
+}
+
+$('#photoView').addEventListener('click', function(){ $('#photoView').hidden = true; });
+
+var uid = uidFromUrl();
+if(!uid){
+  $('#loading').hidden = true;
+  $('#notFound').hidden = false;
+} else {
+  boot().then(function(){
+    return fb.db.collection('techs').doc(uid).get();
+  }).then(function(snap){
+    if(!snap.exists){
+      $('#loading').hidden = true;
+      $('#notFound').hidden = false;
+      return;
+    }
+    var t = snap.data() || {};
+    /* الفني اللي لسه قيد المراجعة أو موقوف مالوش صفحة عامة */
+    if((t.status || 'active') !== 'active'){
+      $('#loading').hidden = true;
+      $('#notFound').hidden = false;
+      return;
+    }
+    render(t);
+    return fb.db.collection('techs').doc(uid).collection('work').limit(8).get()
+      .then(function(sn){
+        var rows = [];
+        sn.forEach(function(d){ var x = d.data() || {}; if(x.data){ rows.push({ id:d.id, data:x.data }); } });
+        renderGallery(rows);
+      })
+      .catch(function(){ $('#workCard').hidden = true; });
+  }).catch(function(){
+    $('#loading').hidden = true;
+    $('#notFound').hidden = false;
+  });
+}
+})();
+</script>
+</body>
+</html>

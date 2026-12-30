@@ -10,6 +10,8 @@ var SHELL = [
   './icon.svg',
   './app.css',
   './app.js',
+  './work.js',
+  './tech.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

@@ -616,6 +616,30 @@ service cloud.firestore {
 
         allow delete: if isAdmin();
       }
+
+      /* صور «قبل وبعد» الشغل — دليل الشغل نفسه.
+         الفني اللي على الطلب هو اللي بيرفعها (واللي بيستبدلها)، واللي بيشوفها:
+         المالك، الفني صاحب الطلب، وزبون الطلب. مفيش قارئ تاني، ومش بتظهر في أي
+         صفحة عامة ولا في أي لستة. الصورة نفسها مستند واحد لكل نوع
+         (jobs/{jobId}/photos/before و .../after). */
+      match /photos/{docId} {
+        allow read: if isAdmin()
+          || (signedIn() && jobDoc(jobId).customerUid == me())
+          || (signedIn() && jobDoc(jobId).get('technicianUid', '') == me());
+
+        allow create, update: if signedIn()
+          && jobDoc(jobId).get('technicianUid', '') == me()
+          && docId in ['before', 'after']
+          && request.resource.data.kind == docId
+          && request.resource.data.data is string
+          && request.resource.data.data.size() > 1000
+          && request.resource.data.data.size() <= 400000
+          && request.resource.data.by == me()
+          && request.resource.data.at == request.time;
+
+        allow delete: if isAdmin()
+          || (signedIn() && jobDoc(jobId).get('technicianUid', '') == me());
+      }
     }
 
     /* ---------------- الأرقام: حساب واحد لكل رقم + الإيقاف + الشغل المجاني ---------------- */
@@ -697,6 +721,22 @@ service cloud.firestore {
         && request.resource.data.lat == resource.data.get('lat', 0)
         && request.resource.data.lng == resource.data.get('lng', 0)
         && request.resource.data.radiusKm == resource.data.get('radiusKm', 0);
+
+      /* معرض شغل الفني: صور شغل حقيقية بيختارها هو بنفسه عشان الزبون يشوفها
+         وهو بيختار فني. الفني هو الوحيد اللي بيضيف ويمسح، وأي حساب داخل (زبون)
+         بيشوفها. الصور نفسها مستندات في techs/{uid}/work/{photoId}. */
+      match /work/{photoId} {
+        allow read: if signedIn();
+
+        allow create, update: if signedIn() && me() == uid
+          && request.resource.data.data is string
+          && request.resource.data.data.size() > 1000
+          && request.resource.data.data.size() <= 400000
+          && request.resource.data.by == me()
+          && request.resource.data.at == request.time;
+
+        allow delete: if isAdmin() || (signedIn() && me() == uid);
+      }
     }
 
     match /phones/{key} {
