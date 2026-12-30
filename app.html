@@ -59,7 +59,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="صنايعي">
 <meta name="application-name" content="صنايعي">
-<meta name="build" content="2026-12-30.16">
+<meta name="build" content="2026-12-30.17">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها من الشبكة (service worker)، مش بإعادة تحميل الصفحة. -->
@@ -222,6 +222,8 @@
     </div>
 
     <div id="paneMoney" hidden>
+      <div id="warrantyBoxTech" hidden></div>
+      <div id="refBoxTech" hidden></div>
       <div id="giftBoxTech" hidden></div>
       <div id="moneyList"></div>
     </div>
@@ -273,6 +275,11 @@
 
         <label class="field"><span>رقم الموبايل</span>
           <input type="tel" id="tPhone" inputmode="numeric" maxlength="15" autocomplete="tel" placeholder="01xxxxxxxxx">
+        </label>
+
+        <label class="field"><span>رقم اللي عرّفك على صنايعي (اختياري)</span>
+          <input type="tel" id="tRef" inputmode="numeric" maxlength="15" placeholder="01xxxxxxxxx">
+          <p class="hint">لو فني عرّفك على صنايعي، اكتب رقمه هنا. انت وهو تاخدوا شغلانتين من غير عمولة بعد أول شغلانة تخلصها. بتتكتب مرة واحدة بس.</p>
         </label>
 
         <div class="field">

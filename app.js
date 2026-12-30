@@ -686,6 +686,11 @@ function saveTech(){
   if(name.length < 2){ stop($('#tName'), 'اكتب اسمك.'); return; }
   if(phone.length < 10){ stop($('#tPhone'), 'اكتب رقم موبايل صح.'); return; }
   if(chatPhoneIn(name) || chatPhoneIn(area)){ errBox(box, 'الأرقام وبيانات التواصل مش بتتكتب في الاسم أو العنوان. رقمك ليه خانته، والاتفاق على صنايعي.'); return; }
+  /* كود الإحالة: رقم اللي عرّف الفني. بيتأكد قبل أي كتابة عشان الحفظ مايفشلش في النص */
+  var refEl = $('#tRef');
+  var refPhone = (refEl && !refEl.disabled) ? normPhone(refEl.value) : '';
+  if(refPhone && refPhone.length < 10){ stop(refEl, 'رقم اللي عرّفك مش كامل.'); return; }
+  if(refPhone && refPhone === phone){ stop(refEl, 'مينفعش تكتب رقمك انت.'); return; }
   if(!trades.length){ stop(null, 'اختار نوع شغل واحد على الأقل.'); return; }
   if(trades.length > MAX_TRADES){ stop(null, 'تقدر تختار ' + ar(MAX_TRADES) + ' أنواع شغل بالكتير.'); return; }
   if(!Object.keys(avail).length){ stop(null, 'علّم على يوم واحد على الأقل وحدد ساعات شغلك فيه (من كام لكام).'); return; }
@@ -701,7 +706,23 @@ function saveTech(){
   var uid = S.user.uid;
   var btn = $('#tSave');
   busy(btn, true, 'بنحفظ…');
-  var claim = claimPhone(phone).catch(function(e){
+  /* الإحالة بتتأكد قبل أي كتابة: رقم مش مسجل بيرجع خطأ بدل ما الحفظ يكمل نصه */
+  var refFound = null;
+  var refStart = refPhone
+    ? resolveReferrer(refPhone).then(function(found){
+        if(!found){ throw new Error('ref_bad'); }
+        return found;
+      })
+    : Promise.resolve(null);
+  var claim = refStart.then(function(found){
+    refFound = found;
+    return claimPhone(phone);
+  }).catch(function(e){
+    if((e && e.message) === 'ref_bad'){
+      errBox(box, 'الرقم اللي كتبته مش رقم فني مسجل عندنا. اسأل اللي عرّفك على رقمه الصح، أو سيب الخانة فاضية.');
+      busy(btn, false);
+      throw e;
+    }
     if((e && e.message) === 'cooldown'){
       errBox(box, '');
       showAppBanner(cooldownMsg(e.until));
@@ -783,6 +804,21 @@ function saveTech(){
       return fb.db.collection('techs').doc(uid).set(pubDoc, { merge:true });
     })
     .then(function(){
+      /* الإحالة بتتكتب مرة واحدة بس، على مستند رقم الفني نفسه.
+         لو فشلت، البيانات نفسها اتحفظت خلاص — المكافأة بس هي اللي تفوت. */
+      if(!refFound){ return null; }
+      var phRef = fb.db.collection('phones').doc(phoneKeyOf(phone));
+      return phRef.get().then(function(sn){
+        if(sn.exists && sn.data().referredBy){ return null; }
+        return phRef.set({
+          referredBy: refFound.uid,
+          referredByName: refFound.name,
+          referredByKey: phoneKeyOf(refPhone),
+          referredAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      }).catch(function(){ return null; });
+    })
+    .then(function(){
       busy(btn, false);
       return loadProfile(uid);
     })
@@ -809,6 +845,10 @@ function saveTech(){
         var m = cooldownMsg(e.until);
         errBox(box, '');
         showAppBanner(m);
+        return;
+      }
+      if(e && e.message === 'ref_bad'){
+        errBox(box, 'الرقم اللي كتبته مش رقم فني مسجل عندنا. اسأل اللي عرّفك على رقمه الصح، أو سيب الخانة فاضية.');
         return;
       }
       errBox(box, 'الحفظ ما كملش' + (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني.');
@@ -1216,7 +1256,7 @@ function techTabs(){
   if(t === 'feed'){ loadFeed(); }
   if(t === 'mine'){ loadMine(); }
   if(t === 'cal'){ loadCal(); }
-  if(t === 'money'){ loadMoney(); paintGifts(); }
+  if(t === 'money'){ loadMoney(); paintGifts(); paintRefBox(); loadWarrantyBoxTech(); }
   if(t === 'profile'){ fillTechForm(); bindPhotoInputs(); }
 }
 
@@ -1386,6 +1426,16 @@ function renderTechShell(){
     show(okLine, true);
     okLine.classList.toggle('ok', !profileMissing(p).length);
   }
+  /* مكافأة الإحالة بتتصرف لوحدها أول ما التطبيق يفتح — مفيش سيرفر بيشتغل من نفسه */
+  if(!S.refChecked && p && p.role === 'technician'){
+    S.refChecked = true;
+    applyReferralRewards().then(function(changed){
+      if(!changed){ return; }
+      toast('اتحسبت لك ' + ar(REFERRAL.free) + ' شغلانة من غير عمولة من الإحالة');
+      paintGifts();
+      paintRefBox();
+    });
+  }
   techTabs();
 }
 
@@ -1520,6 +1570,18 @@ function fillTechForm(){
   var pf = (S.contact && S.contact.phone) || (S.profile && S.profile.phone)
         || ((S.profile && S.profile.phoneKey) ? ('0' + S.profile.phoneKey) : '');
   $('#tPhone').value = pf;
+  /* كود الإحالة: بيتقرا من مستند الرقم. لو اتسجل، الخانة بتتقفل — الإحالة مرة واحدة */
+  var refEl = $('#tRef');
+  if(refEl && phoneKeyOf(pf)){
+    fb.db.collection('phones').doc(phoneKeyOf(pf)).get().then(function(sn){
+      var pd = sn.exists ? (sn.data() || {}) : {};
+      if(!pd.referredBy){ return; }
+      refEl.value = pd.referredByKey ? ('0' + pd.referredByKey) : '';
+      refEl.disabled = true;
+      var hint = refEl.parentNode ? refEl.parentNode.querySelector('.hint') : null;
+      if(hint){ hint.textContent = 'اتسجل إن ' + (pd.referredByName || 'فني') + ' هو اللي عرّفك — مكافأة الإحالة بتتكتب مرة واحدة بس.'; }
+    }).catch(function(){});
+  }
   $('#tArea').value = p.area || '';
   var radius = p.radiusKm || CONFIG.DEFAULT_RADIUS;
   $('#tRadius').value = radius;
@@ -1726,6 +1788,7 @@ function jobCardTech(job, opts){
     '</dl>' +
     (photos ? '<div class="photos">' + photos + '</div>' : '') +
     payMissLine(d, true) +
+    (d.status === 'done' ? warrantyCardHtml(job, 'tech') : '') +
     actions +
   '</article>';
 }
@@ -1876,6 +1939,7 @@ function loadFeed(){
         host.innerHTML = pendHtml + full.map(function(r){ return jobCardTech(r, { accepted:true }); }).join('');
         full.forEach(function(r){ if(r.d.status !== 'cancelled' && r.d.status !== 'open'){ hydrateExtras(host, r.id, r.d.price); } });
         bindJobActions(host);
+        hydrateWarranty(host, full, 'tech');
         if(pend.length){ startPendTicker(); }
       });
     }, function(e){
@@ -3951,7 +4015,9 @@ function jobCardCust(job){
     '</dl>' +
     (photos ? '<div class="photos">' + photos + '</div>' : '') +
     payMissLine(d, false) +
-    liveBox + hint + actions +
+    liveBox + hint +
+    (st === 'done' ? warrantyCardHtml(job, 'cust') : '') +
+    actions +
   '</article>';
 }
 
@@ -4054,6 +4120,7 @@ function loadCustJobs(){
       rows.forEach(function(r){ if(r.d.status !== 'cancelled' && r.d.status !== 'open'){ hydrateExtras(host, r.id, r.d.price); } });
       hydrateTechFace(host, rows);
       hydrateLive(host, rows);
+      hydrateWarranty(host, rows, 'cust');
       bindJobActions(host);
       $$('[data-rate]', host).forEach(function(b){
         b.addEventListener('click', function(){
@@ -4657,6 +4724,280 @@ function applyCommission(id, d, byUid){
       });
     });
   }).catch(function(){ return null; });
+}
+
+/* ======================= إحالة الصنايعية =======================
+   الفني بيعرّف فني تاني برقم موبايله، والاتنين بياخدوا شغلانتين من غير عمولة
+   بعد ما الفني الجديد يخلّص أول شغلانة. مفيش نسبة عمولة بتتغير ومفيش فلوس
+   بتتدفع: المكافأة شغل مجاني على نفس آلية «أول شغلانات مجانية» اللي شغالة.
+   كل الكتابة على مستند صاحبه: الفني الجديد بيكتب مين عرّفه على مستند رقمه هو،
+   وكل واحد بيدّي نفسه الشغل المجاني على مستنده هو — فمحدش بيقدر يكتب على
+   حساب حد تاني، والقواعد المنشورة كفاية من غير أي تعديل فيها. */
+var REFERRAL = { free: 2, fromJobs: 1 };
+
+function myPhoneKey(){ return (S.profile && S.profile.phoneKey) || ''; }
+
+/* رقم الفني اللي عرّفني → حسابه. بيرجع {uid, name} أو null لو مش فني مسجل */
+function resolveReferrer(phone){
+  var key = phoneKeyOf(phone);
+  if(!key){ return Promise.resolve(null); }
+  return fb.db.collection('phones').doc(key).get().then(function(sn){
+    var uid = sn.exists ? (sn.data().uid || '') : '';
+    if(!uid){ return null; }
+    return fb.db.collection('techs').doc(uid).get().then(function(t){
+      if(!t.exists){ return null; }
+      return { uid: uid, name: (t.data().name || 'فني') };
+    });
+  }).catch(function(){ return null; });
+}
+
+/* المكافأة بتتصرف لوحدها أول ما التطبيق يفتح — مفيش سيرفر بيشتغل من نفسه
+   على الخطة المجانية، فكل طرف بيصرف مكافأته من عنده هو.
+   (١) الفني الجاي بكود: أول شغلانة تخلص → شغلانتين من غير عمولة له.
+   (٢) اللي عرّفه: كل فني جاي بكوده خلّص أول شغلانة → شغلانتين من غير عمولة له. */
+function applyReferralRewards(){
+  if(!S.user || !S.profile || S.profile.role !== 'technician'){ return Promise.resolve(false); }
+  var key = myPhoneKey();
+  if(!key){ return Promise.resolve(false); }
+  var phRef = fb.db.collection('phones').doc(key);
+  var techRef = fb.db.collection('techs').doc(S.user.uid);
+  var ts = firebase.firestore.FieldValue.serverTimestamp();
+  var changed = false;
+  var grant = function(add){
+    return techRef.get().then(function(t){
+      var giftFree = t.exists ? (Number(t.data().giftFree) || 0) : 0;
+      var b = fb.db.batch();
+      b.set(techRef, { giftFree: giftFree + add, giftLastAt: ts, updatedAt: ts }, { merge: true });
+      return b;
+    });
+  };
+  return phRef.get().then(function(sn){
+    if(!sn.exists){ return null; }
+    var pd = sn.data() || {};
+    var used = Number(pd.freeUsed) || 0;
+    var step = Promise.resolve();
+    if(pd.referredBy && used >= REFERRAL.fromJobs && !pd.refBonus){
+      step = grant(REFERRAL.free).then(function(b){
+        b.set(phRef, { refBonus: true, refBonusAt: ts }, { merge: true });
+        return b.commit().then(function(){ changed = true; }).catch(function(){});
+      });
+    }
+    return step.then(function(){
+      return fb.db.collection('phones').where('referredBy', '==', S.user.uid).get();
+    }).then(function(qs){
+      var earned = 0;
+      qs.forEach(function(doc){ if((Number(doc.data().freeUsed) || 0) >= REFERRAL.fromJobs){ earned++; } });
+      var credited = Number(pd.refCredited) || 0;
+      if(earned <= credited){ return null; }
+      return grant((earned - credited) * REFERRAL.free).then(function(b){
+        b.set(phRef, { refCredited: earned, refCreditedAt: ts }, { merge: true });
+        return b.commit().then(function(){ changed = true; }).catch(function(){});
+      });
+    });
+  }).then(function(){ return changed; }).catch(function(){ return changed; });
+}
+
+function fallbackCopy(txt, done){
+  try{
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta);
+    done();
+  }catch(e){ toast('انسخ الرقم من فوق بإيدك'); }
+}
+
+/* كارت الإحالة في «أرباحي»: كود الفني، وكام واحد جاي بكوده */
+function paintRefBox(){
+  var host = document.getElementById('refBoxTech');
+  if(!host){ return; }
+  if(!S.user || !S.profile || S.profile.role !== 'technician'){ host.hidden = true; return; }
+  var key = myPhoneKey();
+  if(!key){ host.hidden = true; return; }
+  var code = (S.contact && S.contact.phone) || S.profile.phone || ('0' + key);
+  fb.db.collection('phones').doc(key).get().then(function(sn){
+    var pd = sn.exists ? (sn.data() || {}) : {};
+    return fb.db.collection('phones').where('referredBy', '==', S.user.uid).get().then(function(qs){
+      var total = 0, done = 0;
+      qs.forEach(function(doc){
+        total++;
+        if((Number(doc.data().freeUsed) || 0) >= REFERRAL.fromJobs){ done++; }
+      });
+      var came = pd.referredBy
+        ? '<p class="gift-count">انت جاي بكود ' + esc(pd.referredByName || 'فني') + ' — ' +
+          (pd.refBonus
+            ? 'اتحسبت لك شغلانتين من غير عمولة ✓'
+            : ('ليك ' + ar(REFERRAL.free) + ' شغلانة من غير عمولة أول ما تخلّص أول شغلانة.')) + '</p>'
+        : '';
+      host.hidden = false;
+      host.innerHTML = '<div class="giftcard">' +
+        '<div class="gift-head"><b>عرّف صنايعي</b>' +
+          (done > 0 ? '<span class="gift-badge">' + ar(done) + ' فني جاي بكودك</span>' : '') + '</div>' +
+        '<p class="gift-next">ابعت رقمك لأي صنايعي تعرفه. أول ما يسجّل برقمك ويخلّص أول شغلانة، انت وهو تاخدوا <b>' +
+          ar(REFERRAL.free) + ' شغلانة من غير عمولة</b> لكل واحد فيكم.</p>' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 0">' +
+          '<code style="font-size:1.05rem;letter-spacing:.5px;color:var(--gold-bright);background:rgba(201,168,106,.12);padding:8px 12px;border-radius:10px;border:1px solid rgba(201,168,106,.35)">' + esc(code) + '</code>' +
+          '<button class="btn btn-ghost btn-sm" type="button" id="refCopy">انسخ رقمي</button>' +
+        '</div>' +
+        '<p class="gift-count">جات بكودك: ' + ar(total) + ' · خلّصوا أول شغلانة: ' + ar(done) + '</p>' +
+        came +
+      '</div>';
+      var cp = document.getElementById('refCopy');
+      if(cp){
+        cp.addEventListener('click', function(){
+          var okCopy = function(){ toast('الرقم اتنسخ — ابعته لأي صنايعي تعرفه'); };
+          try{
+            if(navigator.clipboard && navigator.clipboard.writeText){
+              navigator.clipboard.writeText(code).then(okCopy).catch(function(){ fallbackCopy(code, okCopy); });
+            } else { fallbackCopy(code, okCopy); }
+          }catch(e){ fallbackCopy(code, okCopy); }
+        });
+      }
+    });
+  }).catch(function(){ host.hidden = true; });
+}
+
+/* ======================= ضمان ٧ أيام =======================
+   نفس العيب بس، في نفس الشغلانة، خلال ٧ أيام من القفل: الفني بيرجع يصلحه
+   من غير فلوس. عيب مختلف أو جهاز تاني أو شغل جديد = طلب جديد بسعره.
+   حالة الضمان محسوبة من doneAt على الطلب نفسه (مفيش أي حقل جديد على الطلب)،
+   وطلب الرجوع بيتكتب في مستند خاص بالطلب بيقراه الزبون والفني بس. */
+var WARRANTY = { days: 7 };
+
+function tsMs(t){
+  if(!t){ return 0; }
+  if(typeof t.toMillis === 'function'){ return t.toMillis(); }
+  if(t.seconds){ return t.seconds * 1000; }
+  return 0;
+}
+function dateAr(ms){ return new Date(ms).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }); }
+function warrantyStartMs(d){ return tsMs(d && d.doneAt); }
+function warrantyOf(d){
+  var from = warrantyStartMs(d);
+  if(!from){ return null; }
+  var until = from + WARRANTY.days * 86400000;
+  return { from: from, until: until, live: Date.now() < until };
+}
+function warrantyCardHtml(job, side, withHead){
+  var w = warrantyOf(job.d);
+  if(!w){ return ''; }
+  var d = job.d || {};
+  return '<div class="warranty" data-warranty="' + esc(job.id) + '" data-wside="' + esc(side) + '" style="margin-top:12px;border:1px solid rgba(201,168,106,.35);border-radius:14px;padding:12px;background:rgba(201,168,106,.05)">' +
+    (withHead
+      ? '<div style="margin-bottom:6px"><b>' + esc(d.service || 'صيانة') + '</b> <span class="meta">' + esc(String(d.problem || '').slice(0, 80)) + '</span></div>'
+      : '') +
+    '<div class="whead" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">' +
+      '<b>ضمان ' + ar(WARRANTY.days) + ' أيام</b>' +
+      '<span class="badge ' + (w.live ? 'accepted' : 'done') + '">' +
+        (w.live ? ('ساري لحد ' + esc(dateAr(w.until))) : ('خلص ' + esc(dateAr(w.until)))) +
+      '</span>' +
+    '</div>' +
+    '<p class="wtxt" style="margin:0;font-size:.9rem;line-height:1.7;color:var(--muted)">' +
+      (w.live
+        ? ('لو <b>نفس العيب</b> رجع في نفس الشغلانة خلال ' + ar(WARRANTY.days) + ' أيام من القفل، الفني بيرجع يصلحه من غير فلوس. عيب مختلف، أو جهاز تاني، أو شغل جديد: طلب جديد بسعره.')
+        : ('الضمان على نفس العيب خلص في ' + esc(dateAr(w.until)) + '. لو العيب رجع تاني، اطلب صيانة جديدة.')) +
+    '</p>' +
+    '<div class="wstate"></div>' +
+  '</div>';
+}
+
+/* طلب الرجوع: بيتكتب في jobs/{id}/private/warranty — الزبون بيكتب، والاتنين بيقروا */
+function claimWarranty(id, after){
+  return askText('العيب رجع',
+    'الضمان بيغطي نفس العيب في نفس الشغلانة خلال ' + ar(WARRANTY.days) +
+    ' أيام من القفل. اكتب العيب اللي رجع، والفني هيكلمك يتفقوا على ميعاد الرجوع من غير فلوس.',
+    'العيب اللي رجع'
+  ).then(function(note){
+    if(note === null){ return; }
+    var ts = firebase.firestore.FieldValue.serverTimestamp();
+    return fb.db.collection('jobs').doc(id).collection('private').doc('warranty').set({
+      status: 'open',
+      note: String(note || '').trim().slice(0, 300),
+      claimBy: S.user.uid,
+      claimAt: ts, at: ts
+    }, { merge: true }).then(function(){
+      toast('وصل للفني إن العيب رجع');
+      if(after){ after(); }
+    }).catch(function(){ toast('ما اتبعتش — جرّب تاني.'); });
+  });
+}
+function cancelWarrantyClaim(id, after){
+  return fb.db.collection('jobs').doc(id).collection('private').doc('warranty').set({
+    status: 'cancelled',
+    cancelledAt: firebase.firestore.FieldValue.serverTimestamp()
+  }, { merge: true }).then(function(){
+    toast('طلب الرجوع اتلغى');
+    if(after){ after(); }
+  }).catch(function(){ toast('ما اتلغاش — جرّب تاني.'); });
+}
+
+/* حالة الضمان على الكارت: بتتقري من المستند الخاص وتتحط في الخانة الفاضية */
+function hydrateWarranty(scope, rows, side){
+  (rows || []).forEach(function(r){
+    var box = scope.querySelector('[data-warranty="' + r.id + '"]');
+    if(!box){ return; }
+    var state = box.querySelector('.wstate');
+    if(!state){ return; }
+    var w = warrantyOf(r.d);
+    if(!w){ return; }
+    var mine = side === 'cust';
+    var ref = fb.db.collection('jobs').doc(r.id).collection('private').doc('warranty');
+    var paint = function(c){
+      var open = !!(c && c.status === 'open');
+      var out = '';
+      if(open){
+        out = '<p class="note warn" style="margin:8px 0 0">' + (mine
+          ? 'طلبت رجوع الفني على نفس العيب — الفني وصله الطلب.'
+          : 'الزبون بيقول إن العيب رجع. كلّمه واتفقوا على ميعاد الرجوع — من غير فلوس على نفس العيب.') +
+          (c.note ? '<br><span class="hint">العيب: ' + esc(String(c.note).slice(0, 300)) + '</span>' : '') +
+          (tsMs(c.claimAt || c.at) ? '<br><span class="hint">اتطلب ' + esc(dateAr(tsMs(c.claimAt || c.at))) + '</span>' : '') +
+        '</p>';
+        if(mine){
+          out += '<div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-warranty-cancel="' + esc(r.id) + '">إلغاء طلب الرجوع</button></div>';
+        }
+      } else if(w.live && mine){
+        out = '<div class="actions"><button class="btn btn-gold btn-sm" type="button" data-warranty-claim="' + esc(r.id) + '">العيب رجع — اطلب رجوع الفني</button></div>';
+      } else if(w.live){
+        out = '<span class="badge done">الضمان ساري — الزبون لسه ما طلبش رجوع</span>';
+      }
+      state.innerHTML = out;
+      var cb = state.querySelector('[data-warranty-claim]');
+      if(cb){ cb.addEventListener('click', function(){ claimWarranty(r.id, function(){ paint(c); }); }); }
+      var xb = state.querySelector('[data-warranty-cancel]');
+      if(xb){ xb.addEventListener('click', function(){ cancelWarrantyClaim(r.id, function(){ paint(null); }); }); }
+    };
+    ref.get().then(function(sn){ paint(sn.exists ? sn.data() : null); })
+      .catch(function(){ state.innerHTML = ''; });
+  });
+}
+
+/* شغل اتقفل وضمانه لسه ساري — الفني بيشوفه في «أرباحي» مع طلبات الرجوع */
+function loadWarrantyBoxTech(){
+  var host = document.getElementById('warrantyBoxTech');
+  if(!host){ return; }
+  if(!S.user || !S.profile || S.profile.role !== 'technician'){ host.hidden = true; return; }
+  fb.db.collection('jobs').where('technicianUid', '==', S.user.uid).limit(50).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(doc){
+      var d = doc.data() || {};
+      if(d.status !== 'done'){ return; }
+      var w = warrantyOf(d);
+      if(!w || !w.live){ return; }
+      rows.push({ id: doc.id, d: d });
+    });
+    if(!rows.length){ host.hidden = true; host.innerHTML = ''; return; }
+    rows.sort(function(a, b){ return warrantyStartMs(b.d) - warrantyStartMs(a.d); });
+    host.hidden = false;
+    host.innerHTML = '<div class="giftcard">' +
+      '<div class="gift-head"><b>شغل تحت ضمان ' + ar(WARRANTY.days) + ' أيام</b></div>' +
+      '<p class="gift-next">لو الزبون قال إن نفس العيب رجع، بيظهر هنا — والرجوع من غير فلوس، والميعاد بالاتفاق معاه.</p>' +
+      rows.map(function(r){ return warrantyCardHtml(r, 'tech', true); }).join('') +
+    '</div>';
+    hydrateWarranty(host, rows, 'tech');
+  }).catch(function(){ host.hidden = true; });
 }
 
 /* أرباح الصنايعي: الشغل المقفول، الشهر بشهر، والعمولة */
