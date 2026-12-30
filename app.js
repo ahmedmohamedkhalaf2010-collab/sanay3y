@@ -1698,9 +1698,7 @@ document.addEventListener('click', function(e){
   if(ct){
     var cid = ct.getAttribute('data-consent-toggle');
     var nowOn = ct.getAttribute('data-on') === '1';
-    if(!window.confirm(nowOn
-      ? 'توقّف صور قبل وبعد؟ الصور اللي اترفعت بتفضل زي ما هي، والفني مش هيرفع صور جديدة.'
-      : 'تسمح للفني يصوّر قبل وبعد الشغل؟ الصور بتشوفها انت والفني والإدارة بس.')) return;
+    /* مفيش نافذة تأكيد: القرار بسيط وبيترجع في أي وقت، والزرار نفسه بيقول بيعمل إيه */
     busy(ct, true, 'بنحفظ…');
     fb.db.collection('jobs').doc(cid).collection('private').doc('consent').set({
       workPhotos: !nowOn,
