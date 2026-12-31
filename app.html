@@ -6,42 +6,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>حسابي | صنايعي</title>
 <meta name="description" content="حسابك في صنايعي: اختار صفتك، كمّل بياناتك، وتابع طلباتك من مكان واحد.">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="theme-color" content="#fbf6ec">
 <meta name="robots" content="noindex,follow">
 <link rel="canonical" href="https://ahmedmohamedkhalaf2010-collab.github.io/sanay3y/app.html">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="preconnect" href="https://unpkg.com">
-<link rel="stylesheet" href="app.css?v=175">
+<link rel="stylesheet" href="app.css?v=176">
 <style>
 /* بابين الصفة في أول التطبيق — نفس شكل بابين الصفحة الرئيسية */
 #appDoors{margin:0 0 4px}
 .doors-h{font-size:1.45rem;margin:0 0 6px}
 .doors-lede{color:var(--muted);font-size:.92rem;margin:0 0 4px;line-height:1.7}
 .doors{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 10px}
-.door{display:flex;flex-direction:column;gap:8px;padding:18px 16px;border-radius:18px;border:1px solid rgba(201,168,106,.55);
-  background:linear-gradient(180deg,rgba(201,168,106,.10),rgba(201,168,106,.03));color:inherit;text-decoration:none;
+.door{display:flex;flex-direction:column;gap:8px;padding:18px 16px;border-radius:18px;border:1px solid rgba(168,128,47,.55);
+  background:linear-gradient(180deg,rgba(168,128,47,.10),rgba(168,128,47,.03));color:inherit;text-decoration:none;
   min-height:132px;justify-content:space-between;transition:transform .12s ease,border-color .12s ease;
   cursor:pointer;font:inherit;text-align:right;width:100%}
-.door:hover,.door:focus-visible{transform:translateY(-2px);border-color:var(--gold);outline:none}
+.door:hover,.door:focus-visible{transform:translateY(-2px);border-color:var(--gold-bright);outline:none}
 .door-ic{font-size:1.6rem;line-height:1}
 .door-body{display:flex;flex-direction:column;gap:4px}
 .door-body b{font-size:1.12rem}
 .door-body small{color:var(--muted);font-size:.86rem;line-height:1.6}
-.door-go{align-self:flex-start;margin-top:6px;padding:7px 14px;border-radius:999px;background:var(--gold);color:#151517;font-weight:800;font-size:.86rem}
-.door-tech .door-go{background:transparent;color:var(--gold);border:1px solid rgba(201,168,106,.6)}
+.door-go{align-self:flex-start;margin-top:6px;padding:7px 14px;border-radius:999px;background:var(--gold);color:#241c11;font-weight:800;font-size:.86rem}
+.door-tech .door-go{background:transparent;color:var(--gold-bright);border:1px solid rgba(168,128,47,.6)}
 .doors-alt{color:var(--muted);font-size:.88rem;margin:10px 0 0}
-.doors-link{background:none;border:0;padding:0;font:inherit;color:var(--gold);text-decoration:underline;cursor:pointer}
+.doors-link{background:none;border:0;padding:0;font:inherit;color:var(--gold-bright);text-decoration:underline;cursor:pointer}
 @media(max-width:560px){.doors{grid-template-columns:1fr}.door{min-height:0}}
 
-.giftcard{border:1px solid rgba(201,168,106,.45);border-radius:16px;padding:14px;margin:0 0 14px;background:rgba(201,168,106,.06)}
+.giftcard{border:1px solid rgba(168,128,47,.45);border-radius:16px;padding:14px;margin:0 0 14px;background:rgba(168,128,47,.06)}
 .gift-head{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:8px}
 .gift-head b{font-size:.95rem;font-weight:800;color:var(--gold-bright)}
-.gift-badge{font-size:.72rem;font-weight:800;color:#141210;background:var(--gold);border-radius:999px;padding:3px 9px}
-.gift-count{margin:0 0 6px;font-size:.86rem;color:#e9e3d6}
-.gift-bar{height:7px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden;margin-bottom:8px}
+.gift-badge{font-size:.72rem;font-weight:800;color:#1d160c;background:var(--gold);border-radius:999px;padding:3px 9px}
+.gift-count{margin:0 0 6px;font-size:.86rem;color:#241c11}
+.gift-bar{height:7px;border-radius:999px;background:rgba(36,28,17,.12);overflow:hidden;margin-bottom:8px}
 .gift-bar i{display:block;height:100%;background:var(--gold);border-radius:999px}
-.gift-next{margin:0;font-size:.78rem;color:#cfc7b8;line-height:1.6}
+.gift-next{margin:0;font-size:.78rem;color:#5b5245;line-height:1.6}
 
 /* مواعيد الشغل بالساعة: سطر لكل يوم */
 .availrow{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
@@ -52,14 +52,14 @@
 
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="theme-color" content="#fbf6ec">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="صنايعي">
 <meta name="application-name" content="صنايعي">
-<meta name="build" content="2026-12-30.33">
+<meta name="build" content="2026-12-31.1">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها من الشبكة (service worker)، مش بإعادة تحميل الصفحة. -->
@@ -191,7 +191,7 @@
         <div style="margin-top:10px">
           <button class="btn btn-gold btn-sm" type="button" id="pendingGoProfile">كمّل بياناتك دلوقتي</button>
         </div>
-        <div style="margin-top:12px;border-top:1px solid rgba(255,255,255,.12);padding-top:10px">
+        <div style="margin-top:12px;border-top:1px solid rgba(36,28,17,.14);padding-top:10px">
           <div id="pendingClock" style="font-size:.9rem">بيتحسب الوقت…</div>
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
             <a class="btn btn-ghost btn-sm" id="pendingCall" href="tel:+201026765998" aria-disabled="true" style="opacity:.45;pointer-events:none">اتصل بينا</a>
@@ -242,7 +242,7 @@
         <div class="field">
           <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">صورتك (إجباري قبل التفعيل)</span>
           <p class="hint" style="margin-top:0">صورة واضحة لوشك. الزبون بيشوفها وهو بيختار الفني.</p>
-          <label class="filepick" for="tSelfie" style="display:flex;align-items:center;gap:10px;border:1px dashed rgba(201,168,106,.5);border-radius:12px;padding:12px;cursor:pointer;background:rgba(255,255,255,.02)">
+          <label class="filepick" for="tSelfie" style="display:flex;align-items:center;gap:10px;border:1px dashed rgba(168,128,47,.5);border-radius:12px;padding:12px;cursor:pointer;background:rgba(36,28,17,.03)">
             <span style="font-size:1.1rem">📷</span>
             <span style="display:flex;flex-direction:column;gap:2px">
               <b style="font-size:.92rem">اختار صورة السيلفي</b>
@@ -257,7 +257,7 @@
         <div class="field">
           <span style="display:block;font-size:.88rem;color:var(--muted);margin-bottom:6px;font-weight:700">بطاقة الرقم القومي (إجباري قبل التفعيل)</span>
           <p class="hint" style="margin-top:0">بتشوفها الإدارة بس — عشان نتأكد إن الاسم والوش واحد. مش بتظهر لأي زبون.</p>
-          <label class="filepick" for="tIdPhoto" style="display:flex;align-items:center;gap:10px;border:1px dashed rgba(201,168,106,.5);border-radius:12px;padding:12px;cursor:pointer;background:rgba(255,255,255,.02)">
+          <label class="filepick" for="tIdPhoto" style="display:flex;align-items:center;gap:10px;border:1px dashed rgba(168,128,47,.5);border-radius:12px;padding:12px;cursor:pointer;background:rgba(36,28,17,.03)">
             <span style="font-size:1.1rem">🪪</span>
             <span style="display:flex;flex-direction:column;gap:2px">
               <b style="font-size:.92rem">اختار صورة البطاقة</b>
@@ -274,7 +274,7 @@
           <p class="hint" style="margin-top:0">صور شغل حقيقي انت اللي بتختارها — قبل وبعد، أو شغل خلص. بتظهر في كارتك وفي صفحتك اللي بتبعتها للزبون. متحطش صور فيها وشوش زباين أو أرقام.</p>
           <div id="workGalList" class="wgal-list"></div>
           <p class="hint" id="workGalCount" style="margin:6px 0 0"></p>
-          <label class="filepick" for="workGalFile" style="display:flex;align-items:center;gap:10px;border:1px dashed rgba(201,168,106,.5);border-radius:12px;padding:12px;cursor:pointer;background:rgba(255,255,255,.02);margin-top:8px">
+          <label class="filepick" for="workGalFile" style="display:flex;align-items:center;gap:10px;border:1px dashed rgba(168,128,47,.5);border-radius:12px;padding:12px;cursor:pointer;background:rgba(36,28,17,.03);margin-top:8px">
             <span style="font-size:1.1rem">🖼️</span>
             <span style="display:flex;flex-direction:column;gap:2px">
               <b style="font-size:.92rem">أضف صورة من شغلك</b>

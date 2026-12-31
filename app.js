@@ -151,7 +151,7 @@ function showAppBanner(msg){
   var old = document.getElementById('appBanner'); if(old){ old.remove(); }
   var d = document.createElement('div');
   d.id = 'appBanner';
-  d.style.cssText = 'position:fixed;top:10px;inset-inline:10px;z-index:99999;background:#2a1215;border:1px solid #a33;color:#ffd9d9;padding:12px 14px;border-radius:14px;font-size:.9rem;line-height:1.9;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer';
+  d.style.cssText = 'position:fixed;top:10px;inset-inline:10px;z-index:99999;background:#fbeae7;border:1px solid #a33;color:#8f2f26;padding:12px 14px;border-radius:14px;font-size:.9rem;line-height:1.9;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer';
   d.textContent = msg;
   d.title = 'دوس عشان تقفل الرسالة';
   d.addEventListener('click', function(){ d.remove(); });
@@ -1093,7 +1093,7 @@ function plotLive(mapHostId, outId, key, v, target){
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
       map.marker = L.marker([v.lat, v.lng]).addTo(map);
       if(target && typeof target.lat === 'number'){
-        L.circleMarker([target.lat, target.lng], { radius:7, color:'#c9a86a', weight:2 }).addTo(map);
+        L.circleMarker([target.lat, target.lng], { radius:7, color:'#a8802f', weight:2 }).addTo(map);
       }
       LIVE.maps[key] = map;
     } else {
@@ -5269,7 +5269,7 @@ function paintRefBox(){
         '<p class="gift-next">ابعت رقمك لأي صنايعي تعرفه. أول ما يسجّل برقمك ويخلّص أول شغلانة، انت وهو تاخدوا <b>' +
           ar(REFERRAL.free) + ' شغلانة من غير عمولة</b> لكل واحد فيكم.</p>' +
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 0">' +
-          '<code style="font-size:1.05rem;letter-spacing:.5px;color:var(--gold-bright);background:rgba(201,168,106,.12);padding:8px 12px;border-radius:10px;border:1px solid rgba(201,168,106,.35)">' + esc(code) + '</code>' +
+          '<code style="font-size:1.05rem;letter-spacing:.5px;color:var(--gold-bright);background:rgba(168,128,47,.12);padding:8px 12px;border-radius:10px;border:1px solid rgba(168,128,47,.35)">' + esc(code) + '</code>' +
           '<button class="btn btn-ghost btn-sm" type="button" id="refCopy">انسخ رقمي</button>' +
         '</div>' +
         '<p class="gift-count">جات بكودك: ' + ar(total) + ' · خلّصوا أول شغلانة: ' + ar(done) + '</p>' +
@@ -5315,7 +5315,7 @@ function warrantyCardHtml(job, side, withHead){
   var w = warrantyOf(job.d);
   if(!w){ return ''; }
   var d = job.d || {};
-  return '<div class="warranty" data-warranty="' + esc(job.id) + '" data-wside="' + esc(side) + '" style="margin-top:12px;border:1px solid rgba(201,168,106,.35);border-radius:14px;padding:12px;background:rgba(201,168,106,.05)">' +
+  return '<div class="warranty" data-warranty="' + esc(job.id) + '" data-wside="' + esc(side) + '" style="margin-top:12px;border:1px solid rgba(168,128,47,.35);border-radius:14px;padding:12px;background:rgba(168,128,47,.05)">' +
     (withHead
       ? '<div style="margin-bottom:6px"><b>' + esc(d.service || 'صيانة') + '</b> <span class="meta">' + esc(String(d.problem || '').slice(0, 80)) + '</span></div>'
       : '') +
@@ -5489,7 +5489,7 @@ function maintCardHtml(job){
   var due = maintDueMs(d);
   if(!label || !due || Date.now() < due){ return ''; }
   var last = maintClosedMs(d);
-  return '<div class="maint" data-maint="' + esc(job.id) + '" style="margin-top:12px;border:1px solid rgba(201,168,106,.35);border-radius:14px;padding:12px;background:rgba(201,168,106,.05)">' +
+  return '<div class="maint" data-maint="' + esc(job.id) + '" style="margin-top:12px;border:1px solid rgba(168,128,47,.35);border-radius:14px;padding:12px;background:rgba(168,128,47,.05)">' +
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">' +
       '<b>وقت صيانة ' + esc(label) + '</b>' +
       '<span class="badge open">عدّى ٦ شهور</span>' +
@@ -5688,7 +5688,7 @@ function loadCal(){
         var free = 0;
         var rows = slots.map(function(pr){
           var list = booked[iso + '_' + pr.id] || [];
-          if(!list.length){ free++; return '<div style="display:flex;gap:8px;padding:6px 0"><dt style="min-width:78px;color:var(--muted)">' + pr.label + '</dt><dd style="margin:0;color:#9fd8b8">فاضي</dd></div>'; }
+          if(!list.length){ free++; return '<div style="display:flex;gap:8px;padding:6px 0"><dt style="min-width:78px;color:var(--muted)">' + pr.label + '</dt><dd style="margin:0;color:#1c6b3f">فاضي</dd></div>'; }
           return '<div style="display:flex;gap:8px;padding:6px 0"><dt style="min-width:78px;color:var(--muted)">' + pr.label + '</dt><dd style="margin:0">' +
             list.map(function(j){ return esc(j.d.service || 'شغل') + ' — ' + esc(j.d.zone || ''); }).join('، ') + '</dd></div>';
         }).join('');
@@ -6345,7 +6345,7 @@ var OWNER_CONTRACTS = null;
 
 function contractTradesHTML(){
   return TRADES.map(function(t){
-    return '<label style="display:flex;gap:8px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03)">' +
+    return '<label style="display:flex;gap:8px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(36,28,17,.04)">' +
       '<input type="checkbox" name="ctTrade" value="' + esc(t.id) + '">' +
       '<span style="font-size:.9rem">' + esc(t.label) + '</span></label>';
   }).join('');

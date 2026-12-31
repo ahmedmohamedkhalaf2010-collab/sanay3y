@@ -42,22 +42,22 @@
     }
     var apkLine = (APK_URL && isAndroid())
       ? '<div style="display:flex;gap:8px;margin:0 0 14px">' +
-          '<a class="dl-apk" id="dlApk" href="' + APK_URL + '" style="flex:1;text-align:center;padding:13px 16px;border-radius:14px;background:#c9a86a;color:#151517;font-weight:800;text-decoration:none">نزّل ملف APK (أندرويد)</a>' +
-          '<button type="button" id="dlUpdate" style="padding:13px 14px;border-radius:14px;border:1px solid rgba(201,168,106,.55);background:transparent;color:#f4f1ea;font-family:inherit;font-weight:800;cursor:pointer">تحديث</button>' +
+          '<a class="dl-apk" id="dlApk" href="' + APK_URL + '" style="flex:1;text-align:center;padding:13px 16px;border-radius:14px;background:#a8802f;color:#241c11;font-weight:800;text-decoration:none">نزّل ملف APK (أندرويد)</a>' +
+          '<button type="button" id="dlUpdate" style="padding:13px 14px;border-radius:14px;border:1px solid rgba(168,128,47,.55);background:transparent;color:#241c11;font-family:inherit;font-weight:800;cursor:pointer">تحديث</button>' +
         '</div>' +
-        '<p id="dlUpdOut" style="margin:0 0 12px;font-size:.82rem;color:#a9a49a;min-height:1em"></p>'
+        '<p id="dlUpdOut" style="margin:0 0 12px;font-size:.82rem;color:#6d6355;min-height:1em"></p>'
       : '';
     wrap.innerHTML =
-      '<div style="max-width:430px;width:100%;background:#151517;color:#f4f1ea;border:1px solid rgba(201,168,106,.4);border-radius:20px;padding:20px 18px;font-family:inherit;direction:rtl">' +
+      '<div style="max-width:430px;width:100%;background:#ffffff;color:#241c11;border:1px solid rgba(168,128,47,.4);border-radius:20px;padding:20px 18px;font-family:inherit;direction:rtl">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">' +
           '<h2 style="margin:0;font-size:1.12rem">حمّل صنايعي على جهازك</h2>' +
-          '<button type="button" id="dlClose" aria-label="اقفل" style="background:transparent;border:1px solid rgba(244,241,234,.25);color:#f4f1ea;border-radius:10px;width:34px;height:34px;font-size:1rem;cursor:pointer">✕</button>' +
+          '<button type="button" id="dlClose" aria-label="اقفل" style="background:transparent;border:1px solid rgba(244,241,234,.25);color:#241c11;border-radius:10px;width:34px;height:34px;font-size:1rem;cursor:pointer">✕</button>' +
         '</div>' +
-        '<p style="margin:0 0 6px;color:#a9a49a;font-size:.88rem">التطبيق بياخد مساحة صغيرة جداً، وبيشتغل من غير نت بعد أول فتح.</p>' +
-        '<p id="dlVer" style="margin:0 0 12px;color:#c9a86a;font-size:.82rem;font-weight:700"></p>' +
+        '<p style="margin:0 0 6px;color:#6d6355;font-size:.88rem">التطبيق بياخد مساحة صغيرة جداً، وبيشتغل من غير نت بعد أول فتح.</p>' +
+        '<p id="dlVer" style="margin:0 0 12px;color:#a8802f;font-size:.82rem;font-weight:700"></p>' +
         apkLine +
-        '<button type="button" id="dlInstall" style="display:block;width:100%;margin:0 0 10px;padding:14px 16px;border-radius:14px;border:0;background:#c9a86a;color:#151517;font-weight:800;font-family:inherit;font-size:1rem;cursor:pointer">ثبّت التطبيق دلوقتي</button>' +
-        '<p id="dlInstallNote" style="margin:0 0 12px;font-size:.84rem;color:#a9a49a;min-height:1em"></p>' +
+        '<button type="button" id="dlInstall" style="display:block;width:100%;margin:0 0 10px;padding:14px 16px;border-radius:14px;border:0;background:#a8802f;color:#241c11;font-weight:800;font-family:inherit;font-size:1rem;cursor:pointer">ثبّت التطبيق دلوقتي</button>' +
+        '<p id="dlInstallNote" style="margin:0 0 12px;font-size:.84rem;color:#6d6355;min-height:1em"></p>' +
         '<ol style="margin:0;padding-inline-start:20px;line-height:1.9;font-size:.92rem">' + steps + '</ol>' +
       '</div>';
     document.body.appendChild(wrap);
@@ -151,7 +151,7 @@
           out.innerHTML = 'في نسخة أحدث من التطبيق' + (mine ? '' : '') + ' — نزّلها من الزرار اللي تحت.';
         }
         var a = document.getElementById('dlApk');
-        if(a){ a.style.boxShadow = '0 0 0 2px rgba(201,168,106,.8)'; }
+        if(a){ a.style.boxShadow = '0 0 0 2px rgba(168,128,47,.8)'; }
       } else if(out){
         out.textContent = 'أنت على آخر نسخة من التطبيق. بنحدّث الصفحة بأحدث نسخة.';
       }
@@ -178,23 +178,23 @@
     st.textContent = [
       '#dlDoors{max-width:760px;margin:0 auto}',
       '#dlDoors .dl-h{font-size:1.35rem;margin:0 0 6px}',
-      '#dlDoors .dl-lede{color:#a9a39b;font-size:.92rem;margin:0 0 14px;line-height:1.7}',
+      '#dlDoors .dl-lede{color:#6d6355;font-size:.92rem;margin:0 0 14px;line-height:1.7}',
       '#dlDoors .dl-grid{display:flex;flex-wrap:wrap;gap:14px}',
       '#dlDoors .dl-card{position:relative;display:flex;flex-direction:column;gap:8px;padding:18px 16px;border-radius:18px;',
-      '  border:1px solid rgba(201,168,106,.55);background:linear-gradient(180deg,rgba(201,168,106,.10),rgba(201,168,106,.03));',
+      '  border:1px solid rgba(168,128,47,.55);background:linear-gradient(180deg,rgba(168,128,47,.10),rgba(168,128,47,.03));',
       '  color:inherit;text-decoration:none;min-height:150px;justify-content:space-between;cursor:pointer;font:inherit;text-align:right;flex:1 1 240px;',
       '  transition:transform .12s ease,border-color .12s ease}',
-      '#dlDoors .dl-card:hover,#dlDoors .dl-card:focus-visible{transform:translateY(-2px);border-color:#c9a86a;outline:none}',
-      '#dlDoors .dl-card.is-you{border-color:#c9a86a;box-shadow:0 0 0 1px rgba(201,168,106,.55),0 10px 26px rgba(201,168,106,.10);background:linear-gradient(180deg,rgba(201,168,106,.18),rgba(201,168,106,.05))}',
-      '#dlDoors .dl-badge{position:absolute;inset-inline-start:14px;top:-11px;background:#c9a86a;color:#151517;font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:999px;display:none}',
+      '#dlDoors .dl-card:hover,#dlDoors .dl-card:focus-visible{transform:translateY(-2px);border-color:#a8802f;outline:none}',
+      '#dlDoors .dl-card.is-you{border-color:#a8802f;box-shadow:0 0 0 1px rgba(168,128,47,.55),0 10px 26px rgba(168,128,47,.10);background:linear-gradient(180deg,rgba(168,128,47,.18),rgba(168,128,47,.05))}',
+      '#dlDoors .dl-badge{position:absolute;inset-inline-start:14px;top:-11px;background:#a8802f;color:#241c11;font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:999px;display:none}',
       '#dlDoors .dl-card.is-you .dl-badge{display:inline-block}',
       '#dlDoors .dl-ic{font-size:1.6rem;line-height:1}',
       '#dlDoors .dl-body{display:flex;flex-direction:column;gap:4px}',
       '#dlDoors .dl-body b{font-size:1.12rem}',
-      '#dlDoors .dl-body small{color:#a9a39b;font-size:.86rem;line-height:1.7}',
-      '#dlDoors .dl-go{align-self:flex-start;margin-top:6px;padding:7px 14px;border-radius:999px;background:#c9a86a;color:#151517;font-weight:800;font-size:.86rem;border:0;font-family:inherit}',
-      '#dlDoors .dl-ios .dl-go{background:transparent;color:#c9a86a;border:1px solid rgba(201,168,106,.6)}',
-      '#dlDoors .dl-foot{color:#a9a39b;font-size:.8rem;margin:12px 0 0}',
+      '#dlDoors .dl-body small{color:#6d6355;font-size:.86rem;line-height:1.7}',
+      '#dlDoors .dl-go{align-self:flex-start;margin-top:6px;padding:7px 14px;border-radius:999px;background:#a8802f;color:#241c11;font-weight:800;font-size:.86rem;border:0;font-family:inherit}',
+      '#dlDoors .dl-ios .dl-go{background:transparent;color:var(--gold-bright);border:1px solid rgba(168,128,47,.6)}',
+      '#dlDoors .dl-foot{color:#6d6355;font-size:.8rem;margin:12px 0 0}',
       '@media(max-width:560px){#dlDoors .dl-card{min-height:0;flex:1 1 100%}}'
     ].join('\n');
     document.head.appendChild(st);
@@ -248,7 +248,7 @@
     btn.id = 'installBtn';
     btn.className = 'header-install';
     btn.textContent = 'حمّل التطبيق';
-    btn.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid rgba(201,168,106,.55);background:rgba(201,168,106,.12);color:inherit;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;white-space:nowrap';
+    btn.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid rgba(168,128,47,.55);background:rgba(168,128,47,.12);color:inherit;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;white-space:nowrap';
     btn.addEventListener('click', function(){ panel(); });
     if(isStandalone()){ btn.style.display = 'none'; }
     host.appendChild(btn);
