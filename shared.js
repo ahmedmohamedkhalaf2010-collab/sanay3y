@@ -231,6 +231,103 @@ function checkBuild(){
 try{ checkBuild(); }catch(e){}
 
 
+/* ---------- نوافذ داخل الصفحة بدل نوافذ المتصفح ----------
+   confirm/prompt/alert بتاعة المتصفح شكلها مش شكل الموقع، وبتختلف من متصفح
+   لمتصفح، وعلى الموبايل بتبان غريبة. وأهم من كده: في أي تشغيل آلي بتتقفل لوحدها
+   قبل ما حد يوافق، فالزرار بيبان كأنه مش شغال. النوافذ دي جوه الصفحة بنفس ألوان
+   الموقع، وبترجّع Promise بدل ما توقف الكود.
+   uiConfirm  → Promise<true|false>
+   uiAlert    → Promise<true>
+   uiReason   → Promise<string|null>  (سبب مكتوب، ٥ حروف على الأقل) */
+function uiModal(opt){
+  return new Promise(function(resolve){
+    var danger = !!opt.danger;
+    var kind = opt.kind || 'confirm';
+    var wrap = document.createElement('div');
+    wrap.setAttribute('dir', 'rtl');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(36,28,17,.5)';
+    var box = document.createElement('div');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.style.cssText = 'max-width:430px;width:100%;max-height:90vh;overflow:auto;background:#fffdf8;color:#241c11;border:1px solid rgba(168,128,47,.45);border-radius:18px;padding:20px;box-shadow:0 18px 50px rgba(36,28,17,.3);font-family:inherit;line-height:1.75';
+    var h = document.createElement('h3');
+    h.textContent = opt.title || '';
+    h.style.cssText = 'margin:0 0 8px;font-size:1.1rem;font-weight:800;color:#241c11';
+    var p = document.createElement('p');
+    p.textContent = opt.msg || '';
+    p.style.cssText = 'margin:0 0 14px;color:#6d6355;font-size:.9rem;line-height:1.8;white-space:pre-line';
+    box.appendChild(h); box.appendChild(p);
+
+    var ta = null, errP = null;
+    if(kind === 'reason'){
+      ta = document.createElement('textarea');
+      ta.rows = 3;
+      ta.maxLength = 300;
+      ta.placeholder = opt.label || 'اكتب السبب';
+      ta.style.cssText = 'width:100%;padding:10px;border-radius:12px;border:1px solid rgba(168,128,47,.4);background:#faf6ee;color:#241c11;font-family:inherit;font-size:.95rem;box-sizing:border-box';
+      box.appendChild(ta);
+      errP = document.createElement('p');
+      errP.style.cssText = 'margin:8px 0 0;color:#a33b32;font-size:.82rem;min-height:1em';
+      box.appendChild(errP);
+    }
+
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;margin-top:14px';
+    var ok = document.createElement('button');
+    ok.type = 'button';
+    ok.textContent = opt.ok || 'تمام';
+    ok.style.cssText = 'flex:1;padding:12px 14px;border-radius:14px;border:1px solid ' + (danger ? '#a33b32' : '#a8802f') +
+      ';background:' + (danger ? '#a33b32' : '#a8802f') + ';color:#fffdf8;font-family:inherit;font-size:.95rem;font-weight:800;cursor:pointer';
+    var no = null;
+    if(kind !== 'alert'){
+      no = document.createElement('button');
+      no.type = 'button';
+      no.textContent = opt.cancel || 'إلغاء';
+      no.style.cssText = 'padding:12px 16px;border-radius:14px;border:1px solid rgba(168,128,47,.45);background:transparent;color:#241c11;font-family:inherit;font-size:.95rem;font-weight:700;cursor:pointer';
+      row.appendChild(ok); row.appendChild(no);
+    } else {
+      row.appendChild(ok);
+    }
+    box.appendChild(row);
+    wrap.appendChild(box);
+    document.body.appendChild(wrap);
+
+    var done = false;
+    function close(v){
+      if(done){ return; }
+      done = true;
+      try{ document.removeEventListener('keydown', onKey); }catch(e){}
+      if(wrap.parentNode){ wrap.parentNode.removeChild(wrap); }
+      resolve(v);
+    }
+    function onKey(e){ if(e.key === 'Escape'){ close(kind === 'confirm' ? false : (kind === 'reason' ? null : true)); } }
+    document.addEventListener('keydown', onKey);
+    ok.addEventListener('click', function(){
+      if(kind === 'reason'){
+        var v = String(ta.value || '').trim();
+        if(v.length < 5){ errP.textContent = 'اكتب سبب واضح (٥ حروف على الأقل).'; ta.focus(); return; }
+        close(v);
+        return;
+      }
+      close(true);
+    });
+    if(no){ no.addEventListener('click', function(){ close(kind === 'confirm' ? false : null); }); }
+    wrap.addEventListener('click', function(e){
+      if(e.target === wrap){ close(kind === 'confirm' ? false : (kind === 'reason' ? null : true)); }
+    });
+    setTimeout(function(){ try{ (ta || ok).focus(); }catch(e){} }, 60);
+  });
+}
+function uiConfirm(title, msg, okLabel, opts){
+  return uiModal({ title: title, msg: msg, ok: okLabel || 'أيوه', cancel: (opts && opts.cancel) || 'إلغاء', danger: !!(opts && opts.danger), kind: 'confirm' });
+}
+function uiAlert(msg, title){
+  return uiModal({ title: title || 'تنبيه', msg: msg, ok: 'تمام', kind: 'alert' });
+}
+function uiReason(title, msg, label, okLabel){
+  return uiModal({ title: title, msg: msg, ok: okLabel || 'أكد', cancel: 'رجوع', kind: 'reason', label: label });
+}
+
 /* بوابة المالك — رقم سري من ٦ أرقام، محفوظ مشفّر في config/owner.
    النسخة دي هي الوحيدة اللي بتستخدمها الصفحتين: اللوحة واحدة، والبوابة واحدة،
    سواء دخلت من الموقع أو من التطبيق. الفتح بيفضل للتاب الحالي ١٢ ساعة بس. */
@@ -256,6 +353,7 @@ function ownerDigits(v){ return String(v == null ? '' : v).replace(/[^0-9]/g, ''
 window.$ = $; window.$$ = $$; window.ar = ar; window.esc = esc; window.clean = clean;
 window.show = show; window.money = money; window.normPhone = normPhone; window.distanceKm = distanceKm;
 window.checkBuild = checkBuild;
+window.uiConfirm = uiConfirm; window.uiAlert = uiAlert; window.uiReason = uiReason;
 window.ownerGate = { unlocked: ownerGateUnlocked, mark: ownerGateMark, clear: ownerGateClear, hash: ownerHash, salt: ownerSalt, digits: ownerDigits };
 window.TRADE_START = TRADE_START; window.tradeStartPrices = tradeStartPrices; window.paintTradePrices = paintTradePrices;
 window.URGENT_PREMIUM = URGENT_PREMIUM; window.urgentPremiumOf = urgentPremiumOf;

@@ -4065,7 +4065,8 @@ function loadOwnerBalances(){
               ? ph + ': الرصيد ' + ar(r.debt) + ' → ' + ar(r.ledger) + ' جنيه'
               : ph + ': ' + ar(r.debt - r.ledger) + ' جنيه هتتكتب في الدفتر كرصيد مرحّل';
           }).join('\n');
-          if(!window.confirm('الرصيد هيتكتب من الدفتر:\n' + msg + '\n\nتكمل؟')) return;
+          uiConfirm('تزامن الرصيد', 'الرصيد هيتكتب من الدفتر:\n' + msg, 'أيوه كمّل').then(function(ok){ if(!ok){ return; }
+        });
         }
         busy(syncBtn, true, 'بنزامن…');
         var fixed = 0, touched = 0, failed = 0;
@@ -4094,7 +4095,7 @@ function loadOwnerBalances(){
           (row.lockUntil > Date.now() ? ' والإيقاف' : '') +
           (row.cancelFee > 0 ? ' وغرامة الإلغاء (' + ar(row.cancelFee) + ' جنيه)' : '') +
           '. الحساب هيرجع يشتغل على طول. تكمل؟';
-        if(!window.confirm(msg)) return;
+        uiConfirm('تصفير الحساب', msg, 'أيوه صفّر', { danger: true }).then(function(ok){ if(!ok){ return; }
         busy(b, true, 'بنصفّر…');
         var F = firebase.firestore.FieldValue;
         var ts = F.serverTimestamp();
@@ -4134,6 +4135,7 @@ function loadOwnerBalances(){
           toast('اتصفّر — الحساب رجع يشتغل');
           loadOwnerBalances();
         }).catch(function(e){ busy(b, false); toast('ما كملش (' + ((e && e.code) || '') + ')'); });
+      });
       });
     });
     });
@@ -4215,7 +4217,7 @@ function askDeleteAccount(role){
   var when = AR_DAY[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + AR_MONTH[d.getMonth()] + ' ' + ar(d.getFullYear());
   var msg = 'هيتشال حسابك وبياناتك من صنايعي حالاً، وهتخرج من التطبيق.\n\nمش هتقدر تعمل حساب بنفس الرقم قبل ' + when + ' (' + ar(days) + ' يوم).';
   if(role === 'technician'){ msg += '\n\nاللي عليك من عمولات أو غرامات بيفضل مستحق ومش بيتشال بحذف الحساب.'; }
-  if(!window.confirm(msg)){ return; }
+  uiConfirm('حذف الحساب', msg, 'أيوه امسح', { danger: true }).then(function(ok){ if(!ok){ return; }
 
   var phone = (S.contact && S.contact.phone) || '';
   var key = phoneKeyOf(phone) || (S.profile && S.profile.phoneKey) || '';
@@ -4260,13 +4262,11 @@ function askDeleteAccount(role){
     return fb.auth.signOut();
   }).then(function(){
     try{ localStorage.removeItem('sanay3yDraft'); }catch(e){}
-    alert('اتقفل حسابك. تقدر ترجع تعمل حساب تاني بعد ' + when + '.');
-    location.reload();
+    uiAlert('اتقفل حسابك. تقدر ترجع تعمل حساب تاني بعد ' + when + '.', 'الحساب اتقفل').then(function(){ location.reload(); });
   }).catch(function(e){
     if(e && e.code === 'acc/auth-left'){
       try{ fb.auth.signOut(); }catch(x){}
-      alert('بياناتك اتشالت من صنايعي، لكن الحساب نفسه ما اتقفلش — يعني تقدر تدخل بيه تاني.\n\nعلشان نقفله: ادخل تاني بنفس الإيميل وكلمة السر، وبعدها اضغط «احذف حسابي» مرة كمان.');
-      location.reload();
+      uiAlert('بياناتك اتشالت من صنايعي، لكن الحساب نفسه ما اتقفلش — يعني تقدر تدخل بيه تاني.\n\nعلشان نقفله: ادخل تاني بنفس الإيميل وكلمة السر، وبعدها اضغط «احذف حسابي» مرة كمان.', 'الحساب ما اتقفلش').then(function(){ location.reload(); });
       return;
     }
     /* مفيش أي رسالة نجاح هنا: لو أي خطوة اترفضت، بنقولها صريحة */
@@ -4274,6 +4274,7 @@ function askDeleteAccount(role){
       ? ' — السيرفر رفض المسح، وحسابك لسه زي ما هو.'
       : (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني أو كلّمنا.'));
   });
+});
 }
 
 function renderCustShell(){
@@ -6499,8 +6500,9 @@ function paintOwnerContracts(){
   $$('[data-contract-del]', host).forEach(function(b){
     b.addEventListener('click', function(){
       var id = b.getAttribute('data-contract-del');
-      if(!confirm('تمسح العقد ده؟ مش هيرجع.')){ return; }
+      uiConfirm('مسح العقد', 'تمسح العقد ده؟ مش هيرجع.', 'أيوه امسح', { danger: true }).then(function(ok){ if(!ok){ return; }
       writeContracts((OWNER_CONTRACTS || []).filter(function(c){ return c.id !== id; }), b);
+    });
     });
   });
 }
@@ -6720,7 +6722,7 @@ function loadOwnerTechs(){
     $$('[data-otdel]', host).forEach(function(b){
       b.addEventListener('click', function(){
         var uid = b.getAttribute('data-otdel');
-        if(!window.confirm('مسح نهائي: الحساب وبيانات التواصل والصفحة اللي الزبون بيشوفها بتتشال خلاص.\n\nطلباته والفلوس اللي عليه بتفضل في السجل، والرقم بيتقفل ١٤ يوم. تكمل؟')) return;
+        uiConfirm('مسح نهائي', 'الحساب وبيانات التواصل والصفحة اللي الزبون بيشوفها بتتشال خلاص.\n\nطلباته والفلوس اللي عليه بتفضل في السجل، والرقم بيتقفل ١٤ يوم.', 'أيوه امسح', { danger: true }).then(function(ok){ if(!ok){ return; }
         busy(b, true, 'بنمسح…');
         /* الرقم لازم يتقري قبل المسح: مستند techs (فيه phoneKey) بيتمسح في السلسلة */
         Promise.all([
@@ -6781,11 +6783,12 @@ function loadOwnerTechs(){
           toast('المسح ما بدأش (' + ((e && e.code) || '') + ')');
         });
       });
+      });
     });
     $$('[data-otclear]', host).forEach(function(b){
       b.addEventListener('click', function(){
         var key = b.getAttribute('data-otclear');
-        if(!window.confirm('هيتشال اللي على الرقم ده ويتفك الإيقاف. تكمل؟')) return;
+        uiConfirm('تصفير الرقم', 'هيتشال اللي على الرقم ده ويتفك الإيقاف.', 'أيوه صفّر', { danger: true }).then(function(ok){ if(!ok){ return; }
         busy(b, true, '…');
         var F = firebase.firestore.FieldValue;
         fb.db.collection('phones').doc(key).set({
@@ -6793,6 +6796,7 @@ function loadOwnerTechs(){
           fineFor: F.delete(), finedAt: F.delete(), fineAmount: F.delete(), updatedAt: F.serverTimestamp()
         }, { merge: true }).then(function(){ toast('اتصفّر'); loadOwnerTechs(); loadOwnerBalances(); })
           .catch(function(e){ busy(b, false); toast('ما كملش (' + ((e && e.code) || '') + ')'); });
+      });
       });
     });
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الفنيين دلوقتي.</p>'; });
@@ -6827,6 +6831,57 @@ function loadOwnerCusts(){
 }
 
 /* كل الطلبات */
+/* إلغاء طلب من لوحة المالك — الزرار ده كان ناقص: اللوحة كانت بتعرض الطلبات
+   من غير أي تصرف، فأي طلب غلط أو تجريبي كان بيقعد في السجل للأبد.
+   الإلغاء بيغيّر الحالة لـ«ملغي»، بيفك ميعاد الفني (slotLocks)، وبيعيد حساب
+   عدّاد شغله المفتوح عشان بوابة «٥ شغل مفتوح» في القواعد تفضل صح.
+   لو في فلوس متسجلة على الطلب، الإلغاء بيطلب سبب مكتوب يفضل في السجل. */
+var JOB_MONEY_STATES = ['inspected','quoted','final','agreed','parts','working','in_progress','approved'];
+function ownerCancelJob(id, d, btn){
+  d = d || {};
+  var st = String(d.status || '');
+  if(['done','cancelled','disputed'].indexOf(st) >= 0){ return; }
+  var hasMoney = JOB_MONEY_STATES.indexOf(st) >= 0 || Number(d.price || 0) > 0 || Number(d.finalAmount || 0) > 0;
+  var hint = hasMoney
+    ? 'في فلوس متسجلة على الطلب ده، فمحتاج سبب مكتوب يفضل في السجل.\n\nالطلب هيتلغي، وميعاد الفني هيتفك، والزبون هيشوف الطلب ملغي.'
+    : 'الطلب هيتلغي، وميعاد الفني هيتفك، والزبون هيشوف الطلب ملغي. مفيش فلوس متسجلة عليه، فمفيش غرامة.';
+  var ask = hasMoney
+    ? uiReason('إلغاء الطلب', hint, 'سبب الإلغاء', 'أيوه الغيه')
+    : uiConfirm('إلغاء الطلب', hint, 'أيوه الغيه', { danger: true }).then(function(v){ return v ? '' : null; });
+  ask.then(function(reason){
+    if(reason === null){ return; }
+    btn.disabled = true;
+    btn.textContent = 'بنلغي…';
+    var F = firebase.firestore.FieldValue;
+    return fb.db.collection('jobs').doc(id).update({
+      status: 'cancelled',
+      cancelReason: reason || 'إلغاء من الإدارة',
+      cancelBy: 'owner',
+      cancelledAt: F.serverTimestamp(),
+      updatedAt: F.serverTimestamp()
+    }).then(function(){
+      if(d.technicianUid && d.slotId){
+        return fb.db.collection('slotLocks').doc(d.technicianUid + '_' + d.slotId).delete().catch(function(){});
+      }
+    }).then(function(){
+      if(!d.technicianUid){ return; }
+      var OPEN = ['pending','accepted','inspected','final','agreed','parts','working','quoted','approved','in_progress'];
+      return fb.db.collection('jobs').where('technicianUid', '==', d.technicianUid).limit(200).get().then(function(sn){
+        var n = 0;
+        sn.forEach(function(x){ if(OPEN.indexOf(String((x.data() || {}).status)) >= 0){ n++; } });
+        return fb.db.collection('techs').doc(d.technicianUid).set({ openJobs: n, updatedAt: F.serverTimestamp() }, { merge: true });
+      }).catch(function(){});
+    }).then(function(){
+      toast('الطلب اتلغى');
+      loadOwnerAllJobs();
+    });
+  }).catch(function(e){
+    btn.disabled = false;
+    btn.textContent = 'إلغاء الطلب';
+    toast('الإلغاء ما كملش (' + ((e && e.code) || '') + ')');
+  });
+}
+
 function loadOwnerAllJobs(){
   var host = $('#ownerAllJobs');
   if(!host) return;
@@ -6839,13 +6894,23 @@ function loadOwnerAllJobs(){
       var x = r.d;
       var st = STATUS_LABEL[x.status] || TECH_STATUS_LABEL[x.status] || x.status || '—';
       var at = x.createdAt && x.createdAt.seconds ? new Date(x.createdAt.seconds * 1000) : null;
+      var canCancel = ['done','cancelled','disputed'].indexOf(String(x.status || '')) < 0;
       return '<article class="job"><header><b>' + esc(x.service || 'صيانة') + '</b><span class="badge ' + esc(x.status || '') + '">' + esc(st) + '</span></header>' +
         '<dl>' +
           '<div><dt>الطلب</dt><dd>' + esc(r.id.slice(-6).toUpperCase()) + (at ? ' · ' + ar(at.getDate()) + '/' + ar(at.getMonth() + 1) : '') + '</dd></div>' +
           '<div><dt>الفني</dt><dd>' + esc(x.technicianName || '—') + '</dd></div>' +
           '<div><dt>السعر</dt><dd>' + (Number(x.finalAmount || x.price || 0) ? money(Number(x.finalAmount || x.price || 0)) : '—') + '</dd></div>' +
-        '</dl></article>';
+        '</dl>' +
+        (canCancel ? '<div class="actions"><button class="btn btn-red btn-sm" type="button" data-ocancel="' + esc(r.id) + '">إلغاء الطلب</button></div>' : '') +
+        '</article>';
     }).join('');
+    $$('[data-ocancel]', host).forEach(function(b){
+      b.addEventListener('click', function(){
+        var id = b.getAttribute('data-ocancel');
+        var row = rows.filter(function(r){ return r.id === id; })[0];
+        ownerCancelJob(id, (row && row.d) || {}, b);
+      });
+    });
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الطلبات دلوقتي.</p>'; });
 }
 

@@ -981,7 +981,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   #panelBook{padding-bottom:104px}
 }
 </style>
-<meta name="build" content="2026-12-31.5">
+<meta name="build" content="2026-12-31.6">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها: الـservice worker بيجيب الصفحة من الشبكة الأول،
@@ -1767,7 +1767,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   </div>
 </noscript>
 
-<script src="shared.js?v=7"></script>
+<script src="shared.js?v=8"></script>
 <script src="work.js?v=1"></script>
 <script>
 /* =======================================================================
@@ -4813,7 +4813,7 @@ function bindCardActions(scope){
     b.addEventListener('click', function(){
       var parts = b.getAttribute('data-del').split(':');
       var col = parts[0], id = parts[1];
-      if(!confirm('تمسح السطر ده نهائي؟ مش هيرجع.')) return;
+      uiConfirm('مسح السطر', 'تمسح السطر ده نهائي؟ مش هيرجع.', 'أيوه امسح', { danger: true }).then(function(ok){ if(!ok){ return; }
       b.disabled = true;
       b.textContent = 'بيمسح…';
       fb.db.collection(col).doc(id).delete().then(function(){
@@ -4824,8 +4824,9 @@ function bindCardActions(scope){
       }).catch(function(){
         b.disabled = false;
         b.textContent = 'مسح';
-        alert('المسح ما كملش. جرّب تاني.');
+        uiAlert('المسح ما كملش. جرّب تاني.', 'المسح ما كملش');
       });
+    });
     });
   });
 }
@@ -4904,7 +4905,7 @@ function loadAdminConfig(){
         b.disabled = true;
         fb.db.collection('config').doc('app').set({ instantActivation: on, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
           .then(function(){ loadAdminConfig(); })
-          .catch(function(){ b.disabled = false; alert('الحفظ ما كملش.'); });
+          .catch(function(){ b.disabled = false; uiAlert('الحفظ ما كملش.', 'الحفظ ما كملش'); });
       });
     });
   }).catch(function(e){
@@ -4976,34 +4977,35 @@ function bindTechActions(scope){
     b.addEventListener('click', function(){
       b.disabled = true;
       fb.db.collection('users').doc(b.getAttribute('data-tech-activate')).update({ status: 'active', blockReason: '', updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
-        .then(function(){ loadAdminTechs(); }).catch(function(){ b.disabled = false; alert('مقدرتش أفعّله.'); });
+        .then(function(){ loadAdminTechs(); }).catch(function(){ b.disabled = false; uiAlert('مقدرتش أفعّله.', 'ما كملش'); });
     });
   });
   $$('[data-tech-block]', scope).forEach(function(b){
     b.addEventListener('click', function(){
-      var reason = prompt('سبب الإيقاف (هيتسجل مع التاريخ، ويقدر المالك يرجّعه في أي وقت):');
-      if(reason === null) return;
-      reason = clean(reason).slice(0, 200);
-      if(reason.length < 3){ alert('اكتب سبب واضح.'); return; }
+      uiReason('إيقاف الحساب', 'السبب هيتسجل مع التاريخ، ويقدر المالك يرجّعه في أي وقت.', 'سبب الإيقاف').then(function(r){
+      if(r === null) return;
+      var reason = clean(r).slice(0, 200);
+      if(reason.length < 3){ return; }
       b.disabled = true;
       fb.db.collection('users').doc(b.getAttribute('data-tech-block')).update({
         status: 'blocked',
         blockReason: reason,
         blockedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }).then(function(){ loadAdminTechs(); }).catch(function(){ b.disabled = false; alert('مقدرتش أوقفه.'); });
+      }).then(function(){ loadAdminTechs(); }).catch(function(){ b.disabled = false; uiAlert('مقدرتش أوقفه.', 'ما كملش'); });
+    });
     });
   });
   $$('[data-tech-delete]', scope).forEach(function(b){
     b.addEventListener('click', function(){
       var id = b.getAttribute('data-tech-delete');
-      if(!confirm('مسح نهائي؟ ده مش إيقاف — ده بيمسح الحساب وبياناته.')) return;
-      if(!confirm('تأكيد تاني: مسح الشخص بيمسح كمان سجل شغله وتقييماته، ولو فيه خلاف على طلب مش هيكون فيه دليل. تكمّل؟')) return;
+      uiConfirm('مسح نهائي', 'ده مش إيقاف — ده بيمسح الحساب وبياناته.\n\nومسح الشخص بيمسح كمان سجل شغله وتقييماته، ولو فيه خلاف على طلب مش هيكون فيه دليل.', 'أيوه امسح', { danger: true }).then(function(ok){ if(!ok){ return; }
       b.disabled = true;
       fb.db.collection('users').doc(id).delete()
         .then(function(){ return fb.db.collection('users').doc(id).collection('private').doc('contact').delete().catch(function(){}); })
         .then(function(){ loadAdminTechs(); })
-        .catch(function(){ b.disabled = false; alert('المسح ما كملش.'); });
+        .catch(function(){ b.disabled = false; uiAlert('المسح ما كملش.', 'المسح ما كملش'); });
+    });
     });
   });
 }
@@ -5219,7 +5221,7 @@ function accDelete(){
   var when = accWhen(days);
   var msg = 'هيتشال حسابك وبياناتك من صنايعي حالاً، وهتخرج من الموقع.\n\nمش هتقدر تعمل حساب بنفس الرقم قبل ' + when + ' (' + ar(days) + ' يوم).';
   if(role === 'technician'){ msg += '\n\nاللي عليك من عمولات أو غرامات بيفضل مستحق ومش بيتشال بحذف الحساب.'; }
-  if(!window.confirm(msg)){ return; }
+  uiConfirm('حذف الحساب', msg, 'أيوه امسح', { danger: true }).then(function(ok){ if(!ok){ return; }
   var phone = normPhone((fb.contact && fb.contact.phone) || p.phone || '');
   var key = p.phoneKey || (phone ? phoneKeyOf(phone) : '');
   var btn = document.getElementById('accDel');
@@ -5251,18 +5253,19 @@ function accDelete(){
   }).then(function(){
     try{ localStorage.removeItem('sanay3yDraft'); }catch(e){}
     renderAccount();
-    alert('اتقفل حسابك. تقدر ترجع تعمل حساب تاني بعد ' + when + '.');
+    uiAlert('اتقفل حسابك. تقدر ترجع تعمل حساب تاني بعد ' + when + '.', 'الحساب اتقفل');
   }).catch(function(e){
     if(e && e.code === 'acc/auth-left'){
       try{ fb.auth.signOut(); }catch(x){}
       renderAccount();
-      alert('بياناتك اتشالت من صنايعي، لكن الحساب نفسه ما اتقفلش — يعني تقدر تدخل بيه تاني.\n\nعلشان نقفله: ادخل تاني بنفس الإيميل وكلمة السر، وبعدها اضغط «احذف حسابي» مرة كمان. ولو ما نفعش، كلّمنا على ' + (CONFIG.PHONE_LOCAL || '') + '.');
+      uiAlert('بياناتك اتشالت من صنايعي، لكن الحساب نفسه ما اتقفلش — يعني تقدر تدخل بيه تاني.\n\nعلشان نقفله: ادخل تاني بنفس الإيميل وكلمة السر، وبعدها اضغط «احذف حسابي» مرة كمان. ولو ما نفعش، كلّمنا على ' + (CONFIG.PHONE_LOCAL || '') + '.', 'الحساب ما اتقفلش');
       return;
     }
     fail('الحذف ما كملش' + (e && e.code === 'permission-denied'
       ? ' — السيرفر رفض المسح، وحسابك لسه زي ما هو.'
       : (e && e.code ? ' (' + e.code + ')' : '') + '. جرّب تاني أو كلّمنا.'));
   });
+});
 }
 
 try{ renderAccount(); }catch(e){}
