@@ -6676,8 +6676,13 @@ function ownerContactGuard(uid, role){
     var u = (us && us.exists) ? (us.data() || {}) : {};
     var t = (tch && tch.exists) ? (tch.data() || {}) : {};
     var key = String(u.phoneKey || t.phoneKey || '');
-    var phP = key ? fb.db.collection('phones').doc(key).get().catch(function(){ return null; })
-                  : Promise.resolve(null);
+    /* بعد «امسح بيانات التواصل» الرقم مش على الحساب، فبنلاقي مستند الرقم من صاحبه.
+       من غيره الرصيد اللي عليه يختفي من البوابة، والرقم ما يتقفلش وقت المسح النهائي. */
+    var phP = key
+      ? fb.db.collection('phones').doc(key).get().catch(function(){ return null; })
+      : fb.db.collection('phones').where('uid','==',uid).limit(5).get()
+          .then(function(sn){ return sn.docs.length ? sn.docs[0] : null; })
+          .catch(function(){ return null; });
     return phP.then(function(ph){
       var p = (ph && ph.exists) ? (ph.data() || {}) : {};
       var why = [];
@@ -6825,15 +6830,22 @@ function ownerDeleteTech(uid, b){
     /* قواعد النشر بتسمح للمالك يحدّث مستند الرقم الموجود، ومبتسمحلوش يعمله من
        الأول (create بيرجع permission-denied). فبنقفل الرقم لو المستند موجود،
        ولو مش موجود مفيش رقم متسجل يتقفل. */
-    if(pkey){
-      steps.push(['قفل الرقم', function(){
-        var ref = fb.db.collection('phones').doc(pkey);
+    steps.push(['قفل الرقم', function(){
+      /* الرقم ممكن يكون اتشال من الحساب في «امسح بيانات التواصل»، فبنلاقي
+         مستند الرقم من صاحبه بدل ما نقفل مستند مش موجود. */
+      var find = pkey
+        ? Promise.resolve(pkey)
+        : fb.db.collection('phones').where('uid','==',uid).limit(5).get()
+            .then(function(sn){ return sn.docs.length ? sn.docs[0].id : ''; });
+      return find.then(function(key){
+        if(!key){ return 'skip'; }
+        var ref = fb.db.collection('phones').doc(key);
         return ref.get().then(function(sn){
-          if(!sn.exists){ return 'skip'; }
+          if(!sn.exists || (sn.data().uid && sn.data().uid !== uid)){ return 'skip'; }
           return ref.update({ deletedUntil: lockUntil, deletedAt: F.serverTimestamp(), deletedRole: 'technician' });
         });
-      }]);
-    }
+      });
+    }]);
     var done = [];
     var chain = Promise.resolve();
     steps.forEach(function(st){
@@ -6882,15 +6894,20 @@ function ownerDeleteCustomer(uid, b){
       ['بيانات التواصل', function(){ return fb.db.collection('users').doc(uid).collection('private').doc('contact').delete(); }],
       ['الحساب', function(){ return fb.db.collection('users').doc(uid).delete(); }]
     ];
-    if(pkey){
-      steps.push(['قفل الرقم', function(){
-        var ref = fb.db.collection('phones').doc(pkey);
+    steps.push(['قفل الرقم', function(){
+      var find = pkey
+        ? Promise.resolve(pkey)
+        : fb.db.collection('phones').where('uid','==',uid).limit(5).get()
+            .then(function(sn){ return sn.docs.length ? sn.docs[0].id : ''; });
+      return find.then(function(key){
+        if(!key){ return 'skip'; }
+        var ref = fb.db.collection('phones').doc(key);
         return ref.get().then(function(sn){
           if(!sn.exists || sn.data().uid !== uid){ return 'skip'; }
           return ref.update({ deletedUntil: lockUntil, deletedAt: F.serverTimestamp(), deletedRole: 'customer' });
         });
-      }]);
-    }
+      });
+    }]);
     var done = [];
     var chain = Promise.resolve();
     steps.forEach(function(st){
