@@ -56,6 +56,10 @@
   .cta .btn{width:100%}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .hint{color:var(--muted);font-size:.82rem;margin:8px 0 0}
+  .own{border-color:var(--gold-line);background:linear-gradient(180deg,rgba(168,128,47,.10),rgba(168,128,47,.03))}
+  .own h2{color:var(--gold-bright)}
+  .own .row2{margin-top:10px}
+  .own .btn-gold{color:#1d160c}
   .empty{text-align:center;color:var(--muted);padding:40px 10px}
   .empty b{display:block;color:var(--ink);font-size:1.1rem;margin-bottom:6px}
   .pv{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.93);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -87,9 +91,18 @@
 
     <div class="badges" id="badges"></div>
 
+    <section class="card own" id="ownerShare" hidden>
+      <h2>دي صفحتك</h2>
+      <p class="sub">ابعت اللينك ده لأي زبون على واتساب — بيفتح صفحتك على طول.</p>
+      <div class="row2">
+        <a class="btn btn-gold" id="ownWaBtn" target="_blank" rel="noopener" href="#">ابعت على واتساب</a>
+        <button class="btn btn-ghost" type="button" id="ownCopyBtn">انسخ اللينك</button>
+      </div>
+    </section>
+
     <div class="cta">
       <a class="btn btn-gold" id="bookBtn" href="./">احجز مع الصنايعي ده</a>
-      <div class="row2">
+      <div class="row2" id="custShare">
         <a class="btn btn-ghost" id="waBtn" target="_blank" rel="noopener" href="#">ابعتها على واتساب</a>
         <button class="btn btn-ghost" type="button" id="copyBtn">انسخ اللينك</button>
       </div>
@@ -229,6 +242,24 @@ function render(t){
   var here = location.href.split('?')[0].split('#')[0];
   var myUrl = here + '?u=' + encodeURIComponent(uidFromUrl());
   $('#bookBtn').setAttribute('href', './?tech=' + encodeURIComponent(uidFromUrl()));
+
+  /* الصنايعي صاحب الصفحة بس هو اللي بيشوف زرار الشارك.
+     أي حد تاني (زبون أو زائر) مبيشوفوش. */
+  var isOwner = !!(fb.user && fb.user.uid && String(fb.user.uid) === String(uidFromUrl()));
+  var waText = 'أنا ' + name + ' على صنايعي — صيانة منزلية في القاهرة الكبرى.\nاحجز من هنا: ' + myUrl;
+  $('#custShare').hidden = isOwner;
+  $('#ownerShare').hidden = !isOwner;
+  if(isOwner){
+    $('#ownWaBtn').setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent(waText));
+    $('#ownCopyBtn').addEventListener('click', function(){
+      var done = function(){ $('#ownCopyBtn').textContent = 'اتنسخ ✓'; };
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(myUrl).then(done).catch(function(){ window.prompt('انسخ اللينك:', myUrl); });
+      } else {
+        window.prompt('انسخ اللينك:', myUrl);
+      }
+    });
+  }
   $('#waBtn').setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent(name + ' — صنايعي على صنايعي\n' + myUrl));
   $('#copyBtn').addEventListener('click', function(){
     var done = function(){ $('#copyBtn').textContent = 'اتنسخ ✓'; };
