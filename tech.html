@@ -252,7 +252,8 @@ function render(t){
      أي حد تاني (زبون أو زائر) مبيشوفوش. */
   var isOwner = !!(fb.user && fb.user.uid && String(fb.user.uid) === String(uidFromUrl()));
   var waText = 'أنا ' + name + ' على صنايعي — صيانة منزلية في القاهرة الكبرى.\nاحجز من هنا: ' + myUrl;
-  $('#custShare').hidden = isOwner;
+  /* صف المشاركة بتاع الزبون مبيظهرش لحد: الزرار ده للفني صاحب الصفحة بس. */
+  $('#custShare').hidden = true;
   $('#ownerShare').hidden = !isOwner;
   if(isOwner){
     $('#ownWaBtn').setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent(waText));
