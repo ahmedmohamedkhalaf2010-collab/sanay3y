@@ -380,6 +380,7 @@ function ensureLeaflet(){
 var S = {
   user: null,
   profile: null,     /* users/{uid} */
+  tech: null,        /* techs/{uid} — نفس المستند اللي الزبون بيقرا منه */
   contact: null,     /* users/{uid}/private/contact */
   tab: { technician:'feed', customer:'jobs' },
   maps: {},
@@ -628,6 +629,9 @@ function loadProfile(uid){
     return fb.db.collection('users').doc(uid).collection('private').doc('contact').get();
   }).then(function(c){
     S.contact = c.exists ? c.data() : null;
+    return fb.db.collection('techs').doc(uid).get()
+      .then(function(t){ S.tech = t.exists ? t.data() : null; })
+      .catch(function(){ S.tech = null; });
     return fb.db.collection('config').doc('app').get().then(function(cfg){
       S.cfg = cfg.exists ? cfg.data() : {};
       S.instant = !!(S.cfg && S.cfg.instantActivation === true);
@@ -655,7 +659,7 @@ function saveTech(){
   /* مواعيد الشغل: كل يوم من ساعة لساعة. الفترات (صبح/بعد العصر/بالليل)
      بتتشتق من الساعات دي، عشان باقي الموقع القديم يفضل شغال زي ما هو. */
   var avail = {};
-  if(S.profile && S.profile.avail && S.profile.avail.now === false){ avail.now = false; }
+  if(S.tech && S.tech.avail && S.tech.avail.now === false){ avail.now = false; }
   $$('#availGrid [data-day-on]').forEach(function(cb){
     var d = cb.getAttribute('data-day-on');
     var fs = document.querySelector('[data-day-from="' + d + '"]');
@@ -1406,15 +1410,19 @@ function syncOpenJobs(){
 }
 
 /* ---------- «متاح دلوقتي»: الفني بيفتح/يقفل نفسه ----------
-   الحالة بتتخزن في حقل available على ملف الفني. الحقل لو مش موجود = متاح،
-   عشان الحسابات القديمة ما تقفش من غير ما حد يلمسها. */
-function isAvailable(p){ return !(p && p.avail && p.avail.now === false); }
+   الحالة بتتخزن في techs/{uid}.avail.now — نفس المستند اللي الزبون بيقرا منه،
+   فمفيش نسختين بيقولوا كلام مختلف. المفتاح لو مش موجود = متاح، عشان الحسابات
+   القديمة ما تقفش من غير ما حد يلمسها. */
+function isAvailable(){
+  var a = (S.tech && S.tech.avail) || null;
+  return !(a && a.now === false);
+}
 
-function paintAvailBar(p){
+function paintAvailBar(){
   var bar = document.getElementById('availBar');
   var sw = document.getElementById('availSwitch');
   if(!bar || !sw){ return; }
-  var on = isAvailable(p);
+  var on = isAvailable();
   sw.setAttribute('aria-checked', on ? 'true' : 'false');
   bar.classList.toggle('on', on);
   var st = document.getElementById('availState');
@@ -1426,25 +1434,29 @@ function paintAvailBar(p){
 function setAvailable(on){
   var sw = document.getElementById('availSwitch');
   if(!sw || !S.user){ return; }
-  var before = isAvailable(S.profile);
+  var before = isAvailable();
   if(before === on){ return; }
   sw.disabled = true;
-  if(S.profile){ S.profile.avail = S.profile.avail || {}; if(on){ delete S.profile.avail.now; } else { S.profile.avail.now = false; } }
-  paintAvailBar(S.profile);
-  var nextAvail = {};
-  var cur = (S.profile && S.profile.avail) || {};
-  for(var k in cur){ if(Object.prototype.hasOwnProperty.call(cur, k) && k !== 'now'){ nextAvail[k] = cur[k]; } }
-  if(!on){ nextAvail.now = false; }
+  if(!S.tech){ S.tech = {}; }
+  if(!S.tech.avail){ S.tech.avail = {}; }
+  var mirror = {};
+  for(var k in S.tech.avail){ if(Object.prototype.hasOwnProperty.call(S.tech.avail, k) && k !== 'now'){ mirror[k] = S.tech.avail[k]; } }
+  if(!on){ mirror.now = false; }
+  S.tech.avail = mirror;
+  paintAvailBar();
+  /* الفتح لازم يمسح المفتاح نفسه (delete) — الـmerge في فايرستور بيدمج الخرايط
+     ومبيمسحش مفتاح جوه خريطة لمجرد إنه مش مبعوت. */
+  var patch = on ? { now: firebase.firestore.FieldValue.delete() } : { now: false };
   fb.db.collection('techs').doc(S.user.uid).set({
-    avail: nextAvail,
+    avail: patch,
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   }, { merge: true }).then(function(){
     sw.disabled = false;
     toast(on ? 'انت متاح دلوقتي — الزبون هيشوفك' : 'قفلت الاستلام — مش هيوصلك طلبات جديدة');
   }).catch(function(e){
     sw.disabled = false;
-    if(S.profile){ S.profile.avail = S.profile.avail || {}; if(before){ delete S.profile.avail.now; } else { S.profile.avail.now = false; } }
-    paintAvailBar(S.profile);
+    if(S.tech){ S.tech.avail = S.tech.avail || {}; if(before){ delete S.tech.avail.now; } else { S.tech.avail.now = false; } }
+    paintAvailBar();
     var code = (e && e.code) || '';
     toast(code === 'permission-denied' ? 'مقدرناش نحفظ الحالة — حدّث الصفحة وجرّب تاني.' : 'النت فصل. جرّب تاني.');
   });
@@ -1481,7 +1493,7 @@ function renderTechShell(){
   $('#techHi').textContent = hiName(p) ? ('أهلاً ' + hiName(p)) : 'أهلاً بيك';
   var trades = (p.trades || []).map(function(t){ return TRADE_LABEL[t] || t; }).join('، ');
   $('#techSub').textContent = trades ? ('بتشتغل في: ' + trades) : 'لسه مفيش تخصصات — كمّل بياناتك';
-  paintAvailBar(p);
+  paintAvailBar();
   bindAvailSwitch();
   $('#techRadiusBadge').textContent = p.radiusKm ? (ar(p.radiusKm) + ' كم من ' + (p.zone || 'مكانك')) : 'مفيش مسافة محددة';
   /* اللي عليه فلوس لازم يشوفها في شاشته الأساسية مش مدفونة في تاب */
@@ -6685,7 +6697,7 @@ function loadOwnerTechs(){
       var ts = firebase.firestore.FieldValue.serverTimestamp();
       return fb.db.collection('users').doc(uid).update({ status: status, updatedAt: ts })
         .then(function(){ return fb.db.collection('techs').doc(uid).set({ status: status, updatedAt: ts }, { merge: true }).catch(function(){}); })
-        .then(function(){ toast(msg); loadOwnerTechs(); });
+        .then(function(){ toast(msg); loadOwnerTechs(); try{ loadOwnerPending(); }catch(e){} });
     }
     $$('[data-otact]', host).forEach(function(b){
       b.addEventListener('click', function(){

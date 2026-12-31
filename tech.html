@@ -232,7 +232,12 @@ function render(t){
   } else {
     badges += '<span class="badge">لسه مفيش تقييمات</span>';
   }
-  badges += '<span class="badge ok">موثق — الإدارة راجعت صورته وبطاقته</span>';
+  /* الشارة لازم تقول الحقيقة: لو مفيش صورة وبطاقة على الملف، منقدرش نقول
+     إن الإدارة راجعتهما. */
+  var hasDocs = !!(t.photo && (t.idPhoto || t.faceVerified));
+  badges += hasDocs
+    ? '<span class="badge ok">موثق — الإدارة راجعت صورته وبطاقته</span>'
+    : '<span class="badge">موثق — الإدارة فعّلت حسابه</span>';
   $('#badges').innerHTML = badges;
 
   $('#aboutLine').textContent = labels.length
