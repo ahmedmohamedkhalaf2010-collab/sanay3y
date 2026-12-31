@@ -932,6 +932,10 @@ input,textarea,select{min-height:52px;border-radius:var(--radius-sm);font-size:1
 
 /* كارت الفني: تقييم واضح + عدد الشغلانات */
 .techpick b{display:block;font-size:.95rem;font-weight:800;line-height:1.4}
+.tp-av{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;background:rgba(31,125,74,.12);border:1px solid rgba(31,125,74,.4);color:#1a7343;font-size:.62rem;font-weight:800;vertical-align:middle}
+.tp-na{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;background:rgba(36,28,17,.07);border:1px solid var(--line);color:var(--muted);font-size:.62rem;font-weight:800;vertical-align:middle}
+.techpick.is-closed{opacity:.72;cursor:not-allowed}
+.techpick.is-closed:hover{border-color:var(--line)}
 .tp-ok{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;background:rgba(168,128,47,.14);
   border:1px solid rgba(168,128,47,.28);color:var(--gold-bright);font-size:.62rem;font-weight:800;vertical-align:2px;white-space:nowrap}
 .tp-meta{display:block;color:var(--muted);font-size:.78rem;margin-top:3px;line-height:1.55}
@@ -977,7 +981,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   #panelBook{padding-bottom:104px}
 }
 </style>
-<meta name="build" content="2026-12-31.2">
+<meta name="build" content="2026-12-31.3">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها: الـservice worker بيجيب الصفحة من الشبكة الأول،
@@ -3495,9 +3499,10 @@ function loadTechs(){
           ? distanceKm(pin, { lat: t.lat, lng: t.lng }) : 0;
         if(typeof state.lat === 'number' && dist > (t.radiusKm || 20)){ why.far++; return; }
         if(busy[doc.id]){ why.busy++; return; }
-        rows.push({ id: doc.id, t: t, dist: dist, jobs: (typeof ph.freeUsed === 'number' ? ph.freeUsed : 0) });
+        rows.push({ id: doc.id, t: t, dist: dist, jobs: (typeof ph.freeUsed === 'number' ? ph.freeUsed : 0), av: !(t.avail && t.avail.now === false) });
       });
       rows.sort(function(a, b){
+        if(a.av !== b.av){ return a.av ? -1 : 1; }
         var ra = a.t.ratingCount ? a.t.ratingSum / a.t.ratingCount : 0;
         var rb = b.t.ratingCount ? b.t.ratingSum / b.t.ratingCount : 0;
         if(rb !== ra) return rb - ra;
@@ -3531,6 +3536,9 @@ function loadTechs(){
         return '<div class="techpick-wrap">' + techRow(r) +
           '<div class="workstrip" data-workstrip="' + esc(r.id) + '"></div></div>';
       }).join('');
+      if(!rows.some(function(r){ return r.av; })){
+        techNote('في صنايعية في تخصصك، بس كلهم قافلين استلام الشغل دلوقتي. جرّب تاني بعد شوية، أو ارجع خطوة واختار ميعاد تاني.');
+      }
       paintWorkStrips(rows);
       $$('#techList .techpick').forEach(function(b){ b.addEventListener('click', function(){ pickTech(b); }); });
       paintRebook(rows);
@@ -3594,9 +3602,13 @@ function techRow(r){
     ? '<span class="tp-rate"><b>' + (Math.round((sum / cnt) * 10) / 10).toFixed(1) + '</b><i aria-hidden="true">★</i></span>' +
       '<span class="tp-count">' + cnt + ' تقييم</span>'
     : '<span class="tp-count">لسه مفيش تقييمات</span>';
-  return '<button type="button" class="techpick" data-uid="' + esc(r.id) + '" data-name="' + esc(t.name || '') + '" data-phone="' + esc(phone) + '" data-photo="' + esc(t.photo || '') + '" data-topic="' + esc(t.notifyTopic || '') + '">' +
+  var closed = (r.av === false);
+  var avChip = closed
+    ? '<span class="tp-na">مش متاح دلوقتي</span>'
+    : '<span class="tp-av">متاح دلوقتي</span>';
+  return '<button type="button" class="techpick' + (closed ? ' is-closed' : '') + '"' + (closed ? ' disabled aria-disabled="true"' : '') + ' data-uid="' + esc(r.id) + '" data-name="' + esc(t.name || '') + '" data-phone="' + esc(phone) + '" data-photo="' + esc(t.photo || '') + '" data-topic="' + esc(t.notifyTopic || '') + '">' +
       '<span class="tp-wrap">' + (t.photo ? '<img class="tp-face" src="' + esc(t.photo) + '" alt="" loading="lazy">' : '') +
-      '<span class="tp-main"><b>' + esc(t.name || 'صنايعي') + '<span class="tp-ok">موثق</span></b>' +
+      '<span class="tp-main"><b>' + esc(t.name || 'صنايعي') + '<span class="tp-ok">موثق</span>' + avChip + '</b>' +
       '<span class="tp-meta">' + esc(meta.join(' · ')) + '</span></span></span>' +
       '<span class="tp-side">' + rateHtml + '</span>' +
     '</button>';

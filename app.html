@@ -59,7 +59,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="صنايعي">
 <meta name="application-name" content="صنايعي">
-<meta name="build" content="2026-12-31.2">
+<meta name="build" content="2026-12-31.3">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها من الشبكة (service worker)، مش بإعادة تحميل الصفحة. -->
@@ -183,6 +183,13 @@
           <p style="margin:4px 0 0;color:var(--muted);font-size:.9rem" id="techSub">صنايعي</p>
         </div>
         <span class="badge" id="techRadiusBadge">—</span>
+      </div>
+      <div class="availbar" id="availBar">
+        <div>
+          <b id="availState">مقفول</b>
+          <small id="availHint">مش هيوصلك طلبات جديدة</small>
+        </div>
+        <button type="button" class="switch" id="availSwitch" role="switch" aria-checked="false" aria-label="متاح دلوقتي"><span class="knob"></span></button>
       </div>
       <div class="note warn" id="techPending" hidden>
         <b>حسابك قيد المراجعة.</b> هنراجع بياناتك خلال ٢٤ ساعة من وقت التسجيل. لو فيه حاجة ناقصة أو مش واضحة بنقولك عليها.

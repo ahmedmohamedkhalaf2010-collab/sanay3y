@@ -655,6 +655,7 @@ function saveTech(){
   /* مواعيد الشغل: كل يوم من ساعة لساعة. الفترات (صبح/بعد العصر/بالليل)
      بتتشتق من الساعات دي، عشان باقي الموقع القديم يفضل شغال زي ما هو. */
   var avail = {};
+  if(S.profile && S.profile.avail && S.profile.avail.now === false){ avail.now = false; }
   $$('#availGrid [data-day-on]').forEach(function(cb){
     var d = cb.getAttribute('data-day-on');
     var fs = document.querySelector('[data-day-from="' + d + '"]');
@@ -1345,7 +1346,7 @@ function profileMissing(p){
   var ph = (p && p.phone) || (S && S.contact && S.contact.phone) || '';
   if(!ph || normPhone(ph).length < 11){ miss.push('رقم موبايل'); }
   if(!(p.trades || []).length){ miss.push('نوع الشغل'); }
-  if(!p.avail || !Object.keys(p.avail).length){ miss.push('مواعيدك'); }
+  if(!p.avail || !Object.keys(p.avail).filter(function(k){ return k !== 'now'; }).length){ miss.push('مواعيدك'); }
   /* الحفظ بيرفض من غير دبوس على الخريطة (saveTech بيقف عند tGeo)،
      وكان الدبوس مش في اللستة دي — فالفني بيكمّل كل حاجة مكتوبة وبرضه مش عارف
      هو مش قادر يحفظ ليه. */
@@ -1404,6 +1405,60 @@ function syncOpenJobs(){
   }).catch(function(){});
 }
 
+/* ---------- «متاح دلوقتي»: الفني بيفتح/يقفل نفسه ----------
+   الحالة بتتخزن في حقل available على ملف الفني. الحقل لو مش موجود = متاح،
+   عشان الحسابات القديمة ما تقفش من غير ما حد يلمسها. */
+function isAvailable(p){ return !(p && p.avail && p.avail.now === false); }
+
+function paintAvailBar(p){
+  var bar = document.getElementById('availBar');
+  var sw = document.getElementById('availSwitch');
+  if(!bar || !sw){ return; }
+  var on = isAvailable(p);
+  sw.setAttribute('aria-checked', on ? 'true' : 'false');
+  bar.classList.toggle('on', on);
+  var st = document.getElementById('availState');
+  var hint = document.getElementById('availHint');
+  if(st){ st.textContent = on ? 'متاح دلوقتي' : 'مقفول'; }
+  if(hint){ hint.textContent = on ? 'الزبون بيشوفك ويقدر يختارك' : 'مش هيوصلك طلبات جديدة لحد ما تفتحه'; }
+}
+
+function setAvailable(on){
+  var sw = document.getElementById('availSwitch');
+  if(!sw || !S.user){ return; }
+  var before = isAvailable(S.profile);
+  if(before === on){ return; }
+  sw.disabled = true;
+  if(S.profile){ S.profile.avail = S.profile.avail || {}; if(on){ delete S.profile.avail.now; } else { S.profile.avail.now = false; } }
+  paintAvailBar(S.profile);
+  var nextAvail = {};
+  var cur = (S.profile && S.profile.avail) || {};
+  for(var k in cur){ if(Object.prototype.hasOwnProperty.call(cur, k) && k !== 'now'){ nextAvail[k] = cur[k]; } }
+  if(!on){ nextAvail.now = false; }
+  fb.db.collection('techs').doc(S.user.uid).set({
+    avail: nextAvail,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }, { merge: true }).then(function(){
+    sw.disabled = false;
+    toast(on ? 'انت متاح دلوقتي — الزبون هيشوفك' : 'قفلت الاستلام — مش هيوصلك طلبات جديدة');
+  }).catch(function(e){
+    sw.disabled = false;
+    if(S.profile){ S.profile.avail = S.profile.avail || {}; if(before){ delete S.profile.avail.now; } else { S.profile.avail.now = false; } }
+    paintAvailBar(S.profile);
+    var code = (e && e.code) || '';
+    toast(code === 'permission-denied' ? 'مقدرناش نحفظ الحالة — حدّث الصفحة وجرّب تاني.' : 'النت فصل. جرّب تاني.');
+  });
+}
+
+function bindAvailSwitch(){
+  var sw = document.getElementById('availSwitch');
+  if(!sw || sw.__bound){ return; }
+  sw.__bound = true;
+  sw.addEventListener('click', function(){
+    setAvailable(sw.getAttribute('aria-checked') !== 'true');
+  });
+}
+
 function renderTechShell(){
   paintDeleteAccount('technician');
   var p = S.profile;
@@ -1426,6 +1481,8 @@ function renderTechShell(){
   $('#techHi').textContent = hiName(p) ? ('أهلاً ' + hiName(p)) : 'أهلاً بيك';
   var trades = (p.trades || []).map(function(t){ return TRADE_LABEL[t] || t; }).join('، ');
   $('#techSub').textContent = trades ? ('بتشتغل في: ' + trades) : 'لسه مفيش تخصصات — كمّل بياناتك';
+  paintAvailBar(p);
+  bindAvailSwitch();
   $('#techRadiusBadge').textContent = p.radiusKm ? (ar(p.radiusKm) + ' كم من ' + (p.zone || 'مكانك')) : 'مفيش مسافة محددة';
   /* اللي عليه فلوس لازم يشوفها في شاشته الأساسية مش مدفونة في تاب */
   var fee = Number(p.cancelFeeDue) || 0;

@@ -117,6 +117,23 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--gold-line);borde
 .chips input{position:absolute;opacity:0;pointer-events:none}
 .chips label:has(input:checked){border-color:var(--gold-bright);background:#f3e8cf;color:var(--gold-bright)}
 
+
+/* ---------- «متاح دلوقتي»: سويتش الفني ---------- */
+.availbar{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:14px 0 2px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);
+  background:var(--surface-2);transition:background .18s ease,border-color .18s ease}
+.availbar.on{background:rgba(31,125,74,.10);border-color:rgba(31,125,74,.45)}
+.availbar b{display:block;font-size:1rem;line-height:1.3}
+.availbar small{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}
+.availbar.on b{color:#1a7343}
+.switch{position:relative;flex:0 0 auto;width:58px;height:32px;padding:0;border:1px solid #2a2a2a;
+  border-radius:999px;background:#141414;cursor:pointer;transition:background .18s ease,border-color .18s ease;direction:ltr}
+.switch .knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:left .18s ease}
+.switch[aria-checked="true"]{background:var(--green);border-color:var(--green)}
+.switch[aria-checked="true"] .knob{left:29px}
+.switch[disabled]{opacity:.6;cursor:progress}
+
 /* ---------- التابات ---------- */
 .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-block:16px;overflow-x:auto;max-width:100%;min-width:0;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
