@@ -6669,21 +6669,12 @@ function ownerContactGuard(uid, role){
     .catch(function(){ return null; });
   var userP = fb.db.collection('users').doc(uid).get().catch(function(){ return null; });
   var techP = role === 'technician'
-    ? Promise.all([
-        fb.db.collection('techs').doc(uid).get().catch(function(){ return null; }),
-        fb.db.collection('slotLocks').where('uid','==',uid).limit(20).get().catch(function(){ return null; }),
-        fb.db.collection('slotLocks').where('techUid','==',uid).limit(20).get().catch(function(){ return null; })
-      ])
+    ? fb.db.collection('techs').doc(uid).get().catch(function(){ return null; })
     : Promise.resolve(null);
   return Promise.all([jobsP, userP, techP]).then(function(res){
     var jobs = res[0], us = res[1], tch = res[2];
     var u = (us && us.exists) ? (us.data() || {}) : {};
-    var t = tch ? ((tch[0] && tch[0].exists) ? (tch[0].data() || {}) : {}) : {};
-    var locks = [];
-    if(tch){
-      if(tch[1]){ tch[1].forEach(function(d){ locks.push(d.id); }); }
-      if(tch[2]){ tch[2].forEach(function(d){ if(locks.indexOf(d.id) < 0){ locks.push(d.id); } }); }
-    }
+    var t = (tch && tch.exists) ? (tch.data() || {}) : {};
     var key = String(u.phoneKey || t.phoneKey || '');
     var phP = key ? fb.db.collection('phones').doc(key).get().catch(function(){ return null; })
                   : Promise.resolve(null);
@@ -6702,7 +6693,7 @@ function ownerContactGuard(uid, role){
       }
       if(openJob){
         why.push('عليه طلب لسه مفتوح: ' + ownerJobWhat(openJob.x) + ' رقم ' + ownerJobCode(openJob.id) +
-          ' (' + (STATUS_LABEL[String(openJob.x.status)] || 'مفتوح') + '). اقفله أو الغيه الأول.');
+          ' (' + (STATUS_LABEL[String(openJob.x.status)] || 'مفتوح') + ') — والميعاد محجوز عليه. اقفله أو الغيه الأول.');
       }
       if(disputeJob){
         why.push('عليه نزاع مفتوح على الطلب ' + ownerJobCode(disputeJob.id) + '. اقفله من تاب «الشكاوى» الأول.');
@@ -6713,14 +6704,13 @@ function ownerContactGuard(uid, role){
       if(role === 'technician'){
         var debt = Number(p.debt || 0);
         if(debt > 0){ why.push('عليه ' + money(debt) + ' للمنصة (رصيد/عمولات) — لازم يتسدد الأول.'); }
-        if(locks.length){ why.push('عنده ميعاد محجوز في الجدول — لازم يتفك الأول.'); }
       } else {
         var fee = Number(u.cancelFeeDue || 0);
         if(fee > 0){ why.push('عليه غرامة إلغاء ' + money(fee) + ' — لازم تتسدد الأول.'); }
         if(u.disputeDue === true){ why.push('عليه نزاع مسجل على حسابه — لازم يتقفل الأول.'); }
       }
       if(!why.length){ return { blocked: false, text: '' }; }
-      return { blocked: true, text: 'مش هينفع نمسح بياناته دلوقتي:\n\n• ' + why.join('\n\n• ') +
+      return { blocked: true, text: '• ' + why.join('\n\n• ') +
         '\n\nاقفل اللي فوق الأول، وبعدين جرّب تاني.' };
     });
   });
