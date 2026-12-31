@@ -6648,6 +6648,287 @@ function loadOwnerStats(){
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الأرقام دلوقتي.</p>'; });
 }
 
+/* ======================= لوحة المالك: بيانات التواصل والحذف =======================
+   زرارين على كل كارت في تاب «الفنيين» وتاب «الزباين»:
+   • «امسح بيانات التواصل» — الاسم والرقم والإيميل والواتساب والعنوان بيتشالوا،
+     والحساب وطلباته وتقييماته وتاريخه بيفضلوا زي ما هم.
+   • «مسح نهائي» — الحساب نفسه بيتشال، والسجل بيفضل.
+   الاتنين بيقفوا لو عليه شغل مفتوح أو نزاع أو فلوس في أي اتجاه أو ميعاد محجوز،
+   والرسالة بتقول السبب واللي لازم يتقفل الأول — بدل ما المسح يكمل نصه. */
+var OWNER_OPEN_JOB_STATES = ['open','pending','accepted','inspected','quoted','final',
+  'agreed','parts','working','approved','in_progress'];
+
+function ownerJobCode(id){ return String(id || '').slice(-6).toUpperCase(); }
+function ownerJobWhat(x){ return String((x && (x.service || x.trade)) || 'طلب'); }
+
+/* بوابة واحدة قبل أي مسح. بترجع {blocked, text}. */
+function ownerContactGuard(uid, role){
+  var jobsP = (role === 'technician'
+      ? fb.db.collection('jobs').where('technicianUid','==',uid).limit(300).get()
+      : fb.db.collection('jobs').where('customerUid','==',uid).limit(300).get())
+    .catch(function(){ return null; });
+  var userP = fb.db.collection('users').doc(uid).get().catch(function(){ return null; });
+  var techP = role === 'technician'
+    ? Promise.all([
+        fb.db.collection('techs').doc(uid).get().catch(function(){ return null; }),
+        fb.db.collection('slotLocks').where('uid','==',uid).limit(20).get().catch(function(){ return null; }),
+        fb.db.collection('slotLocks').where('techUid','==',uid).limit(20).get().catch(function(){ return null; })
+      ])
+    : Promise.resolve(null);
+  return Promise.all([jobsP, userP, techP]).then(function(res){
+    var jobs = res[0], us = res[1], tch = res[2];
+    var u = (us && us.exists) ? (us.data() || {}) : {};
+    var t = tch ? ((tch[0] && tch[0].exists) ? (tch[0].data() || {}) : {}) : {};
+    var locks = [];
+    if(tch){
+      if(tch[1]){ tch[1].forEach(function(d){ locks.push(d.id); }); }
+      if(tch[2]){ tch[2].forEach(function(d){ if(locks.indexOf(d.id) < 0){ locks.push(d.id); } }); }
+    }
+    var key = String(u.phoneKey || t.phoneKey || '');
+    var phP = key ? fb.db.collection('phones').doc(key).get().catch(function(){ return null; })
+                  : Promise.resolve(null);
+    return phP.then(function(ph){
+      var p = (ph && ph.exists) ? (ph.data() || {}) : {};
+      var why = [];
+      var openJob = null, disputeJob = null, unsettled = null;
+      if(jobs){
+        jobs.forEach(function(d){
+          var x = d.data() || {};
+          var st = String(x.status || '');
+          if(x.disputed === true && !disputeJob){ disputeJob = { id: d.id, x: x }; }
+          if(OWNER_OPEN_JOB_STATES.indexOf(st) >= 0 && !openJob){ openJob = { id: d.id, x: x }; }
+          if(st === 'done' && x.settled !== true && !unsettled){ unsettled = { id: d.id, x: x }; }
+        });
+      }
+      if(openJob){
+        why.push('عليه طلب لسه مفتوح: ' + ownerJobWhat(openJob.x) + ' رقم ' + ownerJobCode(openJob.id) +
+          ' (' + (STATUS_LABEL[String(openJob.x.status)] || 'مفتوح') + '). اقفله أو الغيه الأول.');
+      }
+      if(disputeJob){
+        why.push('عليه نزاع مفتوح على الطلب ' + ownerJobCode(disputeJob.id) + '. اقفله من تاب «الشكاوى» الأول.');
+      }
+      if(unsettled){
+        why.push('عليه شغل خلص ولسه ما اتحاسبش: الطلب ' + ownerJobCode(unsettled.id) + '. اقفله الأول عشان الفلوس تتحسب.');
+      }
+      if(role === 'technician'){
+        var debt = Number(p.debt || 0);
+        if(debt > 0){ why.push('عليه ' + money(debt) + ' للمنصة (رصيد/عمولات) — لازم يتسدد الأول.'); }
+        if(locks.length){ why.push('عنده ميعاد محجوز في الجدول — لازم يتفك الأول.'); }
+      } else {
+        var fee = Number(u.cancelFeeDue || 0);
+        if(fee > 0){ why.push('عليه غرامة إلغاء ' + money(fee) + ' — لازم تتسدد الأول.'); }
+        if(u.disputeDue === true){ why.push('عليه نزاع مسجل على حسابه — لازم يتقفل الأول.'); }
+      }
+      if(!why.length){ return { blocked: false, text: '' }; }
+      return { blocked: true, text: 'مش هينفع نمسح بياناته دلوقتي:\n\n• ' + why.join('\n\n• ') +
+        '\n\nاقفل اللي فوق الأول، وبعدين جرّب تاني.' };
+    });
+  });
+}
+
+/* مسح بيانات التواصل: الاسم والرقم والإيميل والواتساب والعنوان.
+   الحساب والطلبات والتقييمات والتاريخ مش بيتلمسوا. */
+function ownerClearContact(uid, role, btn){
+  busy(btn, true, 'بنتأكد…');
+  ownerContactGuard(uid, role).then(function(g){
+    busy(btn, false);
+    if(g.blocked){ uiAlert(g.text, 'مش هينفع دلوقتي'); return; }
+    var msg = (role === 'technician'
+      ? 'هيتشال من حساب الفني: الاسم، الرقم، الإيميل، الواتساب، والعنوان.\n\n'
+      : 'هيتشال من حساب الزبون: الاسم، الرقم، الإيميل، الواتساب، والعنوان.\n\n') +
+      'الحساب نفسه بيفضل موجود، وطلباته وتقييماته وتاريخه زي ما هم — مفيش حاجة منهم بتتشال.\n' +
+      (role === 'technician'
+        ? 'الفني مش هيبان للزباين ومش هيستقبل طلبات لحد ما يكتب بياناته تاني.\n'
+        : '') +
+      'البيانات مش هترجع زي ما كانت، بس هو يقدر يكتبها تاني في أي وقت.';
+    uiConfirm('امسح بيانات التواصل', msg, 'أيوه امسح بيانات التواصل', { danger: true }).then(function(ok){
+      if(!ok){ return; }
+      busy(btn, true, 'بنمسح…');
+      var F = firebase.firestore.FieldValue;
+      var stamp = F.serverTimestamp();
+      var done = [];
+      var chain = Promise.resolve();
+      function step(name, fn){
+        chain = chain.then(function(){
+          return fn().then(function(res){ if(res !== 'skip'){ done.push(name); } })
+            .catch(function(e){ throw { step: name, code: (e && e.code) || '' }; });
+        });
+      }
+      step('بيانات التواصل', function(){
+        return fb.db.collection('users').doc(uid).collection('private').doc('contact').delete();
+      });
+      step('الاسم والرقم', function(){
+        var patch = { name: '', area: '', contactCleared: true, contactClearedAt: stamp, updatedAt: stamp };
+        patch.phoneKey = F.delete();
+        return fb.db.collection('users').doc(uid).update(patch);
+      });
+      if(role === 'technician'){
+        /* الملف العام هو اللي الزبون بيشوف منه الاسم والرقم. لو سيبنا الاسم والرقم
+           عليه، الرقم يبقى لسه على الموقع رغم إننا «مسحنا». وكمان بنشيل الأوقات
+           ومفاتيح الطلبات عشان الفني ده مايظهرش للزبون ومايتعرضش عليه شغل
+           وهو مش قادر يتكلم مع حد. */
+        step('الصفحة العامة', function(){
+          var ref = fb.db.collection('techs').doc(uid);
+          return ref.get().then(function(sn){
+            if(!sn.exists){ return 'skip'; }
+            return ref.update({
+              name: '', phone: '', contactCleared: true, updatedAt: stamp,
+              phoneKey: F.delete(), avail: F.delete(), poolKeys: F.delete()
+            });
+          });
+        });
+      }
+      chain.then(function(){
+        toast('اتمسح: ' + done.join(' · '));
+        if(role === 'technician'){ loadOwnerTechs(); } else { loadOwnerCusts(); }
+      }).catch(function(e){
+        busy(btn, false);
+        toast('المسح ما كملش — وقف عند ' + (e && e.step ? e.step : 'خطوة') +
+          (e && e.code ? ' (' + e.code + ')' : '') + '. اللي اتمسح: ' + (done.join(' · ') || 'مفيش'));
+        if(role === 'technician'){ loadOwnerTechs(); } else { loadOwnerCusts(); }
+      });
+    });
+  }).catch(function(e){
+    busy(btn, false);
+    toast('مقدرناش نتأكد من حالته (' + ((e && e.code) || '') + ')');
+  });
+}
+
+/* تأكيد المسح النهائي بعد البوابة، وبعدها الحذف حسب الصفة */
+function ownerAskFullDelete(uid, role, btn){
+  busy(btn, true, 'بنتأكد…');
+  ownerContactGuard(uid, role).then(function(g){
+    busy(btn, false);
+    if(g.blocked){ uiAlert(g.text, 'مش هينفع دلوقتي'); return; }
+    var msg = role === 'technician'
+      ? 'الحساب وبيانات التواصل والصفحة اللي الزبون بيشوفها بتتشال خلاص. ده مش إيقاف.\n\nطلباته والفلوس اللي عليه بتفضل في السجل، والرقم بيتقفل ١٤ يوم.\n\nمش هينفع ترجّعه بعد كده.'
+      : 'الحساب وبيانات التواصل بتتشال خلاص. ده مش إيقاف.\n\nطلباته اللي خلصت وتقييماته ومدفوعاته بتفضل في السجل، والرقم بيتقفل ' + ar(DEL_DAYS.customer || 7) + ' يوم.\n\nمش هينفع ترجّعه بعد كده.';
+    uiConfirm('مسح نهائي', msg, 'أيوه امسح', { danger: true }).then(function(ok){
+      if(!ok){ return; }
+      if(role === 'technician'){ ownerDeleteTech(uid, btn); } else { ownerDeleteCustomer(uid, btn); }
+    });
+  }).catch(function(e){
+    busy(btn, false);
+    toast('مقدرناش نتأكد من حالته (' + ((e && e.code) || '') + ')');
+  });
+}
+
+/* الحذف الكامل للفني: الحساب + بيانات التواصل + الصفحة العامة + قفل الرقم ١٤ يوم.
+   الرقم لازم يتقري قبل المسح، لأن مستند techs (فيه phoneKey) بيتمسح في السلسلة. */
+function ownerDeleteTech(uid, b){
+  busy(b, true, 'بنمسح…');
+  Promise.all([
+    fb.db.collection('techs').doc(uid).get().catch(function(){ return null; }),
+    fb.db.collection('users').doc(uid).collection('private').doc('contact').get().catch(function(){ return null; })
+  ]).then(function(pre){
+    var tdoc = (pre[0] && pre[0].exists) ? (pre[0].data() || {}) : {};
+    var cdoc = (pre[1] && pre[1].exists) ? (pre[1].data() || {}) : {};
+    var pkey = tdoc.phoneKey || phoneKeyOf(cdoc.phone || tdoc.phone || '') || '';
+    var F = firebase.firestore.FieldValue;
+    var lockDays = DEL_DAYS.technician || 14;
+    var lockUntil = firebase.firestore.Timestamp.fromMillis(Date.now() + lockDays * 86400000);
+    var steps = [
+      ['الحساب', function(){ return fb.db.collection('users').doc(uid).delete(); }],
+      ['بيانات التواصل', function(){ return fb.db.collection('users').doc(uid).collection('private').doc('contact').delete(); }],
+      ['الصفحة العامة', function(){ return fb.db.collection('techs').doc(uid).delete(); }]
+    ];
+    /* قواعد النشر بتسمح للمالك يحدّث مستند الرقم الموجود، ومبتسمحلوش يعمله من
+       الأول (create بيرجع permission-denied). فبنقفل الرقم لو المستند موجود،
+       ولو مش موجود مفيش رقم متسجل يتقفل. */
+    if(pkey){
+      steps.push(['قفل الرقم', function(){
+        var ref = fb.db.collection('phones').doc(pkey);
+        return ref.get().then(function(sn){
+          if(!sn.exists){ return 'skip'; }
+          return ref.update({ deletedUntil: lockUntil, deletedAt: F.serverTimestamp(), deletedRole: 'technician' });
+        });
+      }]);
+    }
+    var done = [];
+    var chain = Promise.resolve();
+    steps.forEach(function(st){
+      chain = chain.then(function(){
+        return st[1]().then(function(res){ if(res !== 'skip'){ done.push(st[0]); } }).catch(function(e){
+          throw { step: st[0], code: (e && e.code) || '' };
+        });
+      });
+    });
+    chain.then(function(){
+      /* تأكيد أخير بالقراءة: الصفحة العامة لازم تكون مش موجودة فعلاً */
+      return fb.db.collection('techs').doc(uid).get().then(function(sn){
+        if(sn.exists){ throw { step: 'الصفحة العامة', code: 'لسه موجودة' }; }
+      });
+    }).then(function(){
+      toast('اتمسح خلاص: ' + done.join(' · '));
+      loadOwnerTechs();
+      loadOwnerBalances();
+    }).catch(function(e){
+      busy(b, false);
+      toast('المسح ما كملش — وقف عند ' + (e && e.step ? e.step : 'خطوة') +
+        (e && e.code ? ' (' + e.code + ')' : '') + '. اللي اتمسح: ' + (done.join(' · ') || 'مفيش'));
+      loadOwnerTechs();
+    });
+  }).catch(function(e){
+    busy(b, false);
+    toast('المسح ما بدأش (' + ((e && e.code) || '') + ')');
+  });
+}
+
+/* الحذف الكامل للزبون: نفس ترتيب الفني من غير صفحة عامة.
+   الطلبات والتقييمات والمدفوعات بتفضل في السجل — بيتشال الحساب وبيانات التواصل بس. */
+function ownerDeleteCustomer(uid, b){
+  busy(b, true, 'بنمسح…');
+  var F = firebase.firestore.FieldValue;
+  var lockDays = DEL_DAYS.customer || 7;
+  var lockUntil = firebase.firestore.Timestamp.fromMillis(Date.now() + lockDays * 86400000);
+  Promise.all([
+    fb.db.collection('users').doc(uid).get().catch(function(){ return null; }),
+    fb.db.collection('users').doc(uid).collection('private').doc('contact').get().catch(function(){ return null; })
+  ]).then(function(pre){
+    var udoc = (pre[0] && pre[0].exists) ? (pre[0].data() || {}) : {};
+    var cdoc = (pre[1] && pre[1].exists) ? (pre[1].data() || {}) : {};
+    var pkey = udoc.phoneKey || phoneKeyOf(cdoc.phone || '') || '';
+    var steps = [
+      ['بيانات التواصل', function(){ return fb.db.collection('users').doc(uid).collection('private').doc('contact').delete(); }],
+      ['الحساب', function(){ return fb.db.collection('users').doc(uid).delete(); }]
+    ];
+    if(pkey){
+      steps.push(['قفل الرقم', function(){
+        var ref = fb.db.collection('phones').doc(pkey);
+        return ref.get().then(function(sn){
+          if(!sn.exists || sn.data().uid !== uid){ return 'skip'; }
+          return ref.update({ deletedUntil: lockUntil, deletedAt: F.serverTimestamp(), deletedRole: 'customer' });
+        });
+      }]);
+    }
+    var done = [];
+    var chain = Promise.resolve();
+    steps.forEach(function(st){
+      chain = chain.then(function(){
+        return st[1]().then(function(res){ if(res !== 'skip'){ done.push(st[0]); } }).catch(function(e){
+          throw { step: st[0], code: (e && e.code) || '' };
+        });
+      });
+    });
+    chain.then(function(){
+      return fb.db.collection('users').doc(uid).get().then(function(sn){
+        if(sn.exists){ throw { step: 'الحساب', code: 'لسه موجود' }; }
+      });
+    }).then(function(){
+      toast('اتمسح خلاص: ' + done.join(' · '));
+      loadOwnerCusts();
+    }).catch(function(e){
+      busy(b, false);
+      toast('المسح ما كملش — وقف عند ' + (e && e.step ? e.step : 'خطوة') +
+        (e && e.code ? ' (' + e.code + ')' : '') + '. اللي اتمسح: ' + (done.join(' · ') || 'مفيش'));
+      loadOwnerCusts();
+    });
+  }).catch(function(e){
+    busy(b, false);
+    toast('المسح ما بدأش (' + ((e && e.code) || '') + ')');
+  });
+}
+
 /* كل الفنيين: تفعيل/إيقاف + رصيد + مستندات */
 function loadOwnerTechs(){
   var host = $('#ownerTechList');
@@ -6678,9 +6959,16 @@ function loadOwnerTechs(){
       if(lockUntil > Date.now()){ badge += '<span class="badge err">موقوف لحد ' + esc(new Date(lockUntil).toLocaleDateString('ar-EG')) + '</span>'; }
       var phone = key ? (key.length === 10 ? '0' + key : key) : '';
       var trades = (t.trades || []).length ? t.trades.join(' · ') : '';
+      /* بيانات التواصل اتمسحت: بنقولها صريحة على الكارت بدل ما سطر الرقم يختفي
+         فيبان كأن الرقم ضاع بالغلط. */
+      var cleared = r.u.contactCleared === true;
+      if(cleared){ badge += '<span class="badge err">من غير بيانات تواصل</span>'; }
+      var phoneCell = phone
+        ? '<bdi dir="ltr">' + esc(phone) + '</bdi>'
+        : (cleared ? 'مفيش بيانات تواصل' : 'مفيش رقم');
       return '<article class="job"><header><b>' + esc(r.u.name || 'فني') + '</b>' + badge + '</header>' +
         '<dl>' +
-          (phone ? '<div><dt>الرقم</dt><dd><bdi dir="ltr">' + esc(phone) + '</bdi></dd></div>' : '') +
+          '<div><dt>الرقم</dt><dd>' + phoneCell + '</dd></div>' +
           (trades ? '<div><dt>الحرف</dt><dd>' + esc(trades) + '</dd></div>' : '') +
           (t.zone ? '<div><dt>المنطقة</dt><dd>' + esc(t.zone) + '</dd></div>' : '') +
           '<div><dt>عليه</dt><dd>' + money(debt) + (debt >= cap ? ' — عدّى الحد' : '') + '</dd></div>' +
@@ -6691,6 +6979,7 @@ function loadOwnerTechs(){
             ? '<button class="btn btn-ghost btn-sm" type="button" data-otblock="' + esc(r.uid) + '">اقفل الحساب</button>'
             : '<button class="btn btn-green btn-sm" type="button" data-otact="' + esc(r.uid) + '">فعّل الحساب</button>') +
           (key ? '<button class="btn btn-ghost btn-sm" type="button" data-otclear="' + esc(key) + '">صفّر الرصيد</button>' : '') +
+          '<button class="btn btn-ghost btn-sm" type="button" data-otwip="' + esc(r.uid) + '">امسح بيانات التواصل</button>' +
           '<button class="btn btn-red btn-sm" type="button" data-otdel="' + esc(r.uid) + '">مسح نهائي</button>' +
         '</div></article>';
     }).join('');
@@ -6718,71 +7007,17 @@ function loadOwnerTechs(){
        ظاهر في قايمة الزبون — شبح بيستقبل طلبات مش موجود. والرقم كمان كان بيقعد
        مفتوح رغم إن رسالة التأكيد بتقول بيتقفل ١٤ يوم، فبقى بيتقفل بنفس طريقة
        حذف الفني لحسابه بنفسه (deletedUntil على مستند الرقم، DEL_DAYS.technician).
-       الخطوات في سلسلة واحدة، ولو أي خطوة رفضت بنقول أي خطوة بالظبط بدل ما نقول «تم» وهي ما تمتش. */
+       الخطوات في سلسلة واحدة، ولو أي خطوة رفضت بنقول أي خطوة بالظبط بدل ما نقول «تم» وهي ما تمتش.
+       المسح النهائي و«امسح بيانات التواصل» بيمروا الأول على ownerContactGuard
+       (شغل مفتوح، نزاع، فلوس في أي اتجاه، ميعاد محجوز). */
+    $$('[data-otwip]', host).forEach(function(b){
+      b.addEventListener('click', function(){
+        ownerClearContact(b.getAttribute('data-otwip'), 'technician', b);
+      });
+    });
     $$('[data-otdel]', host).forEach(function(b){
       b.addEventListener('click', function(){
-        var uid = b.getAttribute('data-otdel');
-        uiConfirm('مسح نهائي', 'الحساب وبيانات التواصل والصفحة اللي الزبون بيشوفها بتتشال خلاص.\n\nطلباته والفلوس اللي عليه بتفضل في السجل، والرقم بيتقفل ١٤ يوم.', 'أيوه امسح', { danger: true }).then(function(ok){ if(!ok){ return; }
-        busy(b, true, 'بنمسح…');
-        /* الرقم لازم يتقري قبل المسح: مستند techs (فيه phoneKey) بيتمسح في السلسلة */
-        Promise.all([
-          fb.db.collection('techs').doc(uid).get().catch(function(){ return null; }),
-          fb.db.collection('users').doc(uid).collection('private').doc('contact').get().catch(function(){ return null; })
-        ]).then(function(pre){
-          var tdoc = (pre[0] && pre[0].exists) ? (pre[0].data() || {}) : {};
-          var cdoc = (pre[1] && pre[1].exists) ? (pre[1].data() || {}) : {};
-          var pkey = tdoc.phoneKey || phoneKeyOf(cdoc.phone || tdoc.phone || '') || '';
-          var F = firebase.firestore.FieldValue;
-          var lockDays = DEL_DAYS.technician || 14;
-          var lockUntil = firebase.firestore.Timestamp.fromMillis(Date.now() + lockDays * 86400000);
-          var steps = [
-            ['الحساب', function(){ return fb.db.collection('users').doc(uid).delete(); }],
-            ['بيانات التواصل', function(){ return fb.db.collection('users').doc(uid).collection('private').doc('contact').delete(); }],
-            ['الصفحة العامة', function(){ return fb.db.collection('techs').doc(uid).delete(); }]
-          ];
-          /* قواعد النشر بتسمح للمالك يحدّث مستند الرقم الموجود، ومبتسمحلوش يعمله من
-             الأول (create بيرجع permission-denied). ومستند الرقم بيتعمل لما الفني
-             يسجّل رقمه بنفسه، فأي فني عنده رقم مسجل عنده مستند رقم. فبنقفل الرقم
-             لو المستند موجود، ولو مش موجود مفيش رقم متسجل يتقفل — ومش بنقول
-             «ما كملش» على خطوة ملهاش لازمة. */
-          if(pkey){
-            steps.push(['قفل الرقم', function(){
-              var ref = fb.db.collection('phones').doc(pkey);
-              return ref.get().then(function(sn){
-                if(!sn.exists){ return 'skip'; }
-                return ref.update({ deletedUntil: lockUntil, deletedAt: F.serverTimestamp(), deletedRole: 'technician' });
-              });
-            }]);
-          }
-          var done = [];
-          var chain = Promise.resolve();
-          steps.forEach(function(st){
-            chain = chain.then(function(){
-              return st[1]().then(function(res){ if(res !== 'skip'){ done.push(st[0]); } }).catch(function(e){
-                throw { step: st[0], code: (e && e.code) || '' };
-              });
-            });
-          });
-          chain.then(function(){
-            /* تأكيد أخير بالقراءة: الصفحة العامة لازم تكون مش موجودة فعلاً */
-            return fb.db.collection('techs').doc(uid).get().then(function(sn){
-              if(sn.exists){ throw { step: 'الصفحة العامة', code: 'لسه موجودة' }; }
-            });
-          }).then(function(){
-            toast('اتمسح خلاص: ' + done.join(' · '));
-            loadOwnerTechs();
-            loadOwnerBalances();
-          }).catch(function(e){
-            busy(b, false);
-            toast('المسح ما كملش — وقف عند ' + (e && e.step ? e.step : 'خطوة') +
-              (e && e.code ? ' (' + e.code + ')' : '') + '. اللي اتمسح: ' + (done.join(' · ') || 'مفيش'));
-            loadOwnerTechs();
-          });
-        }).catch(function(e){
-          busy(b, false);
-          toast('المسح ما بدأش (' + ((e && e.code) || '') + ')');
-        });
-      });
+        ownerAskFullDelete(b.getAttribute('data-otdel'), 'technician', b);
       });
     });
     $$('[data-otclear]', host).forEach(function(b){
@@ -6802,7 +7037,31 @@ function loadOwnerTechs(){
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الفنيين دلوقتي.</p>'; });
 }
 
-/* الزباين */
+/* الزباين: بيانات التواصل + نفس الزرارين اللي عند الفنيين */
+function ownerCustCard(r){
+  var fee = Number(r.u.cancelFeeDue || 0);
+  var c = r.contact || {};
+  var phone = normPhone(c.phone || '');
+  var email = String(c.email || '').trim();
+  var wa = String(c.whatsapp || '').trim();
+  var cleared = r.u.contactCleared === true;
+  var name = String(r.u.name || '').trim();
+  var badge = '<span class="badge">' + ar(r.orders || 0) + ' طلب</span>';
+  if(cleared){ badge += '<span class="badge err">من غير بيانات تواصل</span>'; }
+  return '<article class="job"><header><b>' + esc(name || (cleared ? 'زبون من غير بيانات' : 'زبون')) + '</b>' + badge + '</header>' +
+    '<dl>' +
+      '<div><dt>الرقم</dt><dd>' + (phone ? '<bdi dir="ltr">' + esc(phone) + '</bdi>' : (cleared ? 'مفيش بيانات تواصل' : 'مفيش رقم')) + '</dd></div>' +
+      (email ? '<div><dt>الإيميل</dt><dd><bdi dir="ltr">' + esc(email) + '</bdi></dd></div>' : '') +
+      (wa ? '<div><dt>واتساب</dt><dd><bdi dir="ltr">' + esc(wa) + '</bdi></dd></div>' : '') +
+      (fee > 0 ? '<div><dt>غرامة إلغاء</dt><dd>' + money(fee) + '</dd></div>' : '') +
+      '<div><dt>الحالة</dt><dd>' + esc(r.u.status || '—') + '</dd></div>' +
+    '</dl>' +
+    '<div class="actions">' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-ocwip="' + esc(r.uid) + '">امسح بيانات التواصل</button>' +
+      '<button class="btn btn-red btn-sm" type="button" data-ocdel="' + esc(r.uid) + '">مسح نهائي</button>' +
+    '</div></article>';
+}
+
 function loadOwnerCusts(){
   var host = $('#ownerCustList');
   if(!host) return;
@@ -6815,18 +7074,24 @@ function loadOwnerCusts(){
     var byCust = {};
     if(jobs){ jobs.forEach(function(d){ var x = d.data() || {}; if(x.customerUid){ byCust[x.customerUid] = (byCust[x.customerUid] || 0) + 1; } }); }
     var rows = [];
-    users.forEach(function(d){ rows.push({ uid: d.id, u: d.data() || {} }); });
-    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش زباين لسه.</p>'; return; }
-    rows.sort(function(a, b){ return (byCust[b.uid] || 0) - (byCust[a.uid] || 0); });
-    host.innerHTML = rows.map(function(r){
-      var fee = Number(r.u.cancelFeeDue || 0);
-      return '<article class="job"><header><b>' + esc(r.u.name || 'زبون') + '</b>' +
-        '<span class="badge">' + ar(byCust[r.uid] || 0) + ' طلب</span></header>' +
-        '<dl>' +
-          (fee > 0 ? '<div><dt>غرامة إلغاء</dt><dd>' + money(fee) + '</dd></div>' : '') +
-          '<div><dt>الحالة</dt><dd>' + esc(r.u.status || '—') + '</dd></div>' +
-        '</dl></article>';
-    }).join('');
+    users.forEach(function(d){ rows.push({ uid: d.id, u: d.data() || {}, orders: byCust[d.id] || 0 }); });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش زباين لسه.</p>'; return null; }
+    rows.sort(function(a, b){ return (b.orders || 0) - (a.orders || 0); });
+    /* بيانات التواصل في مستند خاص لكل واحد — بنقراها عشان المالك يشوف اللي هيتشال */
+    return Promise.all(rows.map(function(r){
+      return fb.db.collection('users').doc(r.uid).collection('private').doc('contact').get()
+        .then(function(c){ if(c.exists){ r.contact = c.data() || {}; } })
+        .catch(function(){});
+    })).then(function(){ return rows; });
+  }).then(function(rows){
+    if(!rows){ return; }
+    host.innerHTML = rows.map(ownerCustCard).join('');
+    $$('[data-ocwip]', host).forEach(function(b){
+      b.addEventListener('click', function(){ ownerClearContact(b.getAttribute('data-ocwip'), 'customer', b); });
+    });
+    $$('[data-ocdel]', host).forEach(function(b){
+      b.addEventListener('click', function(){ ownerAskFullDelete(b.getAttribute('data-ocdel'), 'customer', b); });
+    });
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الزباين دلوقتي.</p>'; });
 }
 
