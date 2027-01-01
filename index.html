@@ -607,6 +607,19 @@ select:invalid{color:#6d6355}
 .card.is-na{opacity:.62}
 .trade-note{margin:18px 0 0;padding:14px 16px;border:1px solid rgba(168,128,47,.22);border-radius:14px;background:rgba(168,128,47,.06);color:var(--muted);font-size:.9rem;line-height:1.8}
 .trade-note a{color:var(--gold-bright);font-weight:700}
+/* ---------- قايمة الانتظار ---------- */
+.waitcard{margin:18px 0 0;padding:18px 16px;border:1px solid var(--gold-line);border-radius:16px;background:linear-gradient(180deg,rgba(168,128,47,.10),rgba(168,128,47,.03))}
+.waitcard h3{margin:0 0 6px;font-size:1.05rem}
+.waitcard p{margin:0 0 12px;color:var(--muted);font-size:.9rem;line-height:1.7}
+.waitcard.wait-inline{margin:14px 0 0}
+.waitgrid{display:grid;gap:10px;margin:6px 0 12px}
+@media(min-width:600px){.waitgrid{grid-template-columns:1fr 1fr}}
+.waitf{display:block}
+.waitf span{display:block;margin:0 0 6px;color:var(--muted);font-size:.82rem;font-weight:600}
+.waitf span em{font-style:normal;opacity:.75}
+.waitf input,.waitf select{width:100%}
+.waitok{margin:12px 0 0;padding:11px 14px;border-radius:12px;background:rgba(26,115,67,.10);border:1px solid rgba(26,115,67,.35);color:#155c36;font-size:.88rem;font-weight:700;line-height:1.7}
+.waitform .w-err{margin:12px 0 0}
 .tile.is-na{opacity:.55;cursor:not-allowed}
 .tile.is-na .tile-in{cursor:not-allowed}
 
@@ -981,7 +994,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   #panelBook{padding-bottom:104px}
 }
 </style>
-<meta name="build" content="2026-12-31.6">
+<meta name="build" content="2027-01-01.1">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها: الـservice worker بيجيب الصفحة من الشبكة الأول،
@@ -1021,7 +1034,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
       <a href="#book">احجز</a>
       <a href="#account">حسابي</a>
       <a href="#tech">اختار فني</a>
-      <a href="app.html?join=tech" class="nav-join">سجّل كفني</a>
+      <a href="join.html" class="nav-join">سجّل كفني</a>
       <a href="#services">الخدمات</a>
     </nav>
   </div>
@@ -1504,7 +1517,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
           <h3>انت صنايعي؟</h3>
           <p>سجّل حسابك، اختار شغلك ومنطقتك، وابعت صورة البطاقة. بنراجع الحساب وبنفعّله، وبعدها الطلبات اللي في مسافتك توصلك.</p>
         </div>
-        <a class="btn btn-gold" href="app.html?join=tech">سجّل كفني</a>
+        <a class="btn btn-gold" href="join.html">اعرف مميزات الشغل معانا</a>
       </div>
 </section>
 
@@ -1528,6 +1541,13 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
         <span class="tb-i"><svg width="15" height="15" aria-hidden="true"><use href="#i-check"/></svg> مفيش أي زيادة عليك</span>
       </div>
       <p class="trade-note" id="tradeNote" hidden>إحنا بنضيف الصنايعية دلوقتي. لو نوع شغلك لسه مش متاح، <span>استنى شوية</span> ونقولك أول ما يبقى فيه فني للشغل ده.</p>
+
+      <div class="waitcard" id="waitCard">
+        <h3>مش لاقي فني في تخصصك؟</h3>
+        <p>سيب رقمك ومنطقتك، وهنكلمك أول ما يبقى فيه فني للشغل ده في منطقتك. مفيش رسوم ولا التزام — إحنا بنوسّع التغطية كل أسبوع.</p>
+        <button class="btn btn-gold" id="waitOpen" type="button">سجّل رقمك</button>
+        <div id="waitFormBox" hidden></div>
+      </div>
     </div>
   </section>
 
@@ -2494,10 +2514,10 @@ function markTradeAvailability(){
   if(tradeCounts){ apply(tradeCounts); return Promise.resolve(); }
   /* مش داخل؟ مفيش قراءة للصنايعية أصلاً (القواعد بتمنعها)، فمش بنقول «غير متاح»
      على كل حاجة — ده كان بيخلي الموقع شكله مقفول لأي زائر جديد. */
-  var signedInNow = false;
-  try{ signedInNow = !!(fb && fb.user) || !!(window.firebase && firebase.auth && firebase.auth().currentUser); }catch(e){}
-  if(!signedInNow){ return Promise.resolve(); }
-  return ensureFirebase().then(function(){
+  /* الزائر من غير حساب: بنفتحله جلسة ضيف في الخلفية زي صفحة الفني بالظبط،
+     عشان «غير متاح الآن» تبان له قبل ما يبدأ يحجز. زمان كان بيرجع من هنا
+     على طول فكان بيشوف كل التخصصات متاحة وهو مش عارف إن مفيش فني. */
+  return ensureGuestSession().then(function(){
     return fb.db.collection('techs').limit(500).get();
   }).then(function(snap){
     var counts = {};
@@ -2509,6 +2529,104 @@ function markTradeAvailability(){
     apply(counts);
   }).catch(function(){});
 }
+
+/* ======================= قايمة الانتظار =======================
+   الزائر بيسيب رقمه لما نوع الشغل مش متاح. بنحفظه في Firebase مع التخصص
+   والمنطقة، والمستند واحد لكل (رقم + تخصص) عشان التسجيل تاني يحدّثه
+   بدل ما يكرر نفس الزبون. المالك بيشوفهم في تاب «قايمة الانتظار». */
+var WAIT_TRADES = {
+  electrician: 'كهربائي',
+  carpenter: 'نجار',
+  plumber: 'سباك',
+  painter: 'نقاش',
+  appliances: 'فني جميع الأجهزة الكهربائية بالمنزل',
+  metal: 'الألوميتال'
+};
+var WAIT_AREAS = ['التجمع الخامس','التجمع الأول','التجمع الثالث','القاهرة الجديدة','الرحاب','مدينة نصر','مصر الجديدة','القاهرة الجديدة - بيت الوطن','منطقة تانية في مصر'];
+
+function waitFormHTML(trade, area){
+  var topts = Object.keys(WAIT_TRADES).map(function(k){
+    return '<option value="' + k + '"' + (k === trade ? ' selected' : '') + '>' + WAIT_TRADES[k] + '</option>';
+  }).join('');
+  var aopts = WAIT_AREAS.map(function(a){
+    return '<option value="' + esc(a) + '"' + (a === area ? ' selected' : '') + '>' + esc(a) + '</option>';
+  }).join('');
+  return '<div class="waitform">' +
+    '<div class="waitgrid">' +
+      '<label class="waitf"><span>الاسم <em>(اختياري)</em></span><input class="w-name" type="text" maxlength="40" placeholder="اسمك"></label>' +
+      '<label class="waitf"><span>الموبايل</span><input class="w-phone" type="tel" inputmode="numeric" maxlength="15" placeholder="01xxxxxxxxx"></label>' +
+      '<label class="waitf"><span>نوع الشغل</span><select class="w-trade"><option value="">اختار التخصص</option>' + topts + '</select></label>' +
+      '<label class="waitf"><span>المنطقة</span><select class="w-area"><option value="">اختار المنطقة</option>' + aopts + '</select></label>' +
+    '</div>' +
+    '<button class="btn btn-gold w-send" type="button">ابعت رقمي</button>' +
+    '<p class="waitok" hidden></p>' +
+    '<p class="flow-err w-err" hidden></p>' +
+  '</div>';
+}
+
+function waitMount(box, trade, area, source){
+  if(!box) return;
+  box.innerHTML = waitFormHTML(trade, area);
+  var send = box.querySelector('.w-send');
+  var okEl = box.querySelector('.waitok');
+  var errEl = box.querySelector('.w-err');
+  if(!send) return;
+  function sayErr(m){ errEl.textContent = m; errEl.hidden = !m; }
+  send.addEventListener('click', function(){
+    if(send.disabled) return;
+    var name = clean(box.querySelector('.w-name').value).slice(0, 40);
+    var phone = normPhone(box.querySelector('.w-phone').value);
+    var tr = box.querySelector('.w-trade').value;
+    var ar2 = box.querySelector('.w-area').value;
+    sayErr('');
+    if(!/^01[0-9]{9}$/.test(phone)){ sayErr('اكتب رقم موبايل مصري صح — ١١ رقم يبدأ بـ ٠١.'); return; }
+    if(!tr){ sayErr('اختار نوع الشغل.'); return; }
+    if(!ar2){ sayErr('اختار المنطقة.'); return; }
+    var key = phoneKeyOf(phone) + '_' + tr;
+    var label = send.textContent;
+    send.disabled = true;
+    send.textContent = 'بنبعت…';
+    ensureFirebase().then(function(){
+      return fb.db.collection('waitlist').doc(key).set({
+        name: name,
+        phone: phone,
+        phoneKey: phoneKeyOf(phone),
+        trade: tr,
+        tradeLabel: WAIT_TRADES[tr] || tr,
+        area: ar2,
+        status: 'new',
+        source: source || 'site',
+        at: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }).then(function(){
+      okEl.textContent = 'وصلنا رقمك. هنكلمك أول ما يبقى فيه فني ' + (WAIT_TRADES[tr] || '') + ' في ' + ar2 + '.';
+      okEl.hidden = false;
+      var grid = box.querySelector('.waitgrid');
+      if(grid){ grid.hidden = true; }
+      send.hidden = true;
+    }).catch(function(e){
+      send.disabled = false;
+      send.textContent = label;
+      sayErr(e && e.code === 'permission-denied'
+        ? 'السجل ما اتحفظش. جرّب تاني بعد شوية.'
+        : 'مش قادرين نسجّل رقمك دلوقتي. جرّب تاني.');
+    });
+  });
+}
+
+/* كارت الصفحة الرئيسية */
+(function(){
+  var open = document.getElementById('waitOpen');
+  var box = document.getElementById('waitFormBox');
+  if(!open || !box) return;
+  open.addEventListener('click', function(){
+    if(box.hidden){
+      waitMount(box, state.trade || '', state.area || '', 'home');
+      box.hidden = false;
+      open.hidden = true;
+    }
+  });
+})();
 
 /* نوع الشغل + الجهاز */
 $$('input[name="trade"]').forEach(function(input){
@@ -3529,7 +3647,11 @@ function loadTechs(){
         } else {
           line = 'مفيش صنايعي فاضي في الميعاد ده دلوقتي. ارجع خطوة وجرّب ميعاد تاني.';
         }
-        list.innerHTML = '<p class="empty">' + line + '</p>';
+        list.innerHTML = '<p class="empty">' + line + '</p>' +
+          '<div class="waitcard wait-inline"><h3>سيب رقمك ونكلمك</h3>' +
+          '<p>هنكلمك أول ما يبقى فيه فني ' + esc(TRADE_LABEL[trade] || 'للشغل ده') + ' في منطقتك — مفيش رسوم ولا التزام.</p>' +
+          '<div class="waitinline"></div></div>';
+        waitMount(list.querySelector('.waitinline'), trade || '', state.area || '', 'booking');
         return;
       }
       list.innerHTML = rows.map(function(r){

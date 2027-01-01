@@ -6565,6 +6565,7 @@ var OWNER_TAB_FN = {
   ov: function(){ loadOwnerStats(); loadOwnerLive(); },
   tech: function(){ loadOwnerTechs(); loadOwnerPending(); loadOwnerBalances(); },
   cust: function(){ loadOwnerCusts(); },
+  wait: function(){ loadOwnerWaitlist(); },
   jobs: function(){ loadOwnerAllJobs(); loadOwnerJobs(); loadOwnerUnconfirmed(); loadOwnerPhotos(); },
   pay: function(){ loadOwnerCash(); loadOwnerPaidHistory(); },
   chat: function(){ loadOwnerChats(); },
@@ -6572,7 +6573,7 @@ var OWNER_TAB_FN = {
   con: function(){ loadOwnerContracts(); },
   set: function(){ loadOwnerSettings(); }
 };
-var OWNER_TABS = ['ov','tech','cust','jobs','pay','chat','comp','con','set'];
+var OWNER_TABS = ['ov','tech','cust','wait','jobs','pay','chat','comp','con','set'];
 function ownerTabShow(name){
   if(OWNER_TABS.indexOf(name) < 0){ name = 'ov'; }
   OWNER_TAB = name;
@@ -7258,6 +7259,48 @@ function loadOwnerComplaints(){
         '</article>';
     }).join('');
   }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب الشكاوى دلوقتي.</p>'; });
+}
+
+/* قايمة الانتظار: زباين سابوا رقمهم لما التخصص كان مش متاح.
+   مستند واحد لكل (رقم + تخصص)، فالتسجيل تاني بيحدّث نفس السطر. */
+function loadOwnerWaitlist(){
+  var host = $('#ownerWaitList');
+  if(!host) return;
+  host.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  fb.db.collection('waitlist').limit(300).get().then(function(snap){
+    var rows = [];
+    snap.forEach(function(d){ rows.push({ id: d.id, d: d.data() || {} }); });
+    if(!rows.length){ host.innerHTML = '<p class="empty">مفيش حد سجّل في قايمة الانتظار لسه.</p>'; return; }
+    rows.sort(function(a, b){
+      var ta = a.d.at && a.d.at.seconds ? a.d.at.seconds : 0;
+      var tb = b.d.at && b.d.at.seconds ? b.d.at.seconds : 0;
+      return tb - ta;
+    });
+    var groups = {}, order = [];
+    rows.forEach(function(r){
+      var k = r.d.tradeLabel || r.d.trade || 'تاني';
+      if(!groups[k]){ groups[k] = []; order.push(k); }
+      groups[k].push(r);
+    });
+    host.innerHTML = order.map(function(k){
+      var list = groups[k];
+      return '<h3 style="margin:20px 0 8px">' + esc(k) + ' <span class="note" style="font-size:.8rem">(' + ar(list.length) + ')</span></h3>' +
+        list.map(function(r){
+          var x = r.d;
+          var at = x.at && x.at.seconds ? new Date(x.at.seconds * 1000) : null;
+          var ph = String(x.phone || '');
+          var wa = 'https://wa.me/2' + ph.replace(/^0/, '');
+          return '<article class="job"><header><b>' + esc(x.name || 'بدون اسم') + '</b>' +
+            '<span class="badge open">' + esc(x.area || '') + '</span></header>' +
+            '<p class="note" style="font-size:.85rem"><bdi dir="ltr">' + esc(ph) + '</bdi></p>' +
+            (at ? '<p class="note" style="font-size:.75rem;opacity:.7">' + ar(at.getDate()) + '/' + ar(at.getMonth() + 1) + '/' + ar(at.getFullYear()) + '</p>' : '') +
+            '<div style="display:flex;gap:8px;margin-top:8px">' +
+              '<a class="btn btn-gold btn-sm" href="tel:' + esc(ph) + '">اتصل</a>' +
+              '<a class="btn btn-ghost btn-sm" href="' + esc(wa) + '" target="_blank" rel="noopener">واتساب</a>' +
+            '</div></article>';
+        }).join('');
+    }).join('');
+  }).catch(function(){ host.innerHTML = '<p class="empty">مش قادرين نجيب قايمة الانتظار دلوقتي.</p>'; });
 }
 
 /* ======================= تنبيهات المتصفح (Web Push عبر Worker مجاني) =======================

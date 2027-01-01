@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="build" content="2027-01-01.1">
+<title>اشتغل مع صنايعي — أول ٣ شغل مجاناً ومفيش اشتراك</title>
+<meta name="description" content="سجّل كفني على صنايعي: أول ٣ شغل مجاناً، مفيش اشتراك ولا رسوم تسجيل، وبعد كده ١٠٪ على المصنعية بس مش على قطع الغيار. الطلبات بتيجي على حسابك في التطبيق.">
+<meta property="og:title" content="اشتغل مع صنايعي — أول ٣ شغل مجاناً ومفيش اشتراك">
+<meta property="og:description" content="سجّل كفني: أول ٣ شغل مجاناً، مفيش اشتراك ولا رسوم تسجيل، وبعد كده ١٠٪ على المصنعية بس. الطلبات في مسافتك بتيجي على التطبيق.">
+<meta property="og:image" content="./og.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#fbf6ec">
+<link rel="icon" href="./favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="preload" href="fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face{
+    font-family:'Cairo';font-style:normal;font-weight:400 900;font-display:swap;
+    src:url(fonts/cairo-arabic.woff2) format('woff2');
+  }
+  :root{
+    --bg:#fbf6ec; --surface:#ffffff; --surface-2:#f8f1e4; --line:#e6dbc7;
+    --ink:#241c11; --muted:#6d6355; --gold:#a8802f; --gold-bright:#7a5813;
+    --gold-line:rgba(168,128,47,.28); --green:#1a7343;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:'Cairo','Segoe UI','Noto Sans Arabic',Tahoma,Arial,sans-serif;
+    line-height:1.7;-webkit-text-size-adjust:100%;
+  }
+  a{color:var(--gold-bright);text-decoration:none}
+  .wrap{max-width:720px;margin:0 auto;padding:0 18px}
+  header.top{position:sticky;top:0;z-index:20;background:rgba(251,246,236,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;padding-bottom:10px}
+  header.top img{height:38px;width:auto;display:block}
+  header.top .back{font-size:.86rem;color:var(--muted);font-weight:700}
+  header.top .back:hover{color:var(--gold-bright)}
+
+  .hero{padding:34px 0 10px}
+  .pill{display:inline-flex;align-items:center;gap:7px;background:rgba(26,115,67,.10);border:1px solid rgba(26,115,67,.32);color:#155c36;border-radius:999px;padding:6px 14px;font-size:.8rem;font-weight:800;margin:0 0 14px}
+  .pill .dot{width:8px;height:8px;border-radius:50%;background:#1a7343;display:inline-block}
+  h1{font-size:1.75rem;line-height:1.35;margin:0 0 12px;font-weight:900;letter-spacing:-.2px}
+  h1 .accent{color:var(--gold-bright)}
+  .lede{margin:0 0 18px;color:var(--muted);font-size:1rem;line-height:1.85}
+  .cta{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:15px 22px;font-family:inherit;font-weight:800;font-size:1rem;cursor:pointer;text-decoration:none;min-height:52px}
+  .btn-gold{background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:#fdf8ee;box-shadow:0 6px 18px rgba(122,88,19,.22)}
+  .btn-gold:hover{filter:brightness(1.06)}
+  .btn-ghost{background:transparent;border:1px solid var(--gold-line);color:var(--gold-bright)}
+  .fineprint{margin:0;color:var(--muted);font-size:.82rem}
+
+  section{padding:26px 0}
+  .shead{margin:0 0 16px}
+  .shead h2{font-size:1.25rem;margin:0 0 6px;font-weight:900}
+  .shead p{margin:0;color:var(--muted);font-size:.92rem}
+
+  .offers{display:grid;gap:12px}
+  @media(min-width:640px){.offers{grid-template-columns:1fr 1fr}}
+  .offer{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px}
+  .offer .ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(168,128,47,.12);color:var(--gold-bright);margin:0 0 10px}
+  .offer h3{margin:0 0 6px;font-size:1rem;font-weight:900}
+  .offer p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.75}
+  .offer .num{font-size:1.5rem;font-weight:900;color:var(--gold-bright);line-height:1;display:block;margin:0 0 4px}
+
+  .steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+  .steps li{display:flex;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .steps .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#fdf8ee;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:.95rem}
+  .steps b{display:block;font-size:.98rem;margin:0 0 3px}
+  .steps span{color:var(--muted);font-size:.88rem;line-height:1.7}
+
+  .rulebox{background:linear-gradient(180deg,rgba(168,128,47,.10),rgba(168,128,47,.03));border:1px solid var(--gold-line);border-radius:18px;padding:18px}
+  .rulebox h2{margin:0 0 12px;font-size:1.15rem}
+  .rulebox ul{margin:0;padding:0 0 0 0;list-style:none;display:grid;gap:10px}
+  .rulebox li{position:relative;padding-inline-start:26px;font-size:.92rem;line-height:1.75}
+  .rulebox li::before{content:"";position:absolute;inset-inline-start:0;top:.55em;width:14px;height:8px;border-inline-start:2.5px solid var(--green);border-bottom:2.5px solid var(--green);transform:rotate(-45deg)}
+
+  .ref{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;gap:14px;align-items:flex-start}
+  .ref .ic{flex:none;width:42px;height:42px;border-radius:12px;background:rgba(168,128,47,.12);color:var(--gold-bright);display:flex;align-items:center;justify-content:center}
+  .ref h2{margin:0 0 6px;font-size:1.05rem}
+  .ref p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.75}
+
+  details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0;margin:0 0 10px;overflow:hidden}
+  details summary{cursor:pointer;padding:14px 16px;font-weight:800;font-size:.95rem;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  details summary::-webkit-details-marker{display:none}
+  details summary::after{content:"+";color:var(--gold-bright);font-size:1.3rem;font-weight:700;line-height:1}
+  details[open] summary::after{content:"−"}
+  details .ans{padding:0 16px 14px;color:var(--muted);font-size:.9rem;line-height:1.85}
+
+  .final{background:#241c11;color:#f7efe2;border-radius:20px;padding:24px 20px;text-align:center;margin:6px 0 30px}
+  .final h2{margin:0 0 8px;font-size:1.2rem;color:#ffffff}
+  .final p{margin:0 0 16px;color:#d8cbb4;font-size:.92rem}
+  .final .btn{width:100%}
+  .final .fineprint{color:#bfb29a;margin-top:12px}
+
+  footer{padding:0 0 96px;color:var(--muted);font-size:.82rem;text-align:center}
+  footer a{color:var(--gold-bright);font-weight:700}
+
+  .sticky{position:fixed;inset-inline:0;bottom:0;z-index:30;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(251,246,236,.96);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
+  .sticky .btn{width:100%}
+  @media(min-width:760px){.sticky{display:none}footer{padding-bottom:40px}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a href="./" aria-label="صنايعي"><img src="./logo-header.svg" alt="صنايعي" width="116" height="48"></a>
+    <a class="back" href="./">الموقع الرئيسي</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="pill"><span class="dot"></span> التسجيل مفتوح — القاهرة الكبرى</p>
+      <h1>اشتغل بصنعتك.<br>احنا نجيب لك <span class="accent">الزبون</span>.</h1>
+      <p class="lede">صنايعي بتوصّل الزبون بالفني اللي في منطقته. انت بتحدد شغلك ومنطقتك وسعرك، وإحنا بنبعت لك الطلبات اللي في مسافتك. مفيش اشتراك، ومفيش رسوم تسجيل، وأول ٣ شغل مجاناً.</p>
+      <div class="cta">
+        <a class="btn btn-gold" href="app.html?join=tech">سجّل كفني</a>
+        <a class="btn btn-ghost" href="#how">إزاي بيشتغل؟</a>
+      </div>
+      <p class="fineprint">التسجيل بياخد دقيقتين: بياناتك، شغلك ومنطقتك، وصورة البطاقة والسيلفي للتفعيل.</p>
+    </div>
+  </section>
+
+  <section id="offer">
+    <div class="wrap">
+      <div class="shead">
+        <h2>اللي بتاخده</h2>
+        <p>أرقام واضحة، من غير شروط مخفية.</p>
+      </div>
+      <div class="offers">
+        <article class="offer">
+          <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+          <span class="num">٣</span>
+          <h3>أول ٣ شغل مجاناً</h3>
+          <p>مفيش عمولة على أول ٣ شغل بتخلصهم. الفلوس كلها لك، من أول جنيه.</p>
+        </article>
+        <article class="offer">
+          <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+          <span class="num">١٠٪</span>
+          <h3>على المصنعية بس</h3>
+          <p>بعد أول ٣ شغل، العمولة ١٠٪ على المصنعية. <b>قطع الغيار مش عليها عمولة خالص</b> — بتجيبها بسعرها وبتاخد حقها.</p>
+        </article>
+        <article class="offer">
+          <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></span>
+          <h3>مفيش اشتراك ولا رسوم</h3>
+          <p>مفيش فلوس بتدفعها عشان تشتغل، ومفيش حد أدنى شهري، ومفيش تجديد تلقائي. مفيش شغل = مفيش حساب.</p>
+        </article>
+        <article class="offer">
+          <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
+          <h3>الطلبات على موبايلك</h3>
+          <p>الطلب بيوصلك على حسابك في التطبيق: نوع الشغل والمشكلة والمنطقة. تقبل أو ترفض براحتك — الرفض مش بيتحسب عليك.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="shead">
+        <h2>إزاي تبدأ</h2>
+        <p>أربع خطوات، وأول شغل بيوصلك بعد التفعيل.</p>
+      </div>
+      <ol class="steps">
+        <li><span class="n">١</span><div><b>سجّل حسابك</b><span>اسمك، رقمك، وإيميل. اختار «أنا فني» في أول التطبيق.</span></div></li>
+        <li><span class="n">٢</span><div><b>اختار شغلك ومنطقتك</b><span>لحد ٣ تخصصات، والمناطق اللي تقدر توصلها، وأيام وساعات شغلك.</span></div></li>
+        <li><span class="n">٣</span><div><b>ابعت صورة البطاقة والسيلفي</b><span>البطاقة بتشوفها الإدارة بس، والسيلفي هو اللي بيظهر للزبون. ده اللي بيخلي الزبون يثق ويحجز.</span></div></li>
+        <li><span class="n">٤</span><div><b>استلم الطلبات</b><span>أول ما الحساب يتفعّل، الطلبات اللي في مسافتك بتيجي على حسابك. تفتحها، تشوف المشكلة، وتقبل.</span></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="rulebox">
+        <h2>وانت ماسك الشغل</h2>
+        <ul>
+          <li><b>السعر انت اللي بتحدده</b> بعد ما تكشف على العطل. الزبون يوافق أو يفاوض، ومفيش شغل بيبدأ غير بموافقتك.</li>
+          <li><b>بتقبل أو ترفض كل طلب</b> — مفيش إلزام، ومفيش غرامة على الرفض.</li>
+          <li><b>بتحدد أيام وساعات شغلك</b>، وفيه زرار بتقفل بيه استلام الطلبات وقت ما تحب.</li>
+          <li><b>الفلوس كاش من الزبون بعد الشغل</b> — مفيش محفظة ولا حجز فلوس، وإحنا مش بنحصّل منك غير العمولة.</li>
+          <li><b>لحد ٣ تخصصات</b> في الحساب الواحد، وبتشوف الطلبات اللي في تخصصاتك بس.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="ref">
+        <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <div>
+          <h2>جيب صنايعي معاك</h2>
+          <p>لو جبت زميل وسجّل برقمك، انت وهو بتاخدوا <b>شغلين مجانيين زيادة</b> بعد أول شغل يخلصه. تكتب رقم اللي دعاك في ملفك وقت التسجيل.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="shead">
+        <h2>أسئلة بتتكرر</h2>
+      </div>
+      <details>
+        <summary>بدفع حاجة عشان أسجّل؟</summary>
+        <div class="ans">لأ. التسجيل مجاني، ومفيش اشتراك شهري ولا رسوم تفعيل. بتدفع عمولة بس لما تخلص شغل، وبعد أول ٣ شغل.</div>
+      </details>
+      <details>
+        <summary>العمولة على إيه بالظبط؟</summary>
+        <div class="ans">١٠٪ على المصنعية بس. قطع الغيار والخامات مش عليها عمولة. مثال: شغلة مصنعية ٣٠٠ جنيه وقطع غيار ٢٠٠ جنيه = العمولة ٣٠ جنيه، مش ٥٠.</div>
+      </details>
+      <details>
+        <summary>فلوس الشغل بتوصلني إزاي؟</summary>
+        <div class="ans">الزبون بيدفع لك كاش بعد ما الشغل يخلص ويوافق على السعر. مفيش فلوس بتتحجز عندنا. العمولة بتتحسب على حسابك وبتتحوّل بعد كده.</div>
+      </details>
+      <details>
+        <summary>محتاج إيه عشان أتفعّل؟</summary>
+        <div class="ans">صورة بطاقة الرقم القومي وصورة سيلفي. البطاقة بتشوفها الإدارة بس، والسيلفي هو اللي بيظهر للزبون عشان يعرف مين جاي له. التفعيل بيتم بعد المراجعة.</div>
+      </details>
+      <details>
+        <summary>بشتغل في أي مناطق؟</summary>
+        <div class="ans">التغطية دلوقتي في القاهرة الكبرى: التجمع الخامس والأول والتالت، القاهرة الجديدة، الرحاب، مدينة نصر، مصر الجديدة، وبيت الوطن. بتختار المناطق اللي تقدر توصلها.</div>
+      </details>
+      <details>
+        <summary>ممكن أشتغل أكتر من تخصص؟</summary>
+        <div class="ans">أيوه، لحد ٣ تخصصات في الحساب الواحد — مثلاً كهربائي وسباك. وبتشوف طلبات التخصصات دي بس.</div>
+      </details>
+      <details>
+        <summary>التطبيق بيشتغل على الآيفون؟</summary>
+        <div class="ans">أيوه. على الآيفون بتفتح الموقع من سفاري وتضيفه للشاشة الرئيسية، وبيشتغل زي التطبيق بالظبط. وعلى أندرويد فيه ملف تثبيت من الموقع.</div>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="final">
+        <h2>ابدأ بأول شغلة</h2>
+        <p>سجّل دلوقتي، وفعّل حسابك، وخد أول ٣ شغل من غير عمولة.</p>
+        <a class="btn btn-gold" href="app.html?join=tech">سجّل كفني</a>
+        <p class="fineprint">عندك سؤال قبل ما تسجّل؟ <a href="./" style="color:#e8c98a">كلّمنا من الموقع</a>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    صنايعي — صيانة منزلية في القاهرة الكبرى. <a href="./">الرئيسية</a>
+  </div>
+</footer>
+
+<div class="sticky">
+  <a class="btn btn-gold" href="app.html?join=tech">سجّل كفني — أول ٣ شغل مجاناً</a>
+</div>
+
+<script src="shared.js?v=8"></script>
+<script>try{ checkBuild(); }catch(e){}</script>
+</body>
+</html>

@@ -59,7 +59,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="صنايعي">
 <meta name="application-name" content="صنايعي">
-<meta name="build" content="2026-12-31.6">
+<meta name="build" content="2027-01-01.1">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها من الشبكة (service worker)، مش بإعادة تحميل الصفحة. -->
@@ -397,6 +397,7 @@
           <button type="button" role="tab" data-otab="ov" aria-selected="true">نظرة عامة</button>
           <button type="button" role="tab" data-otab="tech" aria-selected="false">الفنيين</button>
           <button type="button" role="tab" data-otab="cust" aria-selected="false">الزباين</button>
+          <button type="button" role="tab" data-otab="wait" aria-selected="false">قايمة الانتظار</button>
           <button type="button" role="tab" data-otab="jobs" aria-selected="false">الطلبات</button>
           <button type="button" role="tab" data-otab="pay" aria-selected="false">الدفعات</button>
           <button type="button" role="tab" data-otab="chat" aria-selected="false">المحادثات</button>
@@ -428,6 +429,12 @@
           <h2 style="margin-top:18px">الزباين</h2>
           <p style="color:var(--muted);font-size:.9rem">كل حساب زبون، وطلباته، واللي عليه لو فيه.</p>
           <div id="ownerCustList"><div class="loading"><span class="spin"></span></div></div>
+        </div>
+
+        <div id="oPane_wait" hidden>
+          <h2 style="margin-top:18px">قايمة الانتظار</h2>
+          <p style="color:var(--muted);font-size:.9rem">زباين سابوا رقمهم لما نوع الشغل كان مش متاح. مرتبين بالتخصص — أول ما تفعّل فني في التخصص ده، كلّمهم.</p>
+          <div id="ownerWaitList"><div class="loading"><span class="spin"></span></div></div>
         </div>
 
         <div id="oPane_jobs" hidden>

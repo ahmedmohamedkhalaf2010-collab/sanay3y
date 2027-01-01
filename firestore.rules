@@ -1089,6 +1089,28 @@ service cloud.firestore {
         && request.resource.data.lng >= -180 && request.resource.data.lng <= 180;
       allow delete: if isAdmin() || (isTech() && resource.data.techUid == me());
     }
+
+    /* ---------------- قايمة الانتظار ----------------
+       الزائر بيسيب رقمه لما نوع الشغل مش متاح. الكتابة مفتوحة لأي حد (من غير
+       حساب) عشان الفورم يشتغل على طول، والقراءة للمالك بس. مستند واحد لكل
+       (رقم + تخصص) — التسجيل تاني بيحدّث نفس المستند مش بيكرر الزبون. */
+    match /waitlist/{docId} {
+      allow read: if isAdmin();
+      allow create, update: if request.resource.data.keys().hasOnly(
+            ['name','phone','phoneKey','trade','tradeLabel','area','status','source','at'])
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() >= 10
+        && request.resource.data.phone.size() <= 15
+        && request.resource.data.phoneKey is string
+        && request.resource.data.phoneKey.size() >= 8
+        && request.resource.data.trade is string
+        && request.resource.data.trade.size() <= 40
+        && request.resource.data.area is string
+        && request.resource.data.area.size() <= 60
+        && request.resource.data.status == 'new'
+        && request.resource.data.at == request.time
+        && docId == request.resource.data.phoneKey + '_' + request.resource.data.trade;
+      allow delete: if isAdmin();
+    }
   }
 }
-
