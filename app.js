@@ -7292,8 +7292,8 @@ function loadOwnerWaitlist(){
           var wa = 'https://wa.me/2' + ph.replace(/^0/, '');
           return '<article class="job"><header><b>' + esc(x.name || 'بدون اسم') + '</b>' +
             '<span class="badge open">' + esc(x.area || '') + '</span></header>' +
-            '<p class="note" style="font-size:.85rem"><bdi dir="ltr">' + esc(ph) + '</bdi></p>' +
-            (at ? '<p class="note" style="font-size:.75rem;opacity:.7">' + ar(at.getDate()) + '/' + ar(at.getMonth() + 1) + '/' + ar(at.getFullYear()) + '</p>' : '') +
+            '<p style="margin:6px 0 0;font-size:.9rem;font-weight:700"><bdi dir="ltr">' + esc(ph) + '</bdi></p>' +
+            (at ? '<p style="margin:2px 0 0;font-size:.75rem;color:var(--muted)">سجّل في ' + ar(at.getDate()) + '/' + ar(at.getMonth() + 1) + '/' + ar(at.getFullYear()) + '</p>' : '') +
             '<div style="display:flex;gap:8px;margin-top:8px">' +
               '<a class="btn btn-gold btn-sm" href="tel:' + esc(ph) + '">اتصل</a>' +
               '<a class="btn btn-ghost btn-sm" href="' + esc(wa) + '" target="_blank" rel="noopener">واتساب</a>' +
