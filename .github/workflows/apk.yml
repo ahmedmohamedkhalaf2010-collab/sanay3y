@@ -26,16 +26,6 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Launcher icons
-        run: |
-          curl -fsSL https://ahmedmohamedkhalaf2010-collab.github.io/sanay3y/icon-512.png -o /tmp/icon.png
-          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-            d=${pair%%:*}; s=${pair##*:}
-            mkdir -p android/app/src/main/res/mipmap-$d
-            convert /tmp/icon.png -resize ${s}x${s} android/app/src/main/res/mipmap-$d/ic_launcher.png
-          done
-          ls -l android/app/src/main/res/mipmap-xxxhdpi/
-
       - name: Restore signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
