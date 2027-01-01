@@ -7422,10 +7422,41 @@ function pushIsWebView(){
   if(/; wv\)/.test(ua)){ return true; }
   return /Android/i.test(ua) && /Version\/[0-9.]+/.test(ua) && /Chrome\//.test(ua);
 }
+/* التطبيق الأندرويد الجديد بيحمل علامة Sanay3yApp في الـuser agent، وبيسجّل توكن FCM
+   من خلال جسر جوه التطبيق (Sanay3yNative). لو الجسر موجود يبقى إحنا جوه التطبيق الجديد
+   اللي بيعرف يستقبل إشعارات — مش غلاف WebView قديم. */
+function nativePush(){
+  try{ return window.Sanay3yNative || null; }catch(e){ return null; }
+}
+var __nativeUid = null;
+function nativePushSync(force){
+  var N = nativePush();
+  if(!N || !N.registerPush || !S.user || !S.user.uid){ return false; }
+  if(!force && S.user.uid === __nativeUid){ return true; }
+  __nativeUid = S.user.uid;
+  try{ N.registerPush(S.user.uid); }catch(e){}
+  return true;
+}
+try{ setInterval(function(){ try{ nativePushSync(false); }catch(e){} }, 4000); }catch(e){}
 /* كارت «شغّل التنبيهات» — بيظهر مرة واحدة، ولو الإذن متدي خلاص بيجدد الاشتراك في السكوت */
 function pushUi(){
   try{
     if(pushIsWebView()){
+      if(nativePush()){
+        /* التطبيق الجديد: الإشعارات شغالة جواه، فبنسجل التوكن ونوري تأكيد وزرار تجربة */
+        nativePushSync(true);
+        if(document.getElementById('pushNativeCard')){ return; }
+        var nc = document.createElement('div');
+        nc.id = 'pushNativeCard';
+        nc.className = 'note ok';
+        nc.style.margin = '10px';
+        nc.innerHTML = '<b>التنبيهات شغالة</b><br>هيوصلك تنبيه على الموبايل لما يجيلك طلب، حتى لو التطبيق مقفول.' +
+          '<br><button class="btn btn-gold btn-sm" type="button" id="pushTry" style="margin-top:8px">ابعت تنبيه تجريبي</button>';
+        var hostN = document.querySelector('main') || document.body;
+        hostN.insertBefore(nc, hostN.firstChild);
+        pushTestBtn(nc);
+        return;
+      }
       if(document.getElementById('pushWvCard')){ return; }
       var wv = document.createElement('div');
       wv.id = 'pushWvCard';
