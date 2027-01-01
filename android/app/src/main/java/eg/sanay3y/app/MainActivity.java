@@ -130,6 +130,13 @@ public class MainActivity extends Activity {
         public String appVersion() {
             return "2.0";
         }
+
+        /* الموقع بيسأل: سجلنا الموبايل ولا لسه؟ بيرجع idle/pending/ok/error:السبب */
+        @JavascriptInterface
+        public String pushState() {
+            String e = PushService.ERR;
+            return PushService.STATE + (e == null || e.isEmpty() ? "" : ":" + e);
+        }
     }
 
     @Override

@@ -7448,13 +7448,38 @@ function pushUi(){
         if(document.getElementById('pushNativeCard')){ return; }
         var nc = document.createElement('div');
         nc.id = 'pushNativeCard';
-        nc.className = 'note ok';
+        nc.className = 'note';
         nc.style.margin = '10px';
-        nc.innerHTML = '<b>التنبيهات شغالة</b><br>هيوصلك تنبيه على الموبايل لما يجيلك طلب، حتى لو التطبيق مقفول.' +
-          '<br><button class="btn btn-gold btn-sm" type="button" id="pushTry" style="margin-top:8px">ابعت تنبيه تجريبي</button>';
+        nc.innerHTML = '<b>بنسجّل الموبايل…</b><br>ثانية واحدة.';
         var hostN = document.querySelector('main') || document.body;
         hostN.insertBefore(nc, hostN.firstChild);
-        pushTestBtn(nc);
+        /* بنسأل التطبيق نفسه إذا كان سجّل فعلاً — ما ينفعش نقول «شغالة» قبل ما نتأكد */
+        var tries = 0;
+        var tick = function(){
+          var st = '';
+          try{ st = nativePush().pushState ? String(nativePush().pushState()) : ''; }catch(e){ st = ''; }
+          if(st === 'ok'){
+            nc.className = 'note ok';
+            nc.innerHTML = '<b>التنبيهات شغالة</b><br>هيوصلك تنبيه على الموبايل لما يجيلك طلب، حتى لو التطبيق مقفول.' +
+              '<br><button class="btn btn-gold btn-sm" type="button" id="pushTry" style="margin-top:8px">ابعت تنبيه تجريبي</button>';
+            pushTestBtn(nc);
+            return;
+          }
+          if(st.indexOf('error') === 0){
+            nc.className = 'note warn';
+            nc.innerHTML = '<b>مقدرناش نسجّل التنبيهات على الموبايل</b><br>جرّب تقفل التطبيق وتفتحه تاني. لو فضلت كده، ابعت لنا الرسالة دي:' +
+              '<br><span style="opacity:.7;font-size:.78rem">' + esc(st.slice(0, 120)) + '</span>';
+            return;
+          }
+          tries++;
+          if(tries > 15){
+            nc.className = 'note warn';
+            nc.innerHTML = '<b>التسجيل واقف</b><br>قفل التطبيق وافتحه تاني عشان نحاول نسجل التنبيهات من جديد.';
+            return;
+          }
+          setTimeout(tick, 2000);
+        };
+        setTimeout(tick, 1500);
         return;
       }
       if(document.getElementById('pushWvCard')){ return; }

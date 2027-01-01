@@ -25,14 +25,20 @@ public class PushService extends FirebaseMessagingService {
     static final String WORKER = "https://sanay3y-push.ahmedmohamedkhalaf2010.workers.dev";
     static final String PREFS = "sanay3y";
 
+    /* حالة التسجيل: الموقع بيسأل عنها عشان ما يقولش للفني «التنبيهات شغالة» وهو مش مسجل */
+    public static volatile String STATE = "idle";
+    public static volatile String ERR = "";
+
     static void register(Context c, String uid) {
         if (uid == null || uid.trim().isEmpty()) return;
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         sp.edit().putString("uid", uid).apply();
         final Context ctx = c.getApplicationContext();
+        STATE = "pending";
+        ERR = "";
         FirebaseMessaging.getInstance().getToken()
                 .addOnSuccessListener(t -> post(ctx, uid, t))
-                .addOnFailureListener(e -> { });
+                .addOnFailureListener(e -> { STATE = "error"; ERR = String.valueOf(e.getMessage()); });
     }
 
     static void post(Context c, String uid, String token) {
@@ -51,8 +57,12 @@ public class PushService extends FirebaseMessagingService {
                 OutputStream os = con.getOutputStream();
                 os.write(body.getBytes("UTF-8"));
                 os.close();
-                con.getResponseCode();
-            } catch (Exception ignored) {
+                int code = con.getResponseCode();
+                if (code >= 200 && code < 300) { STATE = "ok"; ERR = ""; }
+                else { STATE = "error"; ERR = "HTTP " + code; }
+            } catch (Exception e) {
+                STATE = "error";
+                ERR = String.valueOf(e.getMessage());
             } finally {
                 if (con != null) con.disconnect();
             }
