@@ -3551,7 +3551,14 @@ function loadOwnerPending(){
         .then(function(){
           return fb.db.collection('techs').doc(uid).set({ status: status, updatedAt: ts }, { merge: true }).catch(function(){});
         })
-        .then(function(){ toast(okMsg); loadOwnerPending(); });
+        .then(function(){
+          toast(okMsg);
+          /* أول ما المالك يفعّل الفني، التنبيه بيوصله على موبايله — ده أول مرة يعرف إن حسابه شغال */
+          if(status === 'active'){
+            pushNotify(uid, 'صنايعي — حسابك اتفعّل', 'حسابك اتفعّل من الإدارة، وبقيت بتستلم طلبات في تخصصاتك. شغّل التنبيهات من التطبيق عشان الطلب يوصلك على طول.', './app.html');
+          }
+          loadOwnerPending();
+        });
     }
 
     $$('[data-activate]', host).forEach(function(b){
@@ -7332,8 +7339,23 @@ function pushSubscribeNow(){
     .then(function(k){
       if(!k || !k.key) throw new Error('no key');
       return reg.pushManager.getSubscription().then(function(old){
-        if(old){ return old; }
-        return reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: b64ToU8(k.key) });
+        var want = b64ToU8(k.key);
+        if(!old){ return reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: want }); }
+        /* الاشتراك القديم ممكن يكون متسجل بمفتاح تاني (لو مفاتيح الـWorker اتجددت).
+           في الحالة دي لازم نلغي القديم ونسجل جديد، وإلا التنبيهات تفضل ميتة في السكوت. */
+        var same = false;
+        try{
+          var cur = old.options && old.options.applicationServerKey;
+          if(cur){
+            var a = new Uint8Array(cur);
+            same = (a.length === want.length);
+            for(var i = 0; same && i < a.length; i++){ if(a[i] !== want[i]){ same = false; } }
+          }
+        }catch(e){ same = false; }
+        if(same){ return old; }
+        return old.unsubscribe().then(function(){
+          return reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: want });
+        });
       });
     })
     .then(function(sub){
@@ -7364,14 +7386,74 @@ function pushJobCustomer(id, title, body){
     if(d && d.customerUid){ pushNotify(d.customerUid, title, body, './index.html'); }
   }).catch(function(){});
 }
+/* الآيفون: التنبيهات بتشتغل من الأيقونة على الشاشة الرئيسية بس، مش من تاب سفاري */
+function pushIsIosTab(){
+  var ua = navigator.userAgent || '';
+  var ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = false;
+  try{ standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }catch(e){}
+  return ios && !standalone;
+}
+/* زرار «جرّبها»: بيبعت تنبيه حقيقي لنفس الحساب، فاللي قدام الشاشة يعرف بدره إنها شغالة */
+function pushTestBtn(box){
+  var b = document.getElementById('pushTry');
+  if(!b){ return; }
+  b.addEventListener('click', function(){
+    b.disabled = true;
+    b.textContent = 'بنبعت…';
+    pushNotify(S.user.uid, 'صنايعي — تنبيه تجريبي', 'لو شفت الرسالة دي يبقى التنبيهات شغالة على موبايلك.', './app.html').then(function(ok){
+      if(ok){
+        try{ localStorage.setItem('sanay3yPushOk', '1'); }catch(e){}
+        box.className = 'note ok';
+        box.innerHTML = '<b>اتبعت ✓</b><br>استنى ثانية — المفروض التنبيه يظهر على الموبايل دلوقتي. لو مظهرش، شوف إشعارات الموقع في إعدادات المتصفح.';
+      } else {
+        b.disabled = false;
+        b.textContent = 'جرّب تاني';
+        box.className = 'note warn';
+        box.innerHTML = '<b>مفيش اشتراك مسجل للموبايل ده</b><br>دوس «شغّلها» تاني عشان نسجل الموبايل من جديد.';
+      }
+    });
+  });
+}
 /* كارت «شغّل التنبيهات» — بيظهر مرة واحدة، ولو الإذن متدي خلاص بيجدد الاشتراك في السكوت */
 function pushUi(){
   try{
-    if(!pushReady() || !S.user) return;
-    if(Notification.permission === 'granted'){ pushSubscribeNow(); return; }
+    if(!pushReady() || !S.user){ return; }
+    /* آيفون من غير ما يتضاف للشاشة الرئيسية: الإذن مش هيتفتح أصلاً، فبنقول الخطوات بدل زرار بيفشل */
+    if(pushIsIosTab()){
+      if(document.getElementById('pushIosCard')){ return; }
+      var iosCard = document.createElement('div');
+      iosCard.id = 'pushIosCard';
+      iosCard.className = 'note warn';
+      iosCard.style.margin = '10px';
+      iosCard.innerHTML = '<b>التنبيهات على الآيفون</b><br>بتشتغل بعد ما تضيف «صنايعي» للشاشة الرئيسية:' +
+        ' دوس زرار المشاركة تحت في سفاري ← «إضافة إلى الشاشة الرئيسية» ← افتح صنايعي من الأيقونة ← شغّل التنبيهات من هنا.';
+      var hostIos = document.querySelector('main') || document.body;
+      hostIos.insertBefore(iosCard, hostIos.firstChild);
+      return;
+    }
+    if(Notification.permission === 'granted'){
+      /* متدي: بنجدد الاشتراك في السكوت، وبنسيب له زرار تجربة مرة واحدة بس */
+      pushSubscribeNow().then(function(res){
+        if(!res || !res.ok || document.getElementById('pushCard')){ return; }
+        var done = false;
+        try{ done = localStorage.getItem('sanay3yPushOk') === '1'; }catch(e){}
+        if(done){ return; }
+        var okBox = document.createElement('div');
+        okBox.id = 'pushCard';
+        okBox.className = 'note ok';
+        okBox.style.margin = '10px';
+        okBox.innerHTML = '<b>التنبيهات شغالة</b><br>هنبعتلك هنا لما يجيلك طلب. جرّبها مرة:' +
+          '<br><button class="btn btn-gold btn-sm" type="button" id="pushTry" style="margin-top:8px">ابعت تنبيه تجريبي</button>';
+        var hostOk = document.querySelector('main') || document.body;
+        hostOk.insertBefore(okBox, hostOk.firstChild);
+        pushTestBtn(okBox);
+      });
+      return;
+    }
     /* الإذن مرفوض من قبل: من غير السطر ده الفني مبيتعرفش ليه مفيش تنبيهات خالص */
     if(Notification.permission === 'denied'){
-      if(document.getElementById('pushBlockedCard')) return;
+      if(document.getElementById('pushBlockedCard')){ return; }
       var blocked = document.createElement('div');
       blocked.id = 'pushBlockedCard';
       blocked.className = 'note warn';
@@ -7383,7 +7465,7 @@ function pushUi(){
       hostB.insertBefore(blocked, hostB.firstChild);
       return;
     }
-    if(document.getElementById('pushCard')) return;
+    if(document.getElementById('pushCard')){ return; }
     var box = document.createElement('div');
     box.id = 'pushCard';
     box.className = 'note warn';
@@ -7393,7 +7475,7 @@ function pushUi(){
     var host = document.querySelector('main') || document.body;
     host.insertBefore(box, host.firstChild);
     var b = document.getElementById('pushOn');
-    if(!b) return;
+    if(!b){ return; }
     b.addEventListener('click', function(){
       b.disabled = true;
       Notification.requestPermission().then(function(p){
@@ -7404,7 +7486,9 @@ function pushUi(){
         return pushSubscribeNow().then(function(res){
           if(res.ok){
             box.className = 'note ok';
-            box.innerHTML = '<b>التنبيهات شغالة</b><br>هنبعتلك هنا لما يجيلك طلب.';
+            box.innerHTML = '<b>التنبيهات شغالة</b><br>هنبعتلك هنا لما يجيلك طلب. جرّبها:' +
+              '<br><button class="btn btn-gold btn-sm" type="button" id="pushTry" style="margin-top:8px">ابعت تنبيه تجريبي</button>';
+            pushTestBtn(box);
           } else {
             box.innerHTML = '<b>مقدرناش نشغّل التنبيهات</b><br>على الآيفون لازم تضيف التطبيق للشاشة الرئيسية الأول.' +
               '<br><span style="opacity:.7;font-size:.8rem">(' + esc(res.reason || '') + ')</span>';

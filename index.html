@@ -994,7 +994,7 @@ label.flabel[for="problem"]{margin-top:20px;display:block}
   #panelBook{padding-bottom:104px}
 }
 </style>
-<meta name="build" content="2027-01-01.2">
+<meta name="build" content="2027-01-01.3">
 </head>
 <body>
 <!-- النسخة الجديدة بتوصل لوحدها: الـservice worker بيجيب الصفحة من الشبكة الأول،
@@ -4110,8 +4110,23 @@ function pushSubscribeUser(uid){
     .then(function(k){
       if(!k || !k.key) throw new Error('no key');
       return reg.pushManager.getSubscription().then(function(old){
-        if(old){ return old; }
-        return reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: b64ToU8(k.key) });
+        var want = b64ToU8(k.key);
+        if(!old){ return reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: want }); }
+        /* الاشتراك القديم ممكن يكون متسجل بمفتاح تاني (لو مفاتيح الـWorker اتجددت).
+           في الحالة دي لازم نلغي القديم ونسجل جديد، وإلا التنبيهات تفضل ميتة في السكوت. */
+        var same = false;
+        try{
+          var cur = old.options && old.options.applicationServerKey;
+          if(cur){
+            var a = new Uint8Array(cur);
+            same = (a.length === want.length);
+            for(var i = 0; same && i < a.length; i++){ if(a[i] !== want[i]){ same = false; } }
+          }
+        }catch(e){ same = false; }
+        if(same){ return old; }
+        return old.unsubscribe().then(function(){
+          return reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: want });
+        });
       });
     })
     .then(function(sub){
@@ -4124,10 +4139,30 @@ function pushSubscribeUser(uid){
     .then(function(){ return { ok:true }; })
     .catch(function(e){ return { ok:false, reason:String((e && e.message) || e) }; });
 }
+/* الآيفون: التنبيهات بتشتغل من الأيقونة على الشاشة الرئيسية بس، مش من تاب سفاري */
+function pushIsIosTab(){
+  var ua = navigator.userAgent || '';
+  var ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = false;
+  try{ standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }catch(e){}
+  return ios && !standalone;
+}
 function pushCardHere(){
   try{
     if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
     if(!fb.user) return;
+    if(pushIsIosTab()){
+      var hostI = document.getElementById('bookOk');
+      if(!hostI || document.getElementById('pushIosCard')) return;
+      var iosCard = document.createElement('div');
+      iosCard.id = 'pushIosCard';
+      iosCard.className = 'note warn';
+      iosCard.style.margin = '10px 0';
+      iosCard.innerHTML = '<b>التنبيهات على الآيفون</b><br>عشان تعرف أول ما فني يقبل طلبك، ضيف «صنايعي» للشاشة الرئيسية:' +
+        ' زرار المشاركة تحت في سفاري ← «إضافة إلى الشاشة الرئيسية» ← افتح صنايعي من الأيقونة.';
+      hostI.insertBefore(iosCard, hostI.firstChild);
+      return;
+    }
     if(Notification.permission === 'granted'){ pushSubscribeUser(fb.user.uid); return; }
     /* الإذن مرفوض من قبل: بنقول للزبون إزاي يفتحه بدل ما التنبيه يغيب من غير سبب */
     if(Notification.permission === 'denied'){
