@@ -5,7 +5,7 @@
    - كمبيوتر: خطوات التثبيت من المتصفح.
    ولما الـ APK يبقى موجود، بنحطه كخيار أول على أندرويد. */
 (function(){
-  var APK_URL = 'https://github.com/ahmedmohamedkhalaf2010-collab/sanay3y/releases/download/apk-v1/sanay3y.apk';
+  var APK_URL = 'https://github.com/ahmedmohamedkhalaf2010-collab/sanay3y/releases/download/apk-v2/sanay3y.apk';
   var deferred = null;
   var btn = null;
 
@@ -210,7 +210,7 @@
         '<a class="dl-card dl-android' + (you === 'android' ? ' is-you' : '') + '" id="dlAndroidCard" href="' + APK_URL + '" rel="noopener">' +
           '<span class="dl-badge">ده جهازك</span>' +
           '<span class="dl-ic" aria-hidden="true">🤖</span>' +
-          '<span class="dl-body"><b>معاك أندرويد؟</b><small>نزّل ملف APK وثبّته على طول. النسخة بتتحدّث لوحدها كل مرة تفتح.</small></span>' +
+          '<span class="dl-body"><b>معاك أندرويد؟</b><small>نزّل ملف APK وثبّته على طول. النسخة الجديدة بتستقبل إشعارات الطلبات.</small></span>' +
           '<span class="dl-go">نزّل APK</span>' +
         '</a>' +
         '<button type="button" class="dl-card dl-ios' + (you === 'ios' ? ' is-you' : '') + '" id="dlIosCard">' +
