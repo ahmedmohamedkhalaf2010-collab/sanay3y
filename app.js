@@ -7415,9 +7415,28 @@ function pushTestBtn(box){
     });
   });
 }
+/* تطبيق الأندرويد غلاف WebView، والـWebView مش بيدعم إشعارات الويب خالص —
+   فبنقولها للفني صريحة بدل ما التنبيه يغيب من غير سبب معروف. */
+function pushIsWebView(){
+  var ua = navigator.userAgent || '';
+  if(/; wv\)/.test(ua)){ return true; }
+  return /Android/i.test(ua) && /Version\/[0-9.]+/.test(ua) && /Chrome\//.test(ua);
+}
 /* كارت «شغّل التنبيهات» — بيظهر مرة واحدة، ولو الإذن متدي خلاص بيجدد الاشتراك في السكوت */
 function pushUi(){
   try{
+    if(pushIsWebView()){
+      if(document.getElementById('pushWvCard')){ return; }
+      var wv = document.createElement('div');
+      wv.id = 'pushWvCard';
+      wv.className = 'note warn';
+      wv.style.margin = '10px';
+      wv.innerHTML = '<b>الإشعارات مش شغالة جوه التطبيق</b><br>تطبيق الأندرويد الحالي مش بيدعم الإشعارات.' +
+        ' عشان الطلب يوصلك على طول، افتح صنايعي من <b>كروم</b> وضيفه للشاشة الرئيسية من قايمة كروم ← «إضافة إلى الشاشة الرئيسية».';
+      var hostWv = document.querySelector('main') || document.body;
+      hostWv.insertBefore(wv, hostWv.firstChild);
+      return;
+    }
     if(!pushReady() || !S.user){ return; }
     /* آيفون من غير ما يتضاف للشاشة الرئيسية: الإذن مش هيتفتح أصلاً، فبنقول الخطوات بدل زرار بيفشل */
     if(pushIsIosTab()){
